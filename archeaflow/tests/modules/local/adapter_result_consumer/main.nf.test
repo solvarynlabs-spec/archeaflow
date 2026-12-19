@@ -1,0 +1,2053 @@
+nextflow_process {
+
+    name "Test Process ADAPTER_RESULT_CONSUMER"
+    script "modules/local/adapter_result_consumer/main.nf"
+    process "ADAPTER_RESULT_CONSUMER"
+
+    // Stage 2G-A: the parent-side execution/result boundary. These tests run
+    // the REAL process (not -stub-run) against synthetic adapter_result.yml
+    // envelopes modelled on the real core/registry.py AdapterResult.as_dict
+    // output. The consumer must validate the envelope contract and expose
+    // artifact facts while never interpreting biological contents (outputs
+    // stays opaque) and never creating canonical records. Identity is carried
+    // by the envelope itself — the channel provides no side-car meta.
+    test("successful MAG05 result is consumed, identity and provenance preserved") {
+
+        setup {
+            new File("${outputDir}/adapter_out").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/run_metadata.yml").text = "run: meta\n"
+            new File("${outputDir}/stdout.log").text = "stdout\n"
+            new File("${outputDir}/stderr.log").text = "stderr\n"
+            new File("${outputDir}/manifest.yml").text = "manifest\n"
+            new File("${outputDir}/adapter_out/normalized").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/run_manifest.yml").text = "pipeline: nf-core/mag\n"
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: mag
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                run_id: mag-2ga-fixture-sampleA
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: [nextflow, run, nf-core/mag]
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  results:
+                  - mag:
+                      mag_id: MEGAHIT-MetaBAT2-sampleA.1
+                      genome_id: MEGAHIT-MetaBAT2-sampleA.1
+                      sample_id: sampleA
+                      fasta: ${outputDir}/adapter_out/bins/sampleA.fa
+                      status: accepted
+                  binning_status: REQUIRED
+                  normalized_root: ${outputDir}/adapter_out/normalized
+                warnings: []
+                errors: []
+                metadata:
+                  adapter: mag
+                  module: adapters.mag
+                  run_id: mag-2ga-fixture-sampleA
+                  run_metadata_path: ${outputDir}/run_metadata.yml
+                  stdout_log: ${outputDir}/stdout.log
+                  stderr_log: ${outputDir}/stderr.log
+                  manifest_path: ${outputDir}/manifest.yml
+                  plan_path: ''
+                  sample_id: sampleA
+                lifecycle:
+                  validate_input: SUCCESS
+                  validate_parameters: SUCCESS
+                  plan: SUCCESS
+                  stage_inputs: SUCCESS
+                  execute: SUCCESS
+                  collect_outputs: SUCCESS
+                  validate_outputs: NOT_IMPLEMENTED
+                  normalize_outputs: SUCCESS
+                  register_provenance: NOT_IMPLEMENTED
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            // The validated record is the envelope itself, passed through:
+            // consuming must not rewrite or strip the child's result.
+            def validated = new groovy.yaml.YamlSlurper().parseText(path(process.out.result_validated[0]).text)
+            assert validated.adapter == "mag"
+            assert validated.run_id == "mag-2ga-fixture-sampleA"
+
+            def artifacts = new groovy.yaml.YamlSlurper().parseText(path(process.out.artifacts[0]).text)
+            assert artifacts.adapter == "mag"
+            assert artifacts.pipeline == "nf-core/mag"
+            assert artifacts.pipeline_version == "5.5.0"
+            assert artifacts.run_id == "mag-2ga-fixture-sampleA"
+            assert artifacts.adapter_status == "OK"
+            assert artifacts.execution_status == "SUCCESS"
+            assert artifacts.validated_status == "SUCCESS"
+            assert artifacts.exit_code == 0
+            assert artifacts.outdir.endsWith("adapter_out")
+            assert artifacts.declared_artifact_paths.manifest_path.endsWith("manifest.yml")
+            // plan_path is empty in the real MAG envelope and must not be
+            // reported as a declared artifact.
+            assert !artifacts.declared_artifact_paths.containsKey("plan_path")
+
+            // The envelope's own identity survives untouched — the consumer
+            // never invents or overwrites sample/genome identity.
+            assert validated.metadata.sample_id == "sampleA"
+            assert validated.outputs.results[0].mag.genome_id == "MEGAHIT-MetaBAT2-sampleA.1"
+            assert validated.outputs.results[0].mag.sample_id == "sampleA"
+
+            // 2G-C: this handoff declares nf-core/mag but no manifest_version
+            // "1.1" nor a mags list — the legacy MAG envelope shape: validated
+            // structurally but NOT transported for canonical registration
+            // (v1.0 tolerance is the adapter parser's job, not transport's).
+            assert process.out.normalized.size() == 0
+
+            def bundleRoot = new File(process.out.bundle.flatten()[0].toString())
+            while (bundleRoot.name != 'dispatch_bundle') {
+                bundleRoot = bundleRoot.parentFile
+            }
+            assert bundleRoot.isDirectory()
+            def bundleDirs = bundleRoot.listFiles()
+                .findAll { it.isDirectory() }
+                .collectMany { adapterDir ->
+                    adapterDir.listFiles().findAll { it.isDirectory() }
+                }
+            assert bundleDirs.size() == 1
+            assert bundleDirs[0].name.startsWith("mag-2ga-fixture-sampleA-")
+            assert new File(bundleDirs[0], "adapter_result_validated.yml").isFile()
+            assert new File(bundleDirs[0], "artifacts.yml").isFile()
+        }
+    }
+
+    test("MAG05 v1.1 handoff is transported for canonical registration") {
+
+        setup {
+            new File("${outputDir}/adapter_out").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/run_metadata.yml").text = "run: meta\n"
+            new File("${outputDir}/stdout.log").text = "stdout\n"
+            new File("${outputDir}/stderr.log").text = "stderr\n"
+            new File("${outputDir}/manifest.yml").text = "manifest\n"
+            new File("${outputDir}/adapter_out/normalized").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/run_manifest.yml").text = """\
+                manifest_version: "1.1"
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                run_id: mag-2gc-v11-sample1
+                samples:
+                - sample_id: sample1
+                mags:
+                - mag_id: MAG_001
+                  sample_id: sample1
+                  binner: metabat2
+                  fasta: bins/sample1/MAG_001.fa
+                """.stripIndent()
+            new File("${outputDir}/adapter_out/normalized/bins/sample1").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/assembly/sample1").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/qc/sample1").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/bins/sample1/MAG_001.fa").text = ">MAG_001\nACGT\n"
+            new File("${outputDir}/adapter_out/normalized/assembly/sample1/sample1.contigs.fa").text = ">ctg1\nACGT\n"
+            new File("${outputDir}/adapter_out/normalized/qc/sample1/MAG_001_qc.tsv").text = "MAG_001\t96.4\t1.8\n"
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: mag
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                run_id: mag-2gc-v11-sample1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: [nextflow, run, nf-core/mag]
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  results:
+                  - mag:
+                      mag_id: MEGAHIT-MetaBAT2-sample1.1
+                      genome_id: MEGAHIT-MetaBAT2-sample1.1
+                      sample_id: sample1
+                      fasta: ${outputDir}/adapter_out/bins/sample1/MAG_001.fa
+                      status: accepted
+                  binning_status: REQUIRED
+                  normalized_root: ${outputDir}/adapter_out/normalized
+                  samples: [sample1]
+                warnings: []
+                errors: []
+                metadata:
+                  adapter: mag
+                  module: adapters.mag
+                  run_id: mag-2gc-v11-sample1
+                  sample_id: sample1
+                lifecycle:
+                  collect_outputs: SUCCESS
+                  normalize_outputs: SUCCESS
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            // MAG05-C: the registerable v1.1 handoff is transported under its
+            // own identity line, exactly like the FUNCScan transport.
+            def normalized = process.out.normalized
+            assert normalized.size() == 1
+            def identityFile = new File(normalized[0][0].toString())
+            assert identityFile.getName() == "normalized_identity.tsv"
+            assert identityFile.text == "sample1\tsample1.mag\n"
+            def handoffDirFile = new File(normalized[0][1].toString())
+            assert handoffDirFile.exists()
+            assert handoffDirFile.getName() == "sample1.mag"
+            def manifest = new groovy.yaml.YamlSlurper().parseText(new File(handoffDirFile, "run_manifest.yml").text)
+            assert manifest.pipeline == "nf-core/mag"
+            assert manifest.manifest_version == "1.1"
+            assert manifest.mags.size() == 1
+            assert manifest.mags[0].mag_id == "MAG_001"
+
+            def bundleRoot = new File(process.out.bundle.flatten()[0].toString())
+            while (bundleRoot.name != 'dispatch_bundle') {
+                bundleRoot = bundleRoot.parentFile
+            }
+            assert bundleRoot.isDirectory()
+            def bundleDirs = bundleRoot.listFiles()
+                .findAll { it.isDirectory() }
+                .collectMany { adapterDir ->
+                    adapterDir.listFiles().findAll { it.isDirectory() }
+                }
+            assert bundleDirs.size() == 1
+            assert bundleDirs[0].name.startsWith("mag-2gc-v11-sample1-")
+            assert new File(bundleDirs[0], "normalized_identity.tsv").text == "sample1\tsample1.mag\n"
+            assert new File(bundleDirs[0], "normalized_handoffs/sample1.mag/run_manifest.yml").isFile()
+        }
+    }
+
+    test("MAG05 v1.1 handoff with a mags list but no run_id is rejected loudly") {
+
+        setup {
+            new File("${outputDir}/adapter_out/normalized").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/run_manifest.yml").text = """\
+                manifest_version: "1.1"
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                samples:
+                - sample_id: sample1
+                mags:
+                - mag_id: MAG_001
+                """.stripIndent()
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: mag
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                run_id: mag-2gc-norunid-sample1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: []
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  normalized_root: ${outputDir}/adapter_out/normalized
+                warnings: []
+                errors: []
+                metadata:
+                  sample_id: sample1
+                lifecycle: {}
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            // A v1.1 MAG handoff is a registerable transport: a manifest that
+            // lost its v1.1 run provenance must not slip through silently.
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("must declare a non-empty 'run_id'")
+        }
+    }
+
+    test("MAG05 v1.1 handoff with no mags list stays untransported") {
+
+        setup {
+            new File("${outputDir}/adapter_out/normalized").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/run_manifest.yml").text = """\
+                manifest_version: "1.1"
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                run_id: mag-2gc-nomags-sample1
+                samples:
+                - sample_id: sample1
+                """.stripIndent()
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: mag
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                run_id: mag-2gc-nomags-sample1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: []
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  normalized_root: ${outputDir}/adapter_out/normalized
+                warnings: []
+                errors: []
+                metadata:
+                  sample_id: sample1
+                lifecycle: {}
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            // A MAG handoff that declares no mags cannot register any binned
+            // genome; the canonical layer must not receive a fake zero row.
+            assert process.success
+            assert process.out.normalized.size() == 0
+        }
+    }
+
+    test("successful FUNCScan result is consumed without any biological interpretation") {
+
+        setup {
+            new File("${outputDir}/adapter_out").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/run_metadata.yml").text = "run: meta\n"
+            new File("${outputDir}/stdout.log").text = "stdout\n"
+            new File("${outputDir}/stderr.log").text = "stderr\n"
+            new File("${outputDir}/manifest.json").text = "{}\n"
+            new File("${outputDir}/plan.json").text = "{}\n"
+            new File("${outputDir}/adapter_out/normalized/functional/sample1").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/run_manifest.yml").text = """\
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2ga-fixture-sample1
+                samples:
+                - sample_id: sample1
+                capabilities_normalized: [amp, arg, bgc]
+                stages:
+                  arg:
+                    state: SUCCESS
+                    normalized: true
+                    records: functional/sample1/arg.records.tsv
+                    count: 1
+                  amp:
+                    state: SUCCESS
+                    normalized: true
+                    records: functional/sample1/amp.records.tsv
+                    count: 1
+                  bgc:
+                    state: NO_HITS
+                    normalized: true
+                    records: functional/sample1/bgc.records.tsv
+                    count: 0
+                """.stripIndent()
+            new File("${outputDir}/adapter_out/normalized/functional/sample1/arg.records.tsv").text = "category\tsample_id\narg\tsample1\n"
+            new File("${outputDir}/adapter_out/normalized/functional/sample1/amp.records.tsv").text = "category\tsample_id\namp\tsample1\n"
+            new File("${outputDir}/adapter_out/normalized/functional/sample1/bgc.records.tsv").text = "category\tsample_id\n"
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2ga-fixture-sample1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: [nextflow, run, nf-core/funcscan]
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  status: SUCCESS
+                  samples: [sample1]
+                  functional_feature:
+                    amp: { state: SUCCESS }
+                    arg: { state: SUCCESS }
+                    bgc: { state: SUCCESS }
+                    cazyme: { state: SKIPPED }
+                  normalized_root: ${outputDir}/adapter_out/normalized
+                  normalized_records:
+                    arg:
+                      state: SUCCESS
+                      records: functional/sample1/arg.records.tsv
+                      count: 1
+                    amp:
+                      state: SUCCESS
+                      records: functional/sample1/amp.records.tsv
+                      count: 1
+                    bgc:
+                      state: NO_HITS
+                      records: functional/sample1/bgc.records.tsv
+                      count: 0
+                warnings: []
+                errors: []
+                metadata:
+                  adapter: funcscan
+                  module: adapters.funcscan
+                  run_id: funcscan-2ga-fixture-sample1
+                  run_metadata_path: ${outputDir}/run_metadata.yml
+                  stdout_log: ${outputDir}/stdout.log
+                  stderr_log: ${outputDir}/stderr.log
+                  manifest_path: ${outputDir}/manifest.json
+                  plan_path: ${outputDir}/plan.json
+                  sample_ids: [sample1]
+                lifecycle:
+                  validate_input: SUCCESS
+                  validate_parameters: SUCCESS
+                  plan: SUCCESS
+                  stage_inputs: SUCCESS
+                  execute: SUCCESS
+                  collect_outputs: SUCCESS
+                  validate_outputs: NOT_IMPLEMENTED
+                  normalize_outputs: SUCCESS
+                  register_provenance: NOT_IMPLEMENTED
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def artifacts = new groovy.yaml.YamlSlurper().parseText(path(process.out.artifacts[0]).text)
+            assert artifacts.adapter == "funcscan"
+            assert artifacts.validated_status == "SUCCESS"
+            assert artifacts.exit_code == 0
+
+            // No biological interpretation: the artifacts record carries only
+            // envelope/artifact facts — the AMP/ARG/BGC/CAZyme rows never
+            // surface in anything the consumer emits.
+            assert !artifacts.containsKey("outputs")
+            assert !artifacts.containsKey("functional_feature")
+            assert !artifacts.keySet().toString().contains("amp")
+            assert !artifacts.keySet().toString().contains("cazyme")
+
+            // The validated record is byte-identical to the envelope: the
+            // consumer rewrites nothing and derives nothing.
+            def validated = path(process.out.result_validated[0]).text
+            assert validated == path("${outputDir}/adapter_result.yml").text
+
+            // 2G-C: the validated handoff is transported for canonical
+            // registration, copied into this task with its identity manifest
+            // line. Only SUCCESS FUNCScan envelopes under exactly these
+            // conditions produce a `normalized` emit.
+            def normalized = process.out.normalized
+            assert normalized.size() == 1
+            def identityFile = new File(normalized[0][0].toString())
+            assert identityFile.getName() == "normalized_identity.tsv"
+            assert identityFile.text == "sample1\tsample1.funcscan\n"
+            def handoffDirFile = new File(normalized[0][1].toString())
+            assert handoffDirFile.exists()
+            assert handoffDirFile.getName() == "sample1.funcscan"
+            assert new File(handoffDirFile, "run_manifest.yml").text.contains("pipeline: nf-core/funcscan")
+            assert new File(handoffDirFile, "functional/sample1/arg.records.tsv").exists()
+            assert new File(handoffDirFile, "functional/sample1/amp.records.tsv").exists()
+            assert new File(handoffDirFile, "functional/sample1/bgc.records.tsv").exists()
+        }
+    }
+
+    test("multi-sample FUNCScan handoff is split into per-sample transports") {
+
+        setup {
+            new File("${outputDir}/adapter_out").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/run_metadata.yml").text = "run: meta\n"
+            new File("${outputDir}/stdout.log").text = "stdout\n"
+            new File("${outputDir}/stderr.log").text = "stderr\n"
+            new File("${outputDir}/manifest.json").text = "{}\n"
+            new File("${outputDir}/plan.json").text = "{}\n"
+            new File("${outputDir}/adapter_out/normalized/functional/sample_1").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/functional/sample_2").mkdirs()
+            // Combined (run-scoped) manifest: per-sample stages, no top-level
+            // stages — the shape the adapter now writes after a grouped run.
+            new File("${outputDir}/adapter_out/normalized/run_manifest.yml").text = """\
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2s-fixture
+                samples:
+                - sample_id: sample_1
+                  stages:
+                    arg:
+                      state: SUCCESS
+                      normalized: true
+                      records: functional/sample_1/arg.records.tsv
+                      count: 1
+                    amp:
+                      state: SUCCESS
+                      normalized: true
+                      records: functional/sample_1/amp.records.tsv
+                      count: 1
+                    bgc:
+                      state: NO_HITS
+                      normalized: true
+                      records: functional/sample_1/bgc.records.tsv
+                      count: 0
+                - sample_id: sample_2
+                  stages:
+                    arg:
+                      state: SUCCESS
+                      normalized: true
+                      records: functional/sample_2/arg.records.tsv
+                      count: 1
+                    amp:
+                      state: NO_HITS
+                      normalized: true
+                      records: functional/sample_2/amp.records.tsv
+                      count: 0
+                    bgc:
+                      state: SUCCESS
+                      normalized: true
+                      records: functional/sample_2/bgc.records.tsv
+                      count: 1
+                capabilities_normalized: [amp, arg, bgc]
+                """.stripIndent()
+            new File("${outputDir}/adapter_out/normalized/functional/sample_1/arg.records.tsv").text = "category\tsample_id\narg\tsample_1\n"
+            new File("${outputDir}/adapter_out/normalized/functional/sample_1/amp.records.tsv").text = "category\tsample_id\namp\tsample_1\n"
+            new File("${outputDir}/adapter_out/normalized/functional/sample_1/bgc.records.tsv").text = "category\tsample_id\n"
+            new File("${outputDir}/adapter_out/normalized/functional/sample_2/arg.records.tsv").text = "category\tsample_id\narg\tsample_2\n"
+            new File("${outputDir}/adapter_out/normalized/functional/sample_2/amp.records.tsv").text = "category\tsample_id\n"
+            new File("${outputDir}/adapter_out/normalized/functional/sample_2/bgc.records.tsv").text = "category\tsample_id\nbgc\tsample_2\n"
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2s-fixture
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: [nextflow, run, nf-core/funcscan]
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  status: SUCCESS
+                  samples: [sample_1, sample_2]
+                  functional_feature:
+                    amp: { state: SUCCESS }
+                    arg: { state: SUCCESS }
+                    bgc: { state: SUCCESS }
+                    cazyme: { state: SKIPPED }
+                  normalized_root: ${outputDir}/adapter_out/normalized
+                  normalized_records:
+                    sample_1/arg:
+                      state: SUCCESS
+                      records: functional/sample_1/arg.records.tsv
+                      count: 1
+                    sample_1/amp:
+                      state: SUCCESS
+                      records: functional/sample_1/amp.records.tsv
+                      count: 1
+                    sample_1/bgc:
+                      state: NO_HITS
+                      records: functional/sample_1/bgc.records.tsv
+                      count: 0
+                    sample_2/arg:
+                      state: SUCCESS
+                      records: functional/sample_2/arg.records.tsv
+                      count: 1
+                    sample_2/amp:
+                      state: NO_HITS
+                      records: functional/sample_2/amp.records.tsv
+                      count: 0
+                    sample_2/bgc:
+                      state: SUCCESS
+                      records: functional/sample_2/bgc.records.tsv
+                      count: 1
+                warnings: []
+                errors: []
+                metadata:
+                  adapter: funcscan
+                  module: adapters.funcscan
+                  run_id: funcscan-2s-fixture
+                  run_metadata_path: ${outputDir}/run_metadata.yml
+                  stdout_log: ${outputDir}/stdout.log
+                  stderr_log: ${outputDir}/stderr.log
+                  manifest_path: ${outputDir}/manifest.json
+                  plan_path: ${outputDir}/plan.json
+                  sample_ids: [sample_1, sample_2]
+                lifecycle:
+                  validate_input: SUCCESS
+                  validate_parameters: SUCCESS
+                  plan: SUCCESS
+                  stage_inputs: SUCCESS
+                  execute: SUCCESS
+                  collect_outputs: SUCCESS
+                  validate_outputs: NOT_IMPLEMENTED
+                  normalize_outputs: SUCCESS
+                  register_provenance: NOT_IMPLEMENTED
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            // One identity manifest line per sample and one registerable
+            // handoff per sample, each rewritten to the canonical
+            // single-sample shape (top-level stages) the builder consumes.
+            def normalized = process.out.normalized
+            assert normalized.size() >= 1
+            def identityLines = []
+            def handoffs = []
+            normalized.each { entry ->
+                identityLines.addAll(new File(entry[0].toString()).text.trim().split("\n"))
+                def second = entry[1]
+                if (second instanceof List) { handoffs.addAll(second) }
+                else { handoffs.add(second) }
+            }
+            assert identityLines.findAll { it.trim() }.toSet() ==
+                ["sample_1\tsample_1.funcscan", "sample_2\tsample_2.funcscan"].toSet()
+            def names = handoffs.collect { new File(it.toString()).name }.sort()
+            assert names == ["sample_1.funcscan", "sample_2.funcscan"]
+
+            def dirFor = { String sampleId ->
+                def dirs = handoffs.collect { new File(it.toString()) }.findAll {
+                    it.getName() == "${sampleId}.funcscan"
+                }
+                assert dirs.size() == 1
+                dirs[0]
+            }
+            def s1 = dirFor("sample_1")
+            assert new File(s1, "functional/sample_1/arg.records.tsv").exists()
+            def manifest1 = new groovy.yaml.YamlSlurper().parseText(new File(s1, "run_manifest.yml").text)
+            assert manifest1.samples == [[sample_id: "sample_1"]]
+            assert manifest1.stages.arg.records == "functional/sample_1/arg.records.tsv"
+            def s2 = dirFor("sample_2")
+            assert new File(s2, "functional/sample_2/bgc.records.tsv").exists()
+            def manifest2 = new groovy.yaml.YamlSlurper().parseText(new File(s2, "run_manifest.yml").text)
+            assert manifest2.samples == [[sample_id: "sample_2"]]
+            assert manifest2.stages.bgc.records == "functional/sample_2/bgc.records.tsv"
+        }
+    }
+
+    test("failed MAG05 result is a validated FAILURE record, never a silent success") {
+
+        setup {
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: mag
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                run_id: mag-2ga-failed-sampleA
+                adapter_status: ERROR
+                execution_status: FAILED
+                exit_code: 3
+                command: [nextflow, run, nf-core/mag]
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs: {}
+                warnings: []
+                errors: ['execute: OSError: boom']
+                metadata:
+                  adapter: mag
+                  module: adapters.mag
+                  run_id: mag-2ga-failed-sampleA
+                lifecycle:
+                  validate_input: SUCCESS
+                  execute: FAILED
+                  normalize_outputs: NOT_REACHED
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            // The consumer soft-records the failure; the explicit status is
+            // what downstream must gate on. Artifact roots are NOT assumed to
+            // exist for a failed run.
+            assert process.success
+            def artifacts = new groovy.yaml.YamlSlurper().parseText(path(process.out.artifacts[0]).text)
+            assert artifacts.adapter == "mag"
+            assert artifacts.adapter_status == "ERROR"
+            assert artifacts.execution_status == "FAILED"
+            assert artifacts.validated_status == "FAILED"
+            assert artifacts.exit_code == 3
+            assert artifacts.declared_artifact_paths == [:]
+        }
+    }
+
+    test("failed FUNCScan result preserves the nonzero exit code") {
+
+        setup {
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2ga-failed-sample1
+                adapter_status: OK
+                execution_status: FAILED
+                exit_code: 5
+                command: [nextflow, run, nf-core/funcscan]
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs: {}
+                warnings: []
+                errors: ['execute: OSError: boom']
+                metadata:
+                  adapter: funcscan
+                  module: adapters.funcscan
+                  run_id: funcscan-2ga-failed-sample1
+                lifecycle:
+                  validate_input: SUCCESS
+                  execute: FAILED
+                  collect_outputs: NOT_REACHED
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def artifacts = new groovy.yaml.YamlSlurper().parseText(path(process.out.artifacts[0]).text)
+            assert artifacts.adapter == "funcscan"
+            assert artifacts.validated_status == "FAILED"
+            assert artifacts.exit_code == 5
+        }
+    }
+
+    test("malformed result is rejected explicitly") {
+
+        setup {
+            new File("${outputDir}/adapter_result.yml").text = "adapter: [unterminated"
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("ADAPTER_RESULT_CONSUMER")
+            assert log.contains("could not parse")
+        }
+    }
+
+    test("missing required result fields are rejected explicitly") {
+
+        setup {
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: mag
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs: {}
+                warnings: []
+                errors: []
+                metadata: {}
+                lifecycle: {}
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("required field 'run_id' is missing or empty")
+        }
+    }
+
+    test("SUCCESS envelope whose artifact root does not exist is rejected") {
+
+        setup {
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2ga-badroot-sample1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: []
+                outdir: ${outputDir}/no_such_outdir
+                work_dir: ${outputDir}/no_such_workdir
+                outputs: {}
+                warnings: []
+                errors: []
+                metadata: {}
+                lifecycle: {}
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("declared artifact root does not exist")
+        }
+    }
+
+    test("SUCCESS envelope with a declared artifact path missing on disk is rejected") {
+
+        setup {
+            new File("${outputDir}/adapter_out").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: mag
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                run_id: mag-2ga-badpath-sampleA
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: []
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs: {}
+                warnings: []
+                errors: []
+                metadata:
+                  run_metadata_path: ${outputDir}/no_such_run_metadata.yml
+                lifecycle: {}
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("declared artifact path 'run_metadata_path' does not exist")
+            assert log.contains("no_such_run_metadata.yml")
+        }
+    }
+
+    test("SUCCESS envelope advertising a normalized_root that does not exist is rejected") {
+
+        setup {
+            new File("${outputDir}/adapter_out").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2gb-badnorm-sample1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: []
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  normalized_root: ${outputDir}/adapter_out/no_such_normalized
+                warnings: []
+                errors: []
+                metadata: {}
+                lifecycle: {}
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("declared normalized_root does not exist")
+            assert log.contains("no_such_normalized")
+        }
+    }
+
+    test("SUCCESS envelope whose normalized_root is outside approved roots is rejected") {
+
+        setup {
+            new File("${outputDir}/adapter_out").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/external/normalized").mkdirs()
+            new File("${outputDir}/external/normalized/run_manifest.yml").text = "pipeline: nf-core/funcscan\n"
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2gb-external-sample1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: []
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  normalized_root: ${outputDir}/external/normalized
+                warnings: []
+                errors: []
+                metadata: {}
+                lifecycle: {}
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("declared normalized_root is outside outdir/work_dir")
+            assert log.contains("external/normalized")
+        }
+    }
+
+    test("normalized_root traversal through ../ is rejected") {
+
+        setup {
+            new File("${outputDir}/adapter_out").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_out/normalized").mkdirs()
+            new File("${outputDir}/external").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/run_manifest.yml").text = "pipeline: nf-core/funcscan\n"
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2gb-traversal-sample1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: []
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  normalized_root: ${outputDir}/adapter_out/normalized/../../external
+                warnings: []
+                errors: []
+                metadata: {}
+                lifecycle: {}
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("declared normalized_root is outside outdir/work_dir")
+            assert log.contains("adapter_out/normalized/../../external")
+        }
+    }
+
+    test("normalized_root symlink to an external directory is rejected") {
+
+        setup {
+            new File("${outputDir}/adapter_out").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/external/normalized").mkdirs()
+            new File("${outputDir}/external/normalized/run_manifest.yml").text = "pipeline: nf-core/funcscan\n"
+            def link = new File("${outputDir}/adapter_out/linked_normalized")
+            java.nio.file.Files.createSymbolicLink(
+                link.toPath(),
+                java.nio.file.Paths.get("${outputDir}/external/normalized")
+            )
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2gb-symlink-sample1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: []
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  normalized_root: ${outputDir}/adapter_out/linked_normalized
+                warnings: []
+                errors: []
+                metadata: {}
+                lifecycle: {}
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("declared normalized_root is outside outdir/work_dir")
+            assert log.contains("linked_normalized")
+        }
+    }
+
+    test("SUCCESS envelope whose normalized record path traverses outside normalized_root is rejected") {
+
+        setup {
+            new File("${outputDir}/adapter_out").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_out/normalized").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/run_manifest.yml").text = "pipeline: nf-core/funcscan\n"
+            new File("${outputDir}/external_secret.tsv").text = "secret\n"
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2gb-traversal-record-sample1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: []
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  normalized_root: ${outputDir}/adapter_out/normalized
+                  normalized_records:
+                    arg:
+                      state: SUCCESS
+                      records: ../../external_secret.tsv
+                      count: 1
+                warnings: []
+                errors: []
+                metadata: {}
+                lifecycle: {}
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("declared normalized record 'arg' is outside outdir/work_dir")
+            assert log.contains("../../external_secret.tsv")
+        }
+    }
+
+    test("SUCCESS envelope with a normalized record file missing on disk is rejected") {
+
+        setup {
+            new File("${outputDir}/adapter_out").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_out/normalized").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/run_manifest.yml").text = "pipeline: nf-core/funcscan\n"
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2gb-badrecs-sample1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: []
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  normalized_root: ${outputDir}/adapter_out/normalized
+                  normalized_records:
+                    arg:
+                      state: SUCCESS
+                      records: functional/sample1/arg.records.tsv
+                      count: 1
+                warnings: []
+                errors: []
+                metadata: {}
+                lifecycle: {}
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("normalized record file does not exist")
+            assert log.contains("arg.records.tsv")
+        }
+    }
+
+    test("SUCCESS envelope whose funcscan handoff has a non-mapping run_manifest is rejected") {
+
+        setup {
+            new File("${outputDir}/adapter_out/normalized").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/run_manifest.yml").text = "- just\n- a\n- list\n"
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2gc-normifest-sample1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: []
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  normalized_root: ${outputDir}/adapter_out/normalized
+                warnings: []
+                errors: []
+                metadata: {}
+                lifecycle: {}
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("normalized handoff run_manifest.yml is not a mapping")
+        }
+    }
+
+    test("SUCCESS envelope whose funcscan handoff lacks a pipeline_version is rejected") {
+
+        setup {
+            new File("${outputDir}/adapter_out/normalized").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/run_manifest.yml").text = """\
+                pipeline: nf-core/funcscan
+                run_id: funcscan-2gc-nover-sample1
+                samples:
+                - sample_id: sample1
+                """.stripIndent()
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2gc-nover-sample1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: []
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  normalized_root: ${outputDir}/adapter_out/normalized
+                warnings: []
+                errors: []
+                metadata: {}
+                lifecycle: {}
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("must declare a non-empty 'pipeline_version'")
+        }
+    }
+
+    test("SUCCESS envelope whose funcscan handoff declares two samples without per-sample stages is rejected") {
+
+        setup {
+            new File("${outputDir}/adapter_out/normalized").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/run_manifest.yml").text = """\
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2gc-twosamples
+                samples:
+                - sample_id: sample1
+                - sample_id: sample2
+                """.stripIndent()
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2gc-twosamples
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: []
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  normalized_root: ${outputDir}/adapter_out/normalized
+                warnings: []
+                errors: []
+                metadata: {}
+                lifecycle: {}
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("declares no per-sample stages")
+        }
+    }
+
+    test("SUCCESS envelope whose handoff sample contradicts the envelope outputs is rejected") {
+
+        setup {
+            new File("${outputDir}/adapter_out/normalized").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/run_manifest.yml").text = """\
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2gc-contradict-sample1
+                samples:
+                - sample_id: sample1
+                """.stripIndent()
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-2gc-contradict-sample1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: []
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  samples: [totally_different_sample]
+                  normalized_root: ${outputDir}/adapter_out/normalized
+                warnings: []
+                errors: []
+                metadata: {}
+                lifecycle: {}
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("contradicts the envelope's outputs.samples")
+        }
+    }
+
+    test("TAXPROFILER multi-sample handoff is split per sample before transport") {
+
+        // B1 regression: one run-scoped child run groups both samples, so the
+        // normalized root's records files carry both samples' rows. The
+        // consumer must split the copy per sample; copying the whole file
+        // made the canonical builder refuse a cross-sample leak.
+        setup {
+            new File("${outputDir}/adapter_out").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/profiles").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/evidence/taxpasta").mkdirs()
+            new File("${outputDir}/adapter_out/normalized/evidence/taxpasta/kraken2.txt").text =
+                "taxon_id\tcount\n562\t109\n1280\t4\n"
+            new File("${outputDir}/adapter_out/normalized/profiles/kraken2__kdb.records.tsv").text =
+                "sample_id\ttool\tdb_name\ttaxon_id\tcount\tcount_semantics\trun_id\tpipeline\tpipeline_version\tsource_file\n" +
+                "s1\tkraken2\tkdb\t562\t10\tclassified_reads\ttp-run-1\tnf-core/taxprofiler\t2.0.1\tevidence/taxpasta/kraken2.txt\n" +
+                "s2\tkraken2\tkdb\t562\t99\tclassified_reads\ttp-run-1\tnf-core/taxprofiler\t2.0.1\tevidence/taxpasta/kraken2.txt\n" +
+                "s1\tkraken2\tkdb\t1280\t4\tclassified_reads\ttp-run-1\tnf-core/taxprofiler\t2.0.1\tevidence/taxpasta/kraken2.txt\n"
+            new File("${outputDir}/adapter_out/normalized/run_manifest.yml").text = """\
+                manifest_version: "1.1"
+                pipeline: nf-core/taxprofiler
+                pipeline_version: 2.0.1
+                run_id: tp-run-1
+                samples:
+                - sample_id: s1
+                  run_accession: s1
+                  run_accession_source: supplied
+                  stages:
+                    kraken2: SUCCESS
+                    bracken: SKIPPED
+                - sample_id: s2
+                  run_accession: s2
+                  run_accession_source: supplied
+                  stages:
+                    kraken2: SUCCESS
+                    bracken: SKIPPED
+                databases:
+                - tool: kraken2
+                  db_name: kdb
+                profiles:
+                - tool: kraken2
+                  db_name: kdb
+                  count_semantics: classified_reads
+                  state: SUCCESS
+                  records: profiles/kraken2__kdb.records.tsv
+                  evidence: evidence/taxpasta/kraken2.txt
+                  count: 3
+                """.stripIndent()
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: taxprofiler
+                pipeline: nf-core/taxprofiler
+                pipeline_version: 2.0.1
+                run_id: tp-run-1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: [nextflow, run, nf-core/taxprofiler]
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  normalized_root: ${outputDir}/adapter_out/normalized
+                  samples: [s1, s2]
+                warnings: []
+                errors: []
+                metadata:
+                  sample_ids: [s1, s2]
+                lifecycle:
+                  normalize_outputs: SUCCESS
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def normalized = process.out.normalized
+            assert normalized.size() == 1
+            // The output tuple's glob carries both per-sample handoff dirs, so
+            // the second element is itself a list for a run-scoped handoff.
+            def emitted = normalized[0].collectMany { it instanceof List ? it : [it] }
+            def identityFile = new File(emitted[0].toString())
+            assert identityFile.getName() == "normalized_identity.tsv"
+            assert identityFile.text == "s1\ts1.taxprofiler\ns2\ts2.taxprofiler\n"
+
+            def handoffs = emitted.drop(1).collect { new File(it.toString()) }
+            assert handoffs.collect { it.name }.sort() == ["s1.taxprofiler", "s2.taxprofiler"]
+
+            // s1 had two kraken2 rows (10 and 4); s2 had one (99). The split
+            // must keep both of s1's rows and neither of s2's, and vice versa.
+            def expected = [
+                "s1.taxprofiler": ["s1", 2, ["10", "4"]],
+                "s2.taxprofiler": ["s2", 1, ["99"]],
+            ]
+            handoffs.each { handoff ->
+                def sampleId = expected[handoff.name][0]
+                def rowCount = expected[handoff.name][1]
+                def counts = expected[handoff.name][2]
+                def manifest = new groovy.yaml.YamlSlurper().parseText(new File(handoff, "run_manifest.yml").text)
+                assert manifest.samples.size() == 1
+                assert manifest.samples[0].sample_id == sampleId
+                assert manifest.profiles.size() == 1
+                assert manifest.profiles[0].count == rowCount
+
+                def records = new File(handoff, "profiles/kraken2__kdb.records.tsv").readLines()
+                assert records.size() == rowCount + 1
+                assert records[0].startsWith("sample_id\ttool\tdb_name")
+                def dataRows = records.drop(1).collect { it.split("\t") }
+                assert dataRows.every { it[0] == sampleId }
+                assert dataRows.collect { it[4] }.sort() == counts.sort()
+            }
+
+            def bundleRoot = new File(process.out.bundle.flatten()[0].toString())
+            while (bundleRoot.name != 'dispatch_bundle') {
+                bundleRoot = bundleRoot.parentFile
+            }
+            def bundleDirs = bundleRoot.listFiles()
+                .findAll { it.isDirectory() }
+                .collectMany { adapterDir ->
+                    adapterDir.listFiles().findAll { it.isDirectory() }
+                }
+            assert bundleDirs.size() == 1
+            assert bundleDirs[0].name.startsWith("tp-run-1-")
+            assert new File(bundleDirs[0], "normalized_identity.tsv").text ==
+                "s1\ts1.taxprofiler\ns2\ts2.taxprofiler\n"
+            assert new File(bundleDirs[0], "normalized_handoffs/s1.taxprofiler/run_manifest.yml").isFile()
+            assert new File(bundleDirs[0], "normalized_handoffs/s2.taxprofiler/run_manifest.yml").isFile()
+        }
+    }
+
+    test("TAXPROFILER provenance is published into the adapter result bundle") {
+
+        tag "adapter_provenance"
+
+        // The provenance writer already ran in the child. The parent must
+        // transport the declared YAML into the adapter result bundle without
+        // rewriting it, instead of relying on a human copy after the run.
+        setup {
+            new File("${outputDir}/adapter_out/provenance").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/run_metadata.yml").text = "run: meta\n"
+            new File("${outputDir}/stdout.log").text = "stdout\n"
+            new File("${outputDir}/stderr.log").text = "stderr\n"
+            new File("${outputDir}/manifest.json").text = "{}\n"
+            new File("${outputDir}/plan.json").text = "{}\n"
+            new File("${outputDir}/adapter_out/provenance/taxprofiler_provenance.yml").text = """\
+                schema: archeaflow.provenance_record
+                schema_version: "1.0"
+                run_id: child-session-abc
+                pipeline: nf-core/taxprofiler
+                pipeline_version: 2.0.1
+                status: SUCCESS
+                child_pipeline:
+                  session_id: child-session-abc
+                databases:
+                - tool: kraken2
+                  db_name: kdb
+                """.stripIndent()
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: taxprofiler
+                pipeline: nf-core/taxprofiler
+                pipeline_version: 2.0.1
+                run_id: tp-prov-run-1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: [nextflow, run, nf-core/taxprofiler]
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  provenance:
+                    path: ${outputDir}/adapter_out/provenance/taxprofiler_provenance.yml
+                    status: SUCCESS
+                    warnings: []
+                warnings: []
+                errors: []
+                metadata:
+                  adapter: taxprofiler
+                  module: adapters.taxprofiler
+                  run_id: tp-prov-run-1
+                  run_metadata_path: ${outputDir}/run_metadata.yml
+                  stdout_log: ${outputDir}/stdout.log
+                  stderr_log: ${outputDir}/stderr.log
+                  manifest_path: ${outputDir}/manifest.json
+                  plan_path: ${outputDir}/plan.json
+                  provenance_path: ${outputDir}/adapter_out/provenance/taxprofiler_provenance.yml
+                  provenance_status: SUCCESS
+                lifecycle:
+                  execute: SUCCESS
+                  normalize_outputs: SUCCESS
+                  validate_outputs: SUCCESS
+                  register_provenance: SUCCESS
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def bundleRoot = new File(process.out.bundle.flatten()[0].toString())
+            while (bundleRoot.name != 'dispatch_bundle') {
+                bundleRoot = bundleRoot.parentFile
+            }
+            def bundleDirs = bundleRoot.listFiles()
+                .findAll { it.isDirectory() }
+                .collectMany { adapterDir ->
+                    adapterDir.listFiles().findAll { it.isDirectory() }
+                }
+            assert bundleDirs.size() == 1
+            assert bundleDirs[0].name.startsWith("tp-prov-run-1-")
+
+            def published = new File(bundleDirs[0], "provenance/taxprofiler_provenance.yml")
+            assert published.isFile()
+            assert java.util.Arrays.equals(
+                published.bytes,
+                new File("${outputDir}/adapter_out/provenance/taxprofiler_provenance.yml").bytes
+            )
+            def copied = new groovy.yaml.YamlSlurper().parseText(published.text)
+            // Parent and child identities stay distinct: the copied document
+            // keeps the child session, while artifacts.yml names the adapter
+            // request run_id separately.
+            assert copied.run_id == "child-session-abc"
+            assert copied.child_pipeline.session_id == "child-session-abc"
+
+            def artifacts = new groovy.yaml.YamlSlurper().parseText(path(process.out.artifacts[0]).text)
+            assert artifacts.run_id == "tp-prov-run-1"
+            assert artifacts.provenance.status == "PUBLISHED"
+            assert artifacts.provenance.published_path == "provenance/taxprofiler_provenance.yml"
+            assert artifacts.provenance.filename == "taxprofiler_provenance.yml"
+            assert artifacts.provenance.adapter_run_id == "tp-prov-run-1"
+            assert artifacts.provenance.identity == "copied_verbatim"
+            def expectedSha = java.security.MessageDigest.getInstance("SHA-256").digest(published.bytes).encodeHex().toString()
+            assert artifacts.provenance.sha256 == expectedSha
+            assert !bundleDirs[0].listFiles().findAll { it.name.endsWith(".tmp") }
+        }
+    }
+
+    test("MAG provenance NOT_IMPLEMENTED is recorded, never fabricated") {
+
+        tag "adapter_provenance"
+
+        setup {
+            new File("${outputDir}/adapter_out").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: mag
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                run_id: mag-prov-notimpl
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: [nextflow, run, nf-core/mag]
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs: {}
+                warnings: []
+                errors: []
+                metadata:
+                  adapter: mag
+                  run_id: mag-prov-notimpl
+                lifecycle:
+                  execute: SUCCESS
+                  normalize_outputs: SUCCESS
+                  register_provenance: NOT_IMPLEMENTED
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def artifacts = new groovy.yaml.YamlSlurper().parseText(path(process.out.artifacts[0]).text)
+            assert artifacts.validated_status == "SUCCESS"
+            assert artifacts.provenance.status == "NOT_IMPLEMENTED"
+            assert artifacts.provenance.published_path == ""
+            assert !new File(process.out.bundle.flatten()[0].toString()).parentFile
+                .listFiles().any { it.name == "provenance" }
+        }
+    }
+
+    test("FUNCScan provenance NOT_IMPLEMENTED is recorded, never fabricated") {
+
+        tag "adapter_provenance"
+
+        setup {
+            new File("${outputDir}/adapter_out").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-prov-notimpl
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: [nextflow, run, nf-core/funcscan]
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs: {}
+                warnings: []
+                errors: []
+                metadata:
+                  adapter: funcscan
+                  run_id: funcscan-prov-notimpl
+                lifecycle:
+                  execute: SUCCESS
+                  normalize_outputs: SUCCESS
+                  register_provenance: NOT_IMPLEMENTED
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def artifacts = new groovy.yaml.YamlSlurper().parseText(path(process.out.artifacts[0]).text)
+            assert artifacts.validated_status == "SUCCESS"
+            assert artifacts.provenance.status == "NOT_IMPLEMENTED"
+            assert artifacts.provenance.published_path == ""
+            assert !new File(process.out.bundle.flatten()[0].toString()).parentFile
+                .listFiles().any { it.name == "provenance" }
+        }
+    }
+
+    test("MAG provenance is published into the adapter result bundle") {
+
+        tag "adapter_provenance"
+
+        setup {
+            new File("${outputDir}/adapter_out/provenance").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_out/provenance/mag_provenance.yml").text = """\
+                schema: archeaflow.provenance_record
+                adapter: mag
+                pipeline: nf-core/mag
+                run_id: mag-child-session
+                child_pipeline:
+                  run_name: serene_mag
+                bins:
+                - mag_id: MAG_001
+                """.stripIndent()
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: mag
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                run_id: mag-prov-1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: [nextflow, run, nf-core/mag]
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  provenance:
+                    path: ${outputDir}/adapter_out/provenance/mag_provenance.yml
+                    status: SUCCESS
+                warnings: []
+                errors: []
+                metadata:
+                  adapter: mag
+                  run_id: mag-prov-1
+                  provenance_path: ${outputDir}/adapter_out/provenance/mag_provenance.yml
+                  provenance_status: SUCCESS
+                lifecycle:
+                  execute: SUCCESS
+                  normalize_outputs: SUCCESS
+                  register_provenance: SUCCESS
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def artifacts = new groovy.yaml.YamlSlurper().parseText(path(process.out.artifacts[0]).text)
+            assert artifacts.validated_status == "SUCCESS"
+            assert artifacts.provenance.status == "PUBLISHED"
+            assert artifacts.provenance.published_path == "provenance/mag_provenance.yml"
+            assert artifacts.provenance.adapter_run_id == "mag-prov-1"
+            assert artifacts.provenance.identity == "copied_verbatim"
+            def bundleDir = new File(process.out.bundle.flatten()[0].toString()).parentFile
+            def published = new File(bundleDir, "provenance/mag_provenance.yml")
+            assert published.isFile()
+            def child = new groovy.yaml.YamlSlurper().parseText(published.text)
+            // child identity is copied verbatim, never replaced by the parent id
+            assert child.run_id == "mag-child-session"
+            assert child.adapter == "mag"
+        }
+    }
+
+    test("FUNCScan provenance is published into the adapter result bundle") {
+
+        tag "adapter_provenance"
+
+        setup {
+            new File("${outputDir}/adapter_out/provenance").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_out/provenance/funcscan_provenance.yml").text = """\
+                schema: archeaflow.provenance_record
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                run_id: funcscan-child-session
+                capabilities:
+                  arg:
+                    state: SUCCESS
+                  amp:
+                    state: SKIPPED
+                  bgc:
+                    state: SKIPPED
+                """.stripIndent()
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: funcscan
+                pipeline: nf-core/funcscan
+                pipeline_version: 4.0.0
+                run_id: funcscan-prov-1
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: [nextflow, run, nf-core/funcscan]
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  provenance:
+                    path: ${outputDir}/adapter_out/provenance/funcscan_provenance.yml
+                    status: SUCCESS
+                warnings: []
+                errors: []
+                metadata:
+                  adapter: funcscan
+                  run_id: funcscan-prov-1
+                  provenance_path: ${outputDir}/adapter_out/provenance/funcscan_provenance.yml
+                  provenance_status: SUCCESS
+                lifecycle:
+                  execute: SUCCESS
+                  normalize_outputs: SUCCESS
+                  register_provenance: SUCCESS
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def artifacts = new groovy.yaml.YamlSlurper().parseText(path(process.out.artifacts[0]).text)
+            assert artifacts.validated_status == "SUCCESS"
+            assert artifacts.provenance.status == "PUBLISHED"
+            assert artifacts.provenance.published_path == "provenance/funcscan_provenance.yml"
+            assert artifacts.provenance.adapter_run_id == "funcscan-prov-1"
+            def bundleDir = new File(process.out.bundle.flatten()[0].toString()).parentFile
+            def published = new File(bundleDir, "provenance/funcscan_provenance.yml")
+            assert published.isFile()
+            def child = new groovy.yaml.YamlSlurper().parseText(published.text)
+            assert child.run_id == "funcscan-child-session"
+            assert child.capabilities.arg.state == "SUCCESS"
+            assert child.capabilities.amp.state == "SKIPPED"
+            assert child.capabilities.bgc.state == "SKIPPED"
+        }
+    }
+
+    test("failed MAG execution never publishes declared provenance") {
+
+        tag "adapter_provenance"
+
+        setup {
+            new File("${outputDir}/adapter_out/provenance").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_out/provenance/mag_provenance.yml").text =
+                "run_id: mag-child-session\nstatus: SUCCESS\n"
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: mag
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                run_id: mag-prov-failed
+                adapter_status: ERROR
+                execution_status: FAILED
+                exit_code: 2
+                command: [nextflow, run, nf-core/mag]
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  provenance:
+                    path: ${outputDir}/adapter_out/provenance/mag_provenance.yml
+                    status: SUCCESS
+                warnings: []
+                errors: ['execute: failed']
+                metadata:
+                  adapter: mag
+                  run_id: mag-prov-failed
+                lifecycle:
+                  execute: FAILED
+                  register_provenance: NOT_REACHED
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def artifacts = new groovy.yaml.YamlSlurper().parseText(path(process.out.artifacts[0]).text)
+            assert artifacts.validated_status == "FAILED"
+            assert artifacts.provenance.status == "NOT_APPLICABLE"
+            assert artifacts.provenance.published_path == ""
+            def bundleDir = new File(process.out.bundle.flatten()[0].toString()).parentFile
+            assert !new File(bundleDir, "provenance/mag_provenance.yml").exists()
+        }
+    }
+
+    test("failed TAXPROFILER execution never publishes declared provenance") {
+
+        tag "adapter_provenance"
+
+        setup {
+            new File("${outputDir}/adapter_out/provenance").mkdirs()
+            new File("${outputDir}/work").mkdirs()
+            new File("${outputDir}/adapter_out/provenance/taxprofiler_provenance.yml").text =
+                "run_id: child-session\nstatus: SUCCESS\n"
+            new File("${outputDir}/adapter_result.yml").text = """\
+                adapter: taxprofiler
+                pipeline: nf-core/taxprofiler
+                pipeline_version: 2.0.1
+                run_id: tp-prov-failed
+                adapter_status: ERROR
+                execution_status: FAILED
+                exit_code: 2
+                command: [nextflow, run, nf-core/taxprofiler]
+                outdir: ${outputDir}/adapter_out
+                work_dir: ${outputDir}/work
+                outputs:
+                  provenance:
+                    path: ${outputDir}/adapter_out/provenance/taxprofiler_provenance.yml
+                    status: SUCCESS
+                warnings: []
+                errors: ['execute: failed']
+                metadata:
+                  adapter: taxprofiler
+                  run_id: tp-prov-failed
+                lifecycle:
+                  execute: FAILED
+                  register_provenance: NOT_REACHED
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [ file("${outputDir}/adapter_result.yml") ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def artifacts = new groovy.yaml.YamlSlurper().parseText(path(process.out.artifacts[0]).text)
+            assert artifacts.validated_status == "FAILED"
+            assert artifacts.provenance.status == "NOT_APPLICABLE"
+            assert artifacts.provenance.published_path == ""
+            def bundleDir = new File(process.out.bundle.flatten()[0].toString()).parentFile
+            assert !new File(bundleDir, "provenance/taxprofiler_provenance.yml").exists()
+        }
+    }
+
+    test("combined TAXPROFILER, MAG and FUNCScan results keep provenance statuses distinct") {
+
+        tag "adapter_provenance"
+
+        setup {
+            new File("${outputDir}/tp/adapter_out/provenance").mkdirs()
+            new File("${outputDir}/tp/work").mkdirs()
+            new File("${outputDir}/tp/adapter_out/provenance/taxprofiler_provenance.yml").text =
+                "run_id: child-tp\nstatus: SUCCESS\n"
+            new File("${outputDir}/tp/adapter_result.yml").text = """\
+                adapter: taxprofiler
+                pipeline: nf-core/taxprofiler
+                pipeline_version: 2.0.1
+                run_id: tp-combined
+                adapter_status: OK
+                execution_status: SUCCESS
+                exit_code: 0
+                command: [nextflow, run, nf-core/taxprofiler]
+                outdir: ${outputDir}/tp/adapter_out
+                work_dir: ${outputDir}/tp/work
+                outputs:
+                  provenance:
+                    path: ${outputDir}/tp/adapter_out/provenance/taxprofiler_provenance.yml
+                    status: SUCCESS
+                warnings: []
+                errors: []
+                metadata:
+                  run_id: tp-combined
+                  provenance_path: ${outputDir}/tp/adapter_out/provenance/taxprofiler_provenance.yml
+                lifecycle:
+                  execute: SUCCESS
+                  register_provenance: SUCCESS
+                """.stripIndent()
+            ["mag", "funcscan"].each { adapter ->
+                new File("${outputDir}/${adapter}/adapter_out").mkdirs()
+                new File("${outputDir}/${adapter}/work").mkdirs()
+                new File("${outputDir}/${adapter}/adapter_result.yml").text = """\
+                    adapter: ${adapter}
+                    pipeline: nf-core/${adapter}
+                    pipeline_version: "1.0"
+                    run_id: ${adapter}-combined
+                    adapter_status: OK
+                    execution_status: SUCCESS
+                    exit_code: 0
+                    command: []
+                    outdir: ${outputDir}/${adapter}/adapter_out
+                    work_dir: ${outputDir}/${adapter}/work
+                    outputs: {}
+                    warnings: []
+                    errors: []
+                    metadata:
+                      run_id: ${adapter}-combined
+                    lifecycle:
+                      execute: SUCCESS
+                      register_provenance: NOT_IMPLEMENTED
+                    """.stripIndent()
+            }
+        }
+
+        when {
+            process {
+                """
+                input[0] = Channel.of(
+                    file("${outputDir}/tp/adapter_result.yml"),
+                    file("${outputDir}/mag/adapter_result.yml"),
+                    file("${outputDir}/funcscan/adapter_result.yml")
+                )
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.artifacts.size() == 3
+
+            def byRun = [:]
+            process.out.artifacts.each { artifactPath ->
+                def artifacts = new groovy.yaml.YamlSlurper().parseText(path(artifactPath).text)
+                byRun[artifacts.run_id] = artifacts
+            }
+            assert byRun.keySet() == ["tp-combined", "mag-combined", "funcscan-combined"].toSet()
+            assert byRun["tp-combined"].provenance.status == "PUBLISHED"
+            assert byRun["tp-combined"].provenance.published_path == "provenance/taxprofiler_provenance.yml"
+            assert byRun["mag-combined"].provenance.status == "NOT_IMPLEMENTED"
+            assert byRun["funcscan-combined"].provenance.status == "NOT_IMPLEMENTED"
+
+            // Each envelope runs in its own task/work dir, so the combined
+            // output channel spans three dispatch bundles. Exactly one of them
+            // carries a published provenance file.
+            def bundleFiles = process.out.bundle.flatten().collect { new File(it.toString()) }
+            def provenanceFiles = bundleFiles.findAll { it.parentFile?.name == "provenance" }
+            assert provenanceFiles.size() == 1
+            assert provenanceFiles[0].name == "taxprofiler_provenance.yml"
+        }
+    }
+}

@@ -1,0 +1,13 @@
+{
+  "identity_envelope_version": "identity_envelope_v1",
+  "submission_id": "bdaff49d-0e5e-49f7-b71d-c58a58ba76ab",
+  "params_digest": "532b7ec822b6a6eb017ebf282ce5e9b9f99e11f603393680d4091a235c71607d",
+  "adapter": "mag",
+  "run_id": "phase3-nf-run-zero",
+  "samples": [
+    {
+      "sample_id": "sample1",
+      "request_digest": "94505ac49b8b85cf52f6ad23f3f69f2f6c92d1de3debd5d6bddbc453af0ab7a0"
+    }
+  ]
+}

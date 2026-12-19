@@ -1,0 +1,36 @@
+adapter: mag
+run_id: phase3-nf-run-zero
+execution_status: SUCCESS
+adapter_status: OK
+metadata:
+  adapter: mag
+  run_id: phase3-nf-run-zero
+  binning_status: NO_HITS
+  phase3:
+    parameters:
+      assembler: megahit
+      binning_tools:
+        - metabat2
+      run_qc: true
+      gtdb_db: null
+    execution_evidence:
+      pipeline: nf-core/mag
+      pipeline_version: 5.5.0
+      pipeline_version_evidence:
+        raw: v5.5.0-g56abab5
+        source: pipeline_info/nf_core_mag_software_mqc_versions.yml
+      assembler: megahit
+      assembler_version: 1.2.9
+      binner_versions:
+        - [metabat2, "2.15"]
+      version_sources:
+        assembler:megahit: pipeline_info/nf_core_mag_software_mqc_versions.yml::megahit
+        binner:metabat2: pipeline_info/nf_core_mag_software_mqc_versions.yml::metabat2
+      version_file: pipeline_info/nf_core_mag_software_mqc_versions.yml
+      precomputed_assembly: false
+      precomputed_assembly_evidence: null
+    assembly_status: SUCCESS
+    binning_status: ZERO_BINS
+    recovered_bin_count: 0
+    assembly_fasta: assembly/sample1/sample1.contigs.fa
+    completed_at: 2026-11-25T00:00:00+00:00

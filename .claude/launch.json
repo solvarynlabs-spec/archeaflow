@@ -1,0 +1,29 @@
+{
+ "version": "0.0.1",
+ "configurations": [
+  {
+   "name": "adn",
+   "runtimeExecutable": "C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe",
+   "runtimeArgs": [
+    "-m",
+    "http.server",
+    "8765",
+    "--bind",
+    "127.0.0.1",
+    "--directory",
+    "C:/Users/PC/Downloads/archeaflow"
+   ],
+   "port": 8765
+  },
+  {
+   "name": "site-ia",
+   "runtimeExecutable": "C:/Users/PC/Downloads/archeaflow/modele_sucres/.venv/Scripts/python.exe",
+   "runtimeArgs": [
+    "-X",
+    "utf8",
+    "C:/Users/PC/Downloads/archeaflow/modele_sucres/serveur_site.py"
+   ],
+   "port": 8770
+  }
+ ]
+}

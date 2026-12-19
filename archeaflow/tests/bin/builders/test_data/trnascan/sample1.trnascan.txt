@@ -1,0 +1,6 @@
+Sequence		tRNA	Bounds	tRNA	Anti	Intron Bounds	Inf	
+Name		#	Begin	End	Type	Codon	Begin	End	Score	Note
+--------	------	-----	------	----	-----	-----	---	------	----
+contig_1	1	100	175	Ala	TGC	0	0	65.3	
+contig_1	2	300	375	Arg	TCG	0	0	60.1	
+contig_1	3	500	575	Asn	GTT	0	0	58.7	

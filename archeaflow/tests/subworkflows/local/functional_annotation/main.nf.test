@@ -1,0 +1,33 @@
+nextflow_workflow {
+
+    name "Test FUNCTIONAL_ANNOTATION"
+    script "subworkflows/local/functional_annotation/main.nf"
+    workflow "FUNCTIONAL_ANNOTATION"
+
+    test("single small contig set - should produce dbcan/eggnog/interproscan output") {
+
+        options "-stub-run"
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of([
+                    [ id: 'test_sample' ],
+                    file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/sample1.fasta")
+                ])
+                input[1] = file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/dummy_db/dbcan")
+                input[2] = file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/dummy_db/eggnog")
+                input[3] = file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/dummy_db/interpro")
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.dbcan_overview.size() == 1
+            assert workflow.out.eggnog_annot.size() == 1
+            assert workflow.out.interpro_tsv.size() == 1
+            assert workflow.out.versions
+        }
+    }
+}

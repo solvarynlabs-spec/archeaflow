@@ -1,0 +1,1191 @@
+nextflow_workflow {
+
+    name "Test FUNCSCAN_REQUEST"
+    script "subworkflows/local/funcscan_request/main.nf"
+    workflow "FUNCSCAN_REQUEST"
+
+    // Stage 2F: the producer must emit exactly the request tuple shape
+    // ADAPTER_INTEGRATION/ADAPTER_DISPATCH already consume, with an explicit
+    // `fasta` role and parent-selected parameters, and it must implement the
+    // capability selection skeleton: only FUNCScan-owned capabilities (amp,
+    // arg, bgc) are requestable, CAZyme is never auto-requested, and
+    // requesting an ArcheaFlow-owned capability must fail loud instead of
+    // creating a duplicate execution path.
+    //
+    // The request is COHORT-SCOPED (Phase 2): assembled-FASTA rows group into
+    // one request per EXECUTION-COMPATIBLE cohort (same scope, pipeline,
+    // version, input mode, resolved parameters). nf-core/funcscan is
+    // cross-sample: the AMP gate (AMPCOMBI2_COMPLETE) runs only with >= 2
+    // per-sample summary rows — a singleton run skips it with a warning, it
+    // does not error. ArcheaFlow policy is stricter: AMP requires >= 2
+    // DISTINCT source_sample_id values in the cohort, so a single sample with
+    // several MAG bins must not enable AMP; the request then carries the
+    // truthful record at the top level of the request payload — the adapter
+    // contract's cohort_eligibility mapping ([ amp: [ eligible: false,
+    // reason: ... ] ]) plus the amp_eligible=false / amp_ineligible_reason
+    // boolean fallback fields.
+
+    test("assembled FASTA rows build a valid run-scoped genome-mode FUNCScan request tuple") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', sample_id: 'sample1', genome_id: 'sample1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [ id: 'sample2', sample_id: 'sample2', genome_id: 'sample2' ],
+                        file("${projectDir}/tests/workflow/test_data/sample2.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'sample1', ['amp', 'arg', 'bgc'] ], [ 'sample2', ['amp', 'arg', 'bgc'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.requests.size() == 1
+
+            def req = workflow.out.requests[0]
+            assert req.size() == 4
+            // The grouped request carries an explicit run-scoped identity
+            // (per-genome identity travels inside the envelope instead).
+            assert req[0].id == "funcscan"
+            assert req[0].genome_id == "funcscan"
+            // adapter name drives registry dispatch.
+            assert req[1] == "funcscan"
+
+            def params = req[2]
+            assert params.pipeline == "nf-core/funcscan"
+            assert params.pipeline_version == "4.0.0"
+            assert params.run_id.startsWith("funcscan-")
+            // Deterministic: derived from request content, not workflow.runName.
+            assert params.run_id ==~ /funcscan-[0-9a-f]{12}/
+
+            // Every assembled FASTA is an explicit request input keyed by
+            // role, declared in genome mode (input_mode is parent-decided).
+            assert params.inputs.size() == 2
+            assert params.inputs.collect { it.sample_id } == ['sample1', 'sample2']
+            assert params.inputs.collect { it.fasta } == ['sample1.fasta', 'sample2.fasta']
+            assert params.inputs.every { it.input_mode == "genome" }
+
+            // Default selection requests the missing FUNCScan-owned
+            // capabilities and never the ArcheaFlow-owned CAZyme track. Two
+            // distinct samples make the cohort AMP-eligible.
+            assert params.parameters.run_amp_screening == true
+            assert params.parameters.run_arg_screening == true
+            assert params.parameters.run_bgc_screening == true
+            assert params.parameters.run_cazyme_screening == false
+            assert params.parameters.annotation_tool == "pyrodigal"
+            // The eligibility record rides the top-level payload (never
+            // inside `parameters`, a FuncScanParameters hard error) and an
+            // eligible cohort carries no reason and no cohort_eligibility
+            // mapping.
+            assert params.amp_requested == true
+            assert params.amp_eligible == true
+            assert !params.containsKey('amp_ineligible_reason')
+            assert !params.containsKey('cohort_eligibility')
+
+            // All staged files, the FASTA set itself.
+            assert req[3].size() == 2
+            assert req[3].collect { it.toString() }.sort().collect { it.tokenize('/').last() } == ['sample1.fasta', 'sample2.fasta']
+        }
+    }
+
+    test("explicit identities survive verbatim — never inferred from filenames") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'S1', sample_id: 'S1', genome_id: 'G1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'S1', ['amp', 'arg', 'bgc'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def req = workflow.out.requests[0]
+            def params = req[2]
+            assert params.run_id.startsWith("funcscan-")
+            assert params.inputs[0].sample_id == "S1"
+            assert params.inputs[0].fasta == "sample1.fasta"
+        }
+    }
+
+    test("MAG-derived rows use the disjoint funcscan-mag run-ID namespace") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [
+                            id: 'MAG_A',
+                            sample_id: 'MAG_A',
+                            genome_id: 'MAG_A',
+                            source_sample_id: 'sampleA',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'MAG_A', ['amp', 'arg', 'bgc'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def req = workflow.out.requests[0]
+            def params = req[2]
+            assert params.run_id ==~ /funcscan-mag-[0-9a-f]{12}/
+            assert params.inputs.size() == 1
+            assert params.inputs[0].sample_id == 'MAG_A'
+            assert params.inputs[0].sample_id == 'MAG_A'
+            // The bin's source sample rides the input entry for adapter
+            // staging/provenance attribution.
+            assert params.inputs[0].source_sample_id == 'sampleA'
+            // One MAG bin from one source sample: AMP is requested but
+            // policy-ineligible (the pipeline's row-count gate would have
+            // allowed a singleton COMPLETE run; ArcheaFlow forbids it).
+            assert params.amp_requested == true
+            assert params.amp_eligible == false
+            assert params.amp_ineligible_reason.contains("fewer than 2 distinct source samples")
+            // Adapter-contract record: per-capability mapping with the
+            // explicit false verdict.
+            assert params.cohort_eligibility == [ amp: [ eligible: false,
+                                                          reason: params.amp_ineligible_reason ] ]
+            assert params.parameters.run_amp_screening == false
+        }
+    }
+
+    test("parent-selected FUNCScan parameters flow through when overridden (AMP-ineligible single sample keeps the record)") {
+
+        when {
+            params {
+                funcscan_screening       = ['amp']
+                funcscan_annotation_tool = 'prokka'
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', sample_id: 'sample1', genome_id: 'sample1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'sample1', ['amp'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def params = workflow.out.requests[0][2]
+            // Phase 2 policy: one distinct source sample cannot enable AMP
+            // even though it was requested; the request records the truth.
+            assert params.parameters.run_amp_screening == false
+            assert params.parameters.run_arg_screening == false
+            assert params.parameters.run_bgc_screening == false
+            assert params.parameters.run_cazyme_screening == false
+            assert params.parameters.annotation_tool == "prokka"
+            assert params.amp_requested == true
+            assert params.amp_eligible == false
+            assert params.amp_ineligible_reason.contains("fewer than 2 distinct source samples")
+            assert params.cohort_eligibility.amp.eligible == false
+        }
+    }
+
+    test("screening selection restricts to ARG only") {
+
+        when {
+            params {
+                funcscan_screening = ['arg']
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', sample_id: 'sample1', genome_id: 'sample1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'sample1', ['arg'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def params = workflow.out.requests[0][2]
+            assert params.parameters.run_amp_screening == false
+            assert params.parameters.run_arg_screening == true
+            assert params.parameters.run_bgc_screening == false
+            assert params.parameters.run_cazyme_screening == false
+        }
+    }
+
+    test("screening selection restricts to BGC only") {
+
+        when {
+            params {
+                funcscan_screening = ['bgc']
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', sample_id: 'sample1', genome_id: 'sample1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'sample1', ['bgc'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def params = workflow.out.requests[0][2]
+            assert params.parameters.run_amp_screening == false
+            assert params.parameters.run_arg_screening == false
+            assert params.parameters.run_bgc_screening == true
+            assert params.parameters.run_cazyme_screening == false
+        }
+    }
+
+    test("mixed capability plans form separate cohorts with capability-specific flags, never an OR") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', sample_id: 'sample1', genome_id: 'sample1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [ id: 'sample2', sample_id: 'sample2', genome_id: 'sample2' ],
+                        file("${projectDir}/tests/workflow/test_data/sample2.fasta")
+                    ]
+                )
+                // One row planned for AMP, the other for BGC only: these are
+                // different requested capability sets, i.e. different
+                // cohorts. They are NEVER merged into one child run (and
+                // never merged to reach an AMP cohort minimum): each cohort
+                // dispatches its own capability-specific request. The AMP
+                // cohort holds one distinct sample, so AMP stays disabled and
+                // is truthfully recorded as requested-but-ineligible.
+                input[1] = Channel.of([ 'sample1', ['amp'] ], [ 'sample2', ['bgc'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.requests.size() == 2
+
+            def byInputs = workflow.out.requests.collectEntries { req ->
+                [ req[2].inputs.collect { it.sample_id }.sort(), req[2] ]
+            }
+            assert byInputs.keySet() == [['sample1'], ['sample2']] as Set
+
+            def amp_req = byInputs[['sample1']]
+            assert amp_req.parameters.run_amp_screening == false
+            assert amp_req.parameters.run_bgc_screening == false
+            assert amp_req.parameters.run_arg_screening == false
+            assert amp_req.amp_requested == true
+            assert amp_req.amp_eligible == false
+            assert amp_req.amp_ineligible_reason.contains("fewer than 2 distinct source samples")
+            assert amp_req.cohort_eligibility == [ amp: [ eligible: false,
+                                                           reason: amp_req.amp_ineligible_reason ] ]
+
+            def bgc_req = byInputs[['sample2']]
+            assert bgc_req.parameters.run_bgc_screening == true
+            assert bgc_req.parameters.run_amp_screening == false
+            assert bgc_req.parameters.run_arg_screening == false
+            assert bgc_req.amp_requested == false
+            assert bgc_req.amp_eligible == true
+            assert !bgc_req.containsKey('amp_ineligible_reason')
+            assert !bgc_req.containsKey('cohort_eligibility')
+
+            // Distinct run_ids: two cohorts are two child runs.
+            assert amp_req.run_id != bgc_req.run_id
+        }
+    }
+
+    test("empty screening selection emits no requests") {
+
+        when {
+            params {
+                funcscan_screening = []
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', sample_id: 'sample1', genome_id: 'sample1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'sample1', [] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.requests.size() == 0
+        }
+    }
+
+    test("unset execution knobs are omitted entirely, not sent as null") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', sample_id: 'sample1', genome_id: 'sample1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'sample1', ['amp', 'arg', 'bgc'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def parameters = workflow.out.requests[0][2].parameters
+            // The adapter builds its parameter object with
+            // FuncScanParameters(**parameters), so an unknown key is a hard
+            // error and a null is not "the pipeline default" for every field.
+            // An unset knob must therefore not appear at all.
+            for (knob in ['amp_skip_macrel', 'amp_run_hmmsearch', 'amp_hmmsearch_models',
+                          'amp_ampcombi_db_id', 'arg_fargene_hmmmodel',
+                          'bgc_run_hmmsearch', 'bgc_hmmsearch_models', 'bgc_antismash_db']) {
+                assert !parameters.containsKey(knob)
+            }
+            // The five selection/annotation fields are always present.
+            assert parameters.keySet() == ['run_amp_screening', 'run_arg_screening',
+                                            'run_bgc_screening', 'run_cazyme_screening',
+                                            'annotation_tool'] as Set
+        }
+    }
+
+    test("execution knobs reach the request verbatim when the parent sets them") {
+
+        when {
+            params {
+                funcscan_amp_skip_macrel      = true
+                funcscan_amp_run_hmmsearch    = true
+                funcscan_amp_hmmsearch_models = '/db/hmms/amp'
+                funcscan_amp_ampcombi_db_id   = 'APD'
+                funcscan_arg_fargene_hmmmodel = 'class_a,class_b_1_2'
+                funcscan_bgc_run_hmmsearch    = true
+                funcscan_bgc_hmmsearch_models = '/db/hmms/bgc'
+                funcscan_bgc_antismash_db     = '/db/antismash'
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', sample_id: 'sample1', genome_id: 'sample1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [ id: 'sample2', sample_id: 'sample2', genome_id: 'sample2' ],
+                        file("${projectDir}/tests/workflow/test_data/sample2.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'sample1', ['amp', 'arg', 'bgc'] ], [ 'sample2', ['amp', 'arg', 'bgc'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            // Two distinct samples keep the cohort AMP-eligible; both share
+            // one execution-compatible request.
+            assert workflow.out.requests.size() == 1
+            def parameters = workflow.out.requests[0][2].parameters
+            assert parameters.amp_skip_macrel == true
+            assert parameters.amp_run_hmmsearch == true
+            assert parameters.amp_hmmsearch_models == '/db/hmms/amp'
+            assert parameters.amp_ampcombi_db_id == 'APD'
+            assert parameters.arg_fargene_hmmmodel == 'class_a,class_b_1_2'
+            assert parameters.bgc_run_hmmsearch == true
+            assert parameters.bgc_hmmsearch_models == '/db/hmms/bgc'
+            assert parameters.bgc_antismash_db == '/db/antismash'
+            // Selection flags are unaffected by the execution knobs.
+            assert parameters.run_amp_screening == true
+            assert parameters.run_arg_screening == true
+            assert parameters.run_bgc_screening == true
+            // And the ArcheaFlow-owned track stays off whatever else is set.
+            assert parameters.run_cazyme_screening == false
+        }
+    }
+
+    test("DeepARG database path rides additional_args when the parent sets it") {
+
+        when {
+            params {
+                funcscan_arg_deeparg_db = '/db/deeparg'
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', sample_id: 'sample1', genome_id: 'sample1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [ id: 'sample2', sample_id: 'sample2', genome_id: 'sample2' ],
+                        file("${projectDir}/tests/workflow/test_data/sample2.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'sample1', ['amp', 'arg', 'bgc'] ], [ 'sample2', ['amp', 'arg', 'bgc'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def parameters = workflow.out.requests[0][2].parameters
+            // The DeepARG DB is an unmodeled nf-core/funcscan key, so it must
+            // ride the adapter's additional_args passthrough (a top-level
+            // arg_deeparg_db key would be a hard FuncScanParameters error).
+            assert parameters.additional_args == ['--arg_deeparg_db': '/db/deeparg']
+            // The other knobs stay untouched by the passthrough.
+            assert parameters.run_amp_screening == true
+            assert parameters.run_arg_screening == true
+            assert parameters.run_bgc_screening == true
+            assert parameters.run_cazyme_screening == false
+        }
+    }
+
+    test("offline sub-tool skips ride additional_args when the parent sets them") {
+
+        when {
+            params {
+                funcscan_arg_deeparg_db        = '/db/deeparg'
+                funcscan_amp_skip_amplify      = true
+                funcscan_amp_skip_ampir        = true
+                funcscan_arg_skip_amrfinderplus = true
+                funcscan_arg_skip_rgi          = true
+                funcscan_arg_skip_abricate     = true
+                funcscan_bgc_skip_deepbgc      = true
+                funcscan_bgc_skip_gecco        = true
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', sample_id: 'sample1', genome_id: 'sample1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [ id: 'sample2', sample_id: 'sample2', genome_id: 'sample2' ],
+                        file("${projectDir}/tests/workflow/test_data/sample2.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'sample1', ['amp', 'arg', 'bgc'] ], [ 'sample2', ['amp', 'arg', 'bgc'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def parameters = workflow.out.requests[0][2].parameters
+            // Unmodeled nf-core/funcscan skip keys must ride the adapter's
+            // additional_args passthrough (top-level keys would be a hard
+            // FuncScanParameters(**parameters) error).
+            assert parameters.additional_args == [
+                '--arg_deeparg_db'        : '/db/deeparg',
+                '--amp_skip_amplify'      : true,
+                '--amp_skip_ampir'        : true,
+                '--arg_skip_amrfinderplus': true,
+                '--arg_skip_rgi'          : true,
+                '--arg_skip_abricate'     : true,
+                '--bgc_skip_deepbgc'      : true,
+                '--bgc_skip_gecco'        : true
+            ]
+            // A coerced `false` is the pipeline default and is omitted.
+            assert !parameters.additional_args.containsKey('--nope')
+        }
+    }
+
+    test("unset offline skips leave additional_args absent") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', sample_id: 'sample1', genome_id: 'sample1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'sample1', ['amp', 'arg', 'bgc'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def parameters = workflow.out.requests[0][2].parameters
+            assert !parameters.containsKey('additional_args')
+        }
+    }
+
+    test("CLI string booleans are normalized to real Booleans before dispatch") {
+
+        when {
+            params {
+                funcscan_amp_skip_macrel = 'true'
+                funcscan_amp_run_hmmsearch = 'true'
+                funcscan_bgc_run_hmmsearch = 'false'
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', sample_id: 'sample1', genome_id: 'sample1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'sample1', ['amp', 'arg', 'bgc'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def parameters = workflow.out.requests[0][2].parameters
+            // 'true' (CLI String) coerces to a real Bool the FUNCScan frozen
+            // dataclass accepts; 'false' coerces to the pipeline default and
+            // is omitted, not sent as a String.
+            assert parameters.amp_skip_macrel == true
+            assert parameters.amp_run_hmmsearch == true
+            assert !parameters.containsKey('bgc_run_hmmsearch')
+        }
+    }
+
+    test("no parent knob exists that could re-enable the ArcheaFlow-owned track") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', sample_id: 'sample1', genome_id: 'sample1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'sample1', ['amp', 'arg', 'bgc', 'cazyme'] ])
+                """
+            }
+        }
+
+        then {
+            // cazyme is planned REUSE_PARENT, so the wire guard refuses the whole
+            // request. This asserts the deeper property: there is no
+            // parent-settable knob (cazyme_dbcan_db, dbcan_skip_cgc,
+            // dbcan_skip_substrate) that could route the parent-owned track
+            // through FUNCScan, because the producer never sends one.
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("cazyme")
+            assert log.contains("FUNCScan does not own")
+        }
+    }
+
+    test("plan naming an ArcheaFlow-owned capability fails loud at the wire guard (no CAZyme duplication)") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', sample_id: 'sample1', genome_id: 'sample1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'sample1', ['cazyme'] ])
+                """
+            }
+        }
+
+        then {
+            // The planner never dispatches a parent-owned capability here, so
+            // this asserts the producer's thin wire guard: a plan that somehow
+            // named a non-FUNCScan-owned capability must fail loud rather than
+            // create a duplicate FUNCScan execution path.
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("cazyme")
+            assert log.contains("FUNCScan does not own")
+        }
+    }
+
+    // =====================================================================
+    // Phase 2: cohort-aware dispatch. The MAG-shaped fixtures below carry
+    // dispatch_scope/source_sample_id exactly as MAG_ASSEMBLY_FEEDBACK emits
+    // them (meta.sample_id = meta.genome_id = bin id, source_sample_id = the
+    // assembly sample); the same workflow instance (FUNCSCAN_REQUEST_MAG)
+    // consumes them in production.
+    // =====================================================================
+
+    test("Phase 2: one sample / one bin requesting AMP stays disabled with a truthful record") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [
+                            id: 'B1',
+                            sample_id: 'B1',
+                            genome_id: 'B1',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'B1', ['amp', 'arg'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.requests.size() == 1
+            def params = workflow.out.requests[0][2]
+            assert params.parameters.run_amp_screening == false
+            assert params.parameters.run_arg_screening == true
+            // Truthful request-level record, never fabricated AMP results:
+            // the adapter-contract mapping plus the boolean fallback fields.
+            assert params.amp_requested == true
+            assert params.amp_eligible == false
+            assert params.amp_ineligible_reason ==
+                "cohort has fewer than 2 distinct source samples (distinct source_sample_id count: 1)"
+            assert params.cohort_eligibility == [
+                amp: [ eligible: false,
+                       reason: "cohort has fewer than 2 distinct source samples (distinct source_sample_id count: 1)" ]
+            ]
+            // Per-bin source attribution rides each input entry.
+            assert params.inputs[0].source_sample_id == 'S1'
+        }
+    }
+
+    test("Phase 2: one sample / multiple bins keeps every bin and still denies AMP (policy)") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [
+                            id: 'B1',
+                            sample_id: 'B1',
+                            genome_id: 'B1',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B2',
+                            sample_id: 'B2',
+                            genome_id: 'B2',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B3',
+                            sample_id: 'B3',
+                            genome_id: 'B3',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'B1', ['amp', 'arg'] ], [ 'B2', ['amp', 'arg'] ], [ 'B3', ['amp', 'arg'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            // Three bins of one biological sample = three rows, but ONE
+            // distinct source_sample_id: the pipeline's row-count gate would
+            // allow AMPCOMBI2_COMPLETE; ArcheaFlow policy must not.
+            assert workflow.out.requests.size() == 1
+            def params = workflow.out.requests[0][2]
+            assert params.inputs.size() == 3
+            assert params.inputs.collect { it.sample_id }.sort() == ['B1', 'B2', 'B3']
+            // Every bin carries its source sample for adapter provenance.
+            assert params.inputs.every { it.source_sample_id == 'S1' }
+            assert params.parameters.run_amp_screening == false
+            assert params.parameters.run_arg_screening == true
+            assert params.amp_requested == true
+            assert params.amp_eligible == false
+            assert params.amp_ineligible_reason.contains("distinct source_sample_id count: 1")
+            assert params.cohort_eligibility.amp.eligible == false
+        }
+    }
+
+    test("Phase 2: two distinct samples with one bin each enable AMP") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [
+                            id: 'B1',
+                            sample_id: 'B1',
+                            genome_id: 'B1',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B2',
+                            sample_id: 'B2',
+                            genome_id: 'B2',
+                            source_sample_id: 'S2',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'B1', ['amp', 'arg'] ], [ 'B2', ['amp', 'arg'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.requests.size() == 1
+            def params = workflow.out.requests[0][2]
+            assert params.inputs.size() == 2
+            assert params.parameters.run_amp_screening == true
+            assert params.parameters.run_arg_screening == true
+            assert params.amp_requested == true
+            assert params.amp_eligible == true
+            assert !params.containsKey('amp_ineligible_reason')
+            assert !params.containsKey('cohort_eligibility')
+        }
+    }
+
+    test("Phase 2: two samples with multiple bins preserve all bins and enable AMP") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [
+                            id: 'B1',
+                            sample_id: 'B1',
+                            genome_id: 'B1',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B2',
+                            sample_id: 'B2',
+                            genome_id: 'B2',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B3',
+                            sample_id: 'B3',
+                            genome_id: 'B3',
+                            source_sample_id: 'S2',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B4',
+                            sample_id: 'B4',
+                            genome_id: 'B4',
+                            source_sample_id: 'S2',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of(
+                    [ 'B1', ['amp', 'arg'] ], [ 'B2', ['amp', 'arg'] ],
+                    [ 'B3', ['amp', 'arg'] ], [ 'B4', ['amp', 'arg'] ]
+                )
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            // Compatible bins share ONE cohort; two distinct source samples
+            // make AMP eligible; no bin is lost or duplicated.
+            assert workflow.out.requests.size() == 1
+            def params = workflow.out.requests[0][2]
+            assert params.inputs.size() == 4
+            assert params.inputs.collect { it.sample_id }.sort() == ['B1', 'B2', 'B3', 'B4']
+            assert params.parameters.run_amp_screening == true
+            assert params.parameters.run_arg_screening == true
+            assert params.amp_eligible == true
+        }
+    }
+
+    test("Phase 2: three samples group into one cohort with per-bin attribution intact") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [
+                            id: 'B1',
+                            sample_id: 'B1',
+                            genome_id: 'B1',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B2',
+                            sample_id: 'B2',
+                            genome_id: 'B2',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B3',
+                            sample_id: 'B3',
+                            genome_id: 'B3',
+                            source_sample_id: 'S2',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B4',
+                            sample_id: 'B4',
+                            genome_id: 'B4',
+                            source_sample_id: 'S3',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of(
+                    [ 'B1', ['arg'] ], [ 'B2', ['arg'] ], [ 'B3', ['arg'] ], [ 'B4', ['arg'] ]
+                )
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.requests.size() == 1
+            def params = workflow.out.requests[0][2]
+            assert params.inputs.collect { it.sample_id }.sort() == ['B1', 'B2', 'B3', 'B4']
+            assert params.parameters.run_arg_screening == true
+            // AMP was never requested: the record is vacuously eligible and
+            // carries no reason and no cohort_eligibility mapping.
+            assert params.amp_requested == false
+            assert params.amp_eligible == true
+            assert !params.containsKey('amp_ineligible_reason')
+            assert !params.containsKey('cohort_eligibility')
+        }
+    }
+
+    test("Phase 2: no bin loss across cohorts — every input bin lands in exactly one request row") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [
+                            id: 'B1',
+                            sample_id: 'B1',
+                            genome_id: 'B1',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B2',
+                            sample_id: 'B2',
+                            genome_id: 'B2',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B3',
+                            sample_id: 'B3',
+                            genome_id: 'B3',
+                            source_sample_id: 'S2',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B4',
+                            sample_id: 'B4',
+                            genome_id: 'B4',
+                            source_sample_id: 'S3',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                // B1/B2 request amp+arg (cohort 1), B3/B4 request arg only
+                // (cohort 2): different capability sets, different cohorts.
+                input[1] = Channel.of(
+                    [ 'B1', ['amp', 'arg'] ], [ 'B2', ['amp', 'arg'] ],
+                    [ 'B3', ['arg'] ], [ 'B4', ['arg'] ]
+                )
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.requests.size() == 2
+            def all_ids = workflow.out.requests.collectMany { req ->
+                req[2].inputs.collect { it.sample_id }
+            }
+            // Exactly-once preservation across the cohort split.
+            assert all_ids.sort() == ['B1', 'B2', 'B3', 'B4']
+            assert all_ids.unique().size() == all_ids.size()
+            def amp_cohort = workflow.out.requests.find { req -> req[2].inputs.size() == 2 && req[2].amp_requested }
+            def arg_cohort = workflow.out.requests.find { req -> !req[2].amp_requested }
+            assert amp_cohort[2].inputs.collect { it.sample_id }.sort() == ['B1', 'B2']
+            // Cohort 1 holds one distinct source sample: AMP denied in that
+            // cohort even though the run totals two samples.
+            assert amp_cohort[2].parameters.run_amp_screening == false
+            assert amp_cohort[2].amp_eligible == false
+            assert arg_cohort[2].parameters.run_arg_screening == true
+            assert amp_cohort[2].run_id != arg_cohort[2].run_id
+        }
+    }
+
+    test("Phase 2: duplicate genome identifiers in one cohort fail loud per the identity contract") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [
+                            id: 'B1',
+                            sample_id: 'B1',
+                            genome_id: 'B1',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B1',
+                            sample_id: 'B1',
+                            genome_id: 'B1',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'B1', ['arg'] ])
+                """
+            }
+        }
+
+        then {
+            // INPUT_VALIDATION rejects duplicate sample_ids and the MAG
+            // feedback gate refuses duplicate mag_ids; the producer is the
+            // last hop and re-guards the contract loudly.
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("duplicate genome identifier B1")
+        }
+    }
+
+    test("Phase 2: ARG stays correct for a singleton cohort and groups without a size gate") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [
+                            id: 'B1',
+                            sample_id: 'B1',
+                            genome_id: 'B1',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B2',
+                            sample_id: 'B2',
+                            genome_id: 'B2',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B3',
+                            sample_id: 'B3',
+                            genome_id: 'B3',
+                            source_sample_id: 'S2',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'B1', ['arg'] ], [ 'B2', ['arg'] ], [ 'B3', ['arg'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            // All three bins share the same requested capability set and
+            // parameters, so they form ONE cohort regardless of size; ARG has
+            // no cohort-size gate (only AMP does).
+            assert workflow.out.requests.size() == 1
+            def params = workflow.out.requests[0][2]
+            assert params.inputs.size() == 3
+            assert params.parameters.run_arg_screening == true
+            assert params.parameters.run_amp_screening == false
+            assert params.amp_requested == false
+            assert params.amp_eligible == true
+        }
+    }
+
+    test("Phase 2: identical capability plans in different dispatch scopes form separate cohorts") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', sample_id: 'sample1', genome_id: 'sample1' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        [
+                            id: 'B1',
+                            sample_id: 'B1',
+                            genome_id: 'B1',
+                            source_sample_id: 'S1',
+                            dispatch_scope: 'mag'
+                        ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                // Identical capability sets AND identical parameters: the
+                // scope namespace is the only differing cohort-key component,
+                // so the rows must NOT share one child run.
+                input[1] = Channel.of([ 'sample1', ['arg'] ], [ 'B1', ['arg'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.requests.size() == 2
+            def byInputs = workflow.out.requests.collectEntries { req ->
+                [ req[2].inputs.collect { it.sample_id }, req[2] ]
+            }
+            assert byInputs.keySet() == [['sample1'], ['B1']] as Set
+            // Parent/child identity stays scoped: the original-FASTA cohort
+            // runs in the funcscan- namespace, the MAG bin in funcscan-mag-.
+            assert byInputs[['sample1']].run_id ==~ /funcscan-[0-9a-f]{12}/
+            assert byInputs[['B1']].run_id ==~ /funcscan-mag-[0-9a-f]{12}/
+            assert byInputs[['sample1']].run_id != byInputs[['B1']].run_id
+            // No bin loss across the scope split.
+            assert byInputs[['B1']].inputs[0].source_sample_id == 'S1'
+        }
+    }
+
+    test("Phase 2: a genome with no capability plan row fails loud instead of disappearing") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'B1', sample_id: 'B1', genome_id: 'B1', source_sample_id: 'S1', dispatch_scope: 'mag' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ],
+                    [
+                        // No plan row for B2: an inner join would silently
+                        // drop it — a bin-loss regression. The remainder
+                        // guard must refuse the run instead.
+                        [ id: 'B2', sample_id: 'B2', genome_id: 'B2', source_sample_id: 'S2', dispatch_scope: 'mag' ],
+                        file("${projectDir}/tests/workflow/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of([ 'B1', ['arg'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("B2")
+            assert log.contains("no capability plan row")
+        }
+    }
+}

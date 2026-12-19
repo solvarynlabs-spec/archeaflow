@@ -1,0 +1,4 @@
+Gene ID	EC#	HMMER	dbCAN_sub	DIAMOND	#ofTools	Recommend Results	Substrate
+contig_1_1	-	GH13(1-300)	GH13_e3	GH13	3	GH13	starch/glycogen
+contig_1_2	-	GT2	GT2_e10	GT2	2	GT2	-
+contig_1_3	3.2.1.-	GH1+GH3	GH1_e5	GH1	2	GH1|GH3	cellulose

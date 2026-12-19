@@ -1,0 +1,4 @@
+CGC#	Gene Type	Contig ID	Protein ID	Gene Start	Gene Stop	Gene Strand	Gene Annotation
+CGC1	CAZyme	contig_1	contig_1_1	337	2799	+	CAZyme|GH13
+CGC1	CAZyme	contig_1	contig_1_2	2864	3599	-	CAZyme|GH3
+CGC1	TC	contig_1	contig_1_3	3700	4200	+	TC|1.A.1.1.1+STP|PTS_IIA

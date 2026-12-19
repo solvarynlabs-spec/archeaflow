@@ -1,0 +1,6 @@
+name: mash
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - bioconda::mash=2.3

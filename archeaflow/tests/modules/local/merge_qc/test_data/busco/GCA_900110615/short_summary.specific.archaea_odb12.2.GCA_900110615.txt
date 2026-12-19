@@ -1,0 +1,12 @@
+# BUSCO version is: 6.1.0
+# The lineage dataset is: archaea_odb12.2
+
+	***** Results: *****
+
+	C:99.0%[S:97.4%,D:1.5%],F:0.0%,M:1.0%,n:195
+	193	Complete BUSCOs (C)
+	190	Complete and single-copy BUSCOs (S)
+	3	Complete and duplicated BUSCOs (D)
+	0	Fragmented BUSCOs (F)
+	2	Missing BUSCOs (M)
+	195	Total BUSCO groups searched

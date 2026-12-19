@@ -1,0 +1,236 @@
+%% Generated from architecture_inventory.json — ArcheaFlow identity and adapter detailed map
+%%{init: {"flowchart":{"htmlLabels":false,"nodeSpacing":34,"rankSpacing":52,"curve":"basis","padding":12},"theme":"base","themeVariables":{"fontFamily":"Helvetica Neue, Arial, sans-serif","fontSize":"13px","primaryTextColor":"#101820","lineColor":"#37474f","background":"#ffffff"}}}%%
+flowchart TB
+  subgraph c_parent_owned["Parent-owned"]
+    direction TB
+    n_C_MODULES_CONFIG(["conf/modules.config"])
+    n_C_ARCHEAFLOW_WORKFLOW(("workflows/archeaflow.nf"))
+    n_SW_INPUT_VALIDATION(("INPUT_VALIDATION"))
+    n_SW_CANONICAL_DATA(("CANONICAL_DATA"))
+    n_SW_CAPABILITY_PLANNING(["CAPABILITY_PLANNING"])
+    n_SW_MAG05_REQUEST(["MAG05_REQUEST"])
+    n_SW_FUNCSCAN_REQUEST(["FUNCSCAN_REQUEST"])
+    n_SW_TAXPROFILER_REQUEST(["TAXPROFILER_REQUEST"])
+    n_SW_ADAPTER_INTEGRATION(("ADAPTER_INTEGRATION"))
+    n_SW_MAG_ASSEMBLY_FEEDBACK(["MAG_ASSEMBLY_FEEDBACK"])
+    n_SW_MAG_FUNCSCAN_PLAN(["MAG_FUNCSCAN_PLAN"])
+    n_P_CANONICAL_TABLES(("CANONICAL_TABLES"))
+    n_P_CAPABILITY_PLANNER(["CAPABILITY_PLANNER"])
+    n_P_IDENTITY_REQUEST_DIGEST(["IDENTITY_REQUEST_DIGEST"])
+    n_P_IDENTITY_FINALIZE_SUBMISSION(["IDENTITY_FINALIZE_SUBMISSION"])
+    n_P_IDENTITY_FINALIZE_PHASE3(["IDENTITY_FINALIZE_PHASE3"])
+    n_P_IDENTITY_PUBLISH_PHASE4(("IDENTITY_PUBLISH_PHASE4"))
+    n_P_ADAPTER_DISPATCH(("ADAPTER_DISPATCH"))
+    n_P_ADAPTER_RESULT_CONSUMER(("ADAPTER_RESULT_CONSUMER"))
+    n_P_PROVENANCE(["PROVENANCE"])
+    n_H_IDENTITY_PARENT(["identity_parent.py"])
+    n_H_PHASE4_PARENT(["phase4_parent.py"])
+    n_H_ADAPTER_PROVENANCE(["adapter_provenance.py"])
+    n_H_TAXPROFILER_HANDOFF(["taxprofiler_handoff.py"])
+    n_H_CAPABILITY_PLANNER(["capability_planner.py"])
+    n_H_ADAPTER_DISPATCH_PATHS(["adapter_dispatch_paths.py"])
+  end
+  subgraph c_adapter_owned["Adapter-owned"]
+    direction TB
+    n_A_CLI(["adapter core.cli"])
+    n_A_REGISTRY(["adapter core.registry"])
+    n_A_MAG_ADAPTER(["MAG adapter implementation"])
+    n_A_FUNCSCAN_ADAPTER(["FUNCScan adapter implementation"])
+    n_A_TAXPROFILER_ADAPTER(["TaxProfiler adapter implementation"])
+    n_A_MAG_IDENTITY_EVIDENCE(["MAG identity evidence builder"])
+    n_A_MAG_NORMALIZER(["MAG v1.1 normalizer"])
+    n_A_MAG_PROVENANCE(["MAG provenance recorder"])
+    n_A_FUNCSCAN_NORMALIZER(["FUNCScan normalizer"])
+    n_A_TAXPROFILER_NORMALIZER(["TaxProfiler normalizer"])
+    n_A_EXTERNAL_PIPELINES_CONFIG(["external_pipelines.yml"])
+  end
+  subgraph c_identity_root["Identity root / authoritative registry"]
+    direction TB
+    n_H_PHASE3_IDENTITY(["phase3_identity.py"])
+    n_H_PHASE4_IDENTITY(["phase4_identity.py"])
+    n_H_PHASE4_PUBLISHER(["phase4_publisher.publish_generation"])
+    n_ART_IDENTITY_ROOT(["isolated identity root"])
+    n_ART_PHASE2_ENVELOPES(["Phase 2 envelopes and canonical TSVs"])
+    n_ART_PHASE3_TABLES(["Phase 3 authoritative TSVs/objects"])
+    n_ART_PHASE4_GENERATION(["Phase 4 immutable generation and CURRENT pointer"])
+  end
+  subgraph c_contracts["Wire contracts and handoffs"]
+    direction TB
+    n_A_EXEC_REQUEST_SCHEMA(["execution_request.yml schema"])
+    n_A_RESULT_SCHEMA(["adapter_result.yml schema"])
+    n_A_ADAPTER_CONTRACT(["adapter_contract.yml"])
+    n_A_RUN_MANIFEST_SCHEMA(["run_manifest.yml schema"])
+    n_ART_EXECUTION_REQUEST(["execution_request.yml"])
+    n_ART_ADAPTER_RESULT(["adapter_result.yml / artifacts.yml"])
+    n_ART_NORMALIZED_HANDOFFS(["normalized adapter handoffs"])
+  end
+  subgraph c_evidence_gate["Evidence gates and conditions"]
+    direction TB
+    n_P_IDENTITY_PHASE3_PREFLIGHT(["IDENTITY_PHASE3_PREFLIGHT"])
+    n_H_VALIDATE_CANONICAL(["validate_canonical.py"])
+    n_COND_ADAPTER_GATE(["skip_adapters=false gate"])
+    n_COND_IDENTITY_PREFLIGHT(["identity root preflight gate"])
+    n_COND_LEGACY_GATE(["ch_phase4_enabled legacy-only gate"])
+  end
+  subgraph c_output_report["Report / audit copies"]
+    direction TB
+    n_ART_PHASE4_RECEIPTS(["phase4_publication.json / phase4_candidates.json"])
+    n_ART_GENOME_IDS(["genome_ids.tsv"])
+    n_ART_PROVENANCE(["provenance.yml / software_versions.yml"])
+  end
+  subgraph c_legend["Legend"]
+    direction TB
+    n_legend_parent_owned("Parent-owned")
+    class n_legend_parent_owned c_parent_owned
+    n_legend_adapter_owned("Adapter-owned")
+    class n_legend_adapter_owned c_adapter_owned
+    n_legend_identity_root("Identity root / authoritative registry")
+    class n_legend_identity_root c_identity_root
+    n_legend_contracts("Wire contracts and handoffs")
+    class n_legend_contracts c_contracts
+    n_legend_evidence_gate("Evidence gates and conditions")
+    class n_legend_evidence_gate c_evidence_gate
+    n_legend_output_report("Report / audit copies")
+    class n_legend_output_report c_output_report
+    n_legend_conditional("dashed node = optional / planned / development-only")
+    n_legend_caution("red dashed = unresolved / legacy")
+    n_legend_double((double ring = interchange))
+    class n_legend_conditional conditional
+    class n_legend_caution caution
+    class n_legend_double interchange
+  end
+  n_P_PROVENANCE -->|"E004 handoff · verified"| n_C_ARCHEAFLOW_WORKFLOW
+  n_COND_ADAPTER_GATE -->|"E009 validates · verified"| n_SW_CAPABILITY_PLANNING
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E010 calls · verified"| n_SW_CAPABILITY_PLANNING
+  n_SW_CAPABILITY_PLANNING -->|"E011 data_channel · verified"| n_SW_MAG05_REQUEST
+  n_SW_CAPABILITY_PLANNING -->|"E012 data_channel · verified"| n_SW_FUNCSCAN_REQUEST
+  n_SW_CAPABILITY_PLANNING -->|"E013 data_channel · verified"| n_SW_TAXPROFILER_REQUEST
+  n_H_CAPABILITY_PLANNER -->|"E014 imports · verified"| n_SW_CAPABILITY_PLANNING
+  n_COND_IDENTITY_PREFLIGHT -->|"E015 validates · verified"| n_P_IDENTITY_REQUEST_DIGEST
+  n_COND_IDENTITY_PREFLIGHT -->|"E016 validates · verified"| n_P_ADAPTER_DISPATCH
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E017 calls · verified"| n_P_IDENTITY_REQUEST_DIGEST
+  n_P_IDENTITY_REQUEST_DIGEST -->|"E018 data_channel · verified"| n_P_IDENTITY_FINALIZE_SUBMISSION
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E019 calls · verified"| n_P_IDENTITY_FINALIZE_SUBMISSION
+  n_P_IDENTITY_FINALIZE_SUBMISSION -->|"E020 writes_output · verified"| n_ART_PHASE2_ENVELOPES
+  n_ART_PHASE2_ENVELOPES -->|"E021 handoff · verified"| n_ART_EXECUTION_REQUEST
+  n_SW_MAG05_REQUEST -->|"E022 handoff · verified"| n_SW_ADAPTER_INTEGRATION
+  n_SW_FUNCSCAN_REQUEST -->|"E023 handoff · verified"| n_SW_ADAPTER_INTEGRATION
+  n_SW_TAXPROFILER_REQUEST -->|"E024 handoff · verified"| n_SW_ADAPTER_INTEGRATION
+  n_SW_ADAPTER_INTEGRATION -->|"E025 calls · verified"| n_P_ADAPTER_DISPATCH
+  n_H_ADAPTER_DISPATCH_PATHS -->|"E026 validates · verified"| n_SW_ADAPTER_INTEGRATION
+  n_P_ADAPTER_DISPATCH -->|"E027 writes_output · verified"| n_ART_EXECUTION_REQUEST
+  n_P_ADAPTER_DISPATCH -->|"E028 calls · verified"| n_A_CLI
+  n_ART_EXECUTION_REQUEST -->|"E029 handoff · verified"| n_A_CLI
+  n_A_CLI -->|"E030 calls · verified"| n_A_REGISTRY
+  n_A_REGISTRY -->|"E031 imports · verified"| n_A_MAG_ADAPTER
+  n_A_REGISTRY -->|"E032 imports · verified"| n_A_FUNCSCAN_ADAPTER
+  n_A_REGISTRY -->|"E033 imports · verified"| n_A_TAXPROFILER_ADAPTER
+  n_A_EXTERNAL_PIPELINES_CONFIG -->|"E034 reads_database · verified"| n_A_REGISTRY
+  n_A_MAG_ADAPTER -->|"E035 writes_output · verified"| n_A_MAG_IDENTITY_EVIDENCE
+  n_A_MAG_ADAPTER -->|"E036 calls · verified"| n_A_MAG_NORMALIZER
+  n_A_MAG_ADAPTER -->|"E037 calls · verified"| n_A_MAG_PROVENANCE
+  n_A_FUNCSCAN_ADAPTER -->|"E038 calls · verified"| n_A_FUNCSCAN_NORMALIZER
+  n_A_TAXPROFILER_ADAPTER -->|"E039 calls · verified"| n_A_TAXPROFILER_NORMALIZER
+  n_A_REGISTRY -->|"E040 writes_output · verified"| n_ART_ADAPTER_RESULT
+  n_A_CLI -->|"E041 validates · verified"| n_P_ADAPTER_DISPATCH
+  n_ART_ADAPTER_RESULT -->|"E042 data_channel · verified"| n_P_ADAPTER_RESULT_CONSUMER
+  n_P_ADAPTER_RESULT_CONSUMER -->|"E043 validates · verified"| n_ART_ADAPTER_RESULT
+  n_P_ADAPTER_RESULT_CONSUMER -->|"E044 writes_output · verified"| n_ART_NORMALIZED_HANDOFFS
+  n_H_ADAPTER_PROVENANCE -->|"E045 publishes · verified"| n_ART_ADAPTER_RESULT
+  n_H_TAXPROFILER_HANDOFF -->|"E046 validates · verified"| n_ART_NORMALIZED_HANDOFFS
+  n_ART_NORMALIZED_HANDOFFS -->|"E047 handoff · verified"| n_P_IDENTITY_FINALIZE_PHASE3
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E049 calls · verified"| n_P_IDENTITY_FINALIZE_PHASE3
+  n_P_IDENTITY_FINALIZE_PHASE3 -->|"E050 calls · verified"| n_H_IDENTITY_PARENT
+  n_H_IDENTITY_PARENT -->|"E051 calls · verified"| n_H_PHASE3_IDENTITY
+  n_H_PHASE3_IDENTITY -->|"E052 writes_output · verified"| n_ART_PHASE3_TABLES
+  n_ART_PHASE2_ENVELOPES -->|"E053 data_channel · verified"| n_C_ARCHEAFLOW_WORKFLOW
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E054 data_channel · verified"| n_C_ARCHEAFLOW_WORKFLOW
+  n_COND_LEGACY_GATE -->|"E055 validates · verified"| n_P_IDENTITY_PUBLISH_PHASE4
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E056 calls · verified"| n_P_IDENTITY_PUBLISH_PHASE4
+  n_ART_PHASE2_ENVELOPES -->|"E057 handoff · verified"| n_P_IDENTITY_PUBLISH_PHASE4
+  n_ART_PHASE3_TABLES -->|"E058 handoff · verified"| n_P_IDENTITY_PUBLISH_PHASE4
+  n_P_IDENTITY_PUBLISH_PHASE4 -->|"E059 calls · verified"| n_H_PHASE4_PARENT
+  n_H_PHASE4_PARENT -->|"E060 imports · verified"| n_H_PHASE4_IDENTITY
+  n_H_PHASE4_PARENT -->|"E061 calls · verified"| n_H_PHASE3_IDENTITY
+  n_H_PHASE3_IDENTITY -->|"E062 validates · verified"| n_ART_PHASE3_TABLES
+  n_H_PHASE4_PARENT -->|"E063 calls · verified"| n_H_PHASE4_PUBLISHER
+  n_H_PHASE4_PUBLISHER -->|"E064 validates · verified"| n_ART_IDENTITY_ROOT
+  n_H_PHASE4_PUBLISHER -->|"E065 reads_database · verified"| n_ART_PHASE3_TABLES
+  n_H_PHASE4_PUBLISHER -->|"E066 writes_output · verified"| n_ART_PHASE4_GENERATION
+  n_H_PHASE4_PARENT -->|"E067 writes_output · verified"| n_ART_PHASE4_RECEIPTS
+  n_C_MODULES_CONFIG -->|"E068 publishes · verified"| n_ART_PHASE4_RECEIPTS
+  n_ART_PHASE4_GENERATION -->|"E069 publishes · verified"| n_ART_PHASE4_RECEIPTS
+  n_P_CANONICAL_TABLES -->|"E104 validates · verified"| n_H_VALIDATE_CANONICAL
+  n_SW_CANONICAL_DATA -->|"E106 writes_output · verified"| n_ART_GENOME_IDS
+  n_C_MODULES_CONFIG -->|"E107 publishes · verified"| n_ART_PROVENANCE
+  n_SW_MAG_ASSEMBLY_FEEDBACK -->|"E114 data_channel · verified"| n_SW_MAG_FUNCSCAN_PLAN
+  n_SW_MAG_FUNCSCAN_PLAN -->|"E115 data_channel · verified"| n_SW_FUNCSCAN_REQUEST
+  n_A_ADAPTER_CONTRACT -.->|"E116 validates · unresolved"| n_A_REGISTRY
+  classDef c_parent_owned fill:#bbdefb,stroke:#1565c0,color:#101820
+  classDef c_adapter_owned fill:#d7ccc8,stroke:#5d4037,color:#101820
+  classDef c_identity_root fill:#b2ebf2,stroke:#00838f,color:#101820
+  classDef c_contracts fill:#e1bee7,stroke:#6a1b9a,color:#101820
+  classDef c_evidence_gate fill:#ffcdd2,stroke:#d32f2f,color:#101820
+  classDef c_output_report fill:#fff9c4,stroke:#f9a825,color:#101820
+  class n_C_MODULES_CONFIG c_parent_owned
+  class n_C_ARCHEAFLOW_WORKFLOW c_parent_owned,interchange
+  class n_SW_INPUT_VALIDATION c_parent_owned,interchange
+  class n_SW_CANONICAL_DATA c_parent_owned,interchange
+  class n_SW_CAPABILITY_PLANNING c_parent_owned,conditional
+  class n_SW_MAG05_REQUEST c_parent_owned,conditional
+  class n_SW_FUNCSCAN_REQUEST c_parent_owned,conditional
+  class n_SW_TAXPROFILER_REQUEST c_parent_owned,conditional
+  class n_SW_ADAPTER_INTEGRATION c_parent_owned,conditional,interchange
+  class n_SW_MAG_ASSEMBLY_FEEDBACK c_parent_owned,conditional
+  class n_SW_MAG_FUNCSCAN_PLAN c_parent_owned,conditional
+  class n_P_CANONICAL_TABLES c_parent_owned,interchange
+  class n_P_CAPABILITY_PLANNER c_parent_owned,conditional
+  class n_P_IDENTITY_REQUEST_DIGEST c_parent_owned,conditional
+  class n_P_IDENTITY_FINALIZE_SUBMISSION c_parent_owned,conditional
+  class n_P_IDENTITY_PHASE3_PREFLIGHT c_evidence_gate,conditional
+  class n_P_IDENTITY_FINALIZE_PHASE3 c_parent_owned,conditional
+  class n_P_IDENTITY_PUBLISH_PHASE4 c_parent_owned,interchange
+  class n_P_ADAPTER_DISPATCH c_parent_owned,conditional,interchange
+  class n_P_ADAPTER_RESULT_CONSUMER c_parent_owned,conditional,interchange
+  class n_P_PROVENANCE c_parent_owned
+  class n_H_IDENTITY_PARENT c_parent_owned
+  class n_H_PHASE3_IDENTITY c_identity_root
+  class n_H_PHASE4_IDENTITY c_identity_root
+  class n_H_PHASE4_PARENT c_parent_owned
+  class n_H_PHASE4_PUBLISHER c_identity_root
+  class n_H_ADAPTER_PROVENANCE c_parent_owned
+  class n_H_TAXPROFILER_HANDOFF c_parent_owned
+  class n_H_CAPABILITY_PLANNER c_parent_owned
+  class n_H_VALIDATE_CANONICAL c_evidence_gate
+  class n_H_ADAPTER_DISPATCH_PATHS c_parent_owned
+  class n_A_CLI c_adapter_owned
+  class n_A_REGISTRY c_adapter_owned
+  class n_A_EXEC_REQUEST_SCHEMA c_contracts
+  class n_A_RESULT_SCHEMA c_contracts
+  class n_A_ADAPTER_CONTRACT c_contracts,caution
+  class n_A_RUN_MANIFEST_SCHEMA c_contracts
+  class n_A_MAG_ADAPTER c_adapter_owned
+  class n_A_FUNCSCAN_ADAPTER c_adapter_owned
+  class n_A_TAXPROFILER_ADAPTER c_adapter_owned
+  class n_A_MAG_IDENTITY_EVIDENCE c_adapter_owned
+  class n_A_MAG_NORMALIZER c_adapter_owned
+  class n_A_MAG_PROVENANCE c_adapter_owned
+  class n_A_FUNCSCAN_NORMALIZER c_adapter_owned
+  class n_A_TAXPROFILER_NORMALIZER c_adapter_owned
+  class n_A_EXTERNAL_PIPELINES_CONFIG c_adapter_owned
+  class n_COND_ADAPTER_GATE c_evidence_gate,conditional
+  class n_COND_IDENTITY_PREFLIGHT c_evidence_gate,conditional
+  class n_COND_LEGACY_GATE c_evidence_gate,conditional
+  class n_ART_IDENTITY_ROOT c_identity_root
+  class n_ART_PHASE2_ENVELOPES c_identity_root
+  class n_ART_PHASE3_TABLES c_identity_root
+  class n_ART_PHASE4_GENERATION c_identity_root
+  class n_ART_PHASE4_RECEIPTS c_output_report
+  class n_ART_EXECUTION_REQUEST c_contracts
+  class n_ART_ADAPTER_RESULT c_contracts
+  class n_ART_NORMALIZED_HANDOFFS c_contracts
+  class n_ART_GENOME_IDS c_output_report
+  class n_ART_PROVENANCE c_output_report
+  classDef conditional stroke-dasharray:6 4
+  classDef caution stroke:#b71c1c,stroke-width:2px,stroke-dasharray:3 3
+  classDef interchange stroke-width:4px

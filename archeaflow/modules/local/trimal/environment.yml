@@ -1,0 +1,7 @@
+name: trimal
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - bioconda::trimal=1.5.1

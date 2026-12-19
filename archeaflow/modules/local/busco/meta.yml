@@ -1,0 +1,42 @@
+name: busco
+
+description: Marker-gene completeness assessment, complementary to CheckM2's ML-based estimate.
+
+keywords:
+  - completeness
+  - genome quality
+  - marker genes
+
+tools:
+  - busco:
+      description: Assessment of genome assembly completeness via near-universal single-copy orthologs
+      homepage: https://busco.ezlab.org
+      documentation: https://busco.ezlab.org/busco_userguide.html
+      tool_dev_url: https://gitlab.com/ezlab/busco
+      licence: ["MIT"]
+
+input:
+  - meta:
+      type: map
+      description: Groovy Map containing sample information, e.g. [ id:'sample1' ]
+  - fasta:
+      type: file
+      description: Assembly FASTA file
+      pattern: "*.{fa,fasta,fna}"
+  - lineage_dataset:
+      type: directory
+      description: Pre-downloaded offline BUSCO lineage dataset (e.g. archaea_odb10 for haloarchaea)
+output:
+  - short_summary:
+      type: file
+      description: BUSCO completeness summary (C/S/D/F/M percentages)
+      pattern: "*/short_summary*.txt"
+  - results:
+      type: directory
+      description: Full BUSCO output directory
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

@@ -1,0 +1,507 @@
+nextflow_process {
+
+    name "Test CANONICAL_TABLES"
+    script "modules/local/canonical_tables/main.nf"
+    process "CANONICAL_TABLES"
+
+    // Level 3 of the testing pyramid, which previously had zero files
+    // (docs/FINAL_DEBUG_AUDIT.md DEF-15). These run the real builders over
+    // the repository's existing fixtures — no tool execution required, so
+    // they are genuinely executable rather than stub-only.
+
+    test("builds canonical tables from staged tool outputs") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample1.faa"),
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample2.faa")
+                ]
+                input[1] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample1.prodigal.gff"),
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample2.prodigal.gff")
+                ]
+                input[2] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/dbcan/sample1", type: 'dir'),
+                    file("\${projectDir}/tests/bin/builders/test_data/dbcan/sample2", type: 'dir')
+                ]
+                input[3] = [ file("\${projectDir}/tests/bin/builders/test_data/gtdbtk/sample1", type: 'dir') ]
+                input[4] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/quast/sample1", type: 'dir'),
+                    file("\${projectDir}/tests/bin/builders/test_data/quast/sample2", type: 'dir')
+                ]
+                input[5] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/checkm2/sample1", type: 'dir'),
+                    file("\${projectDir}/tests/bin/builders/test_data/checkm2/sample2", type: 'dir')
+                ]
+                input[6] = [ file("\${projectDir}/tests/bin/builders/test_data/busco/sample1", type: 'dir') ]
+                input[7] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/kraken2/sample1.kraken2.report.txt"),
+                    file("\${projectDir}/tests/bin/builders/test_data/kraken2/sample2.kraken2.report.txt")
+                ]
+                input[8] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/barrnap/sample1.barrnap.gff"),
+                    file("\${projectDir}/tests/bin/builders/test_data/barrnap/sample2.barrnap.gff")
+                ]
+                input[9] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/trnascan/sample1.trnascan.txt"),
+                    file("\${projectDir}/tests/bin/builders/test_data/trnascan/sample2.trnascan.txt")
+                ]
+                input[10] = []
+                input[11] = []
+                input[12] = []
+                input[13] = []
+                input[14] = [ file("\${projectDir}/tests/modules/local/canonical_tables/test_data/funcscan_handoffs/GCA_900110615.funcscan", type: 'dir') ]
+                input[15] = []
+                // The genome-id manifest CANONICAL_DATA writes from `meta`.
+                // Deliberately uses ids that do NOT match the staged
+                // filenames, so a table carrying "sample1" would prove
+                // identity had been taken from the filesystem.
+                input[16] = file("\${projectDir}/tests/modules/local/canonical_tables/test_data/genome_ids.tsv")
+                input[17] = file("\${projectDir}/assets/qc_thresholds.yml")
+                input[18] = file("\${projectDir}/tests/contracts/validate_canonical.py")
+                input[19] = []
+                input[20] = file("\${projectDir}/tests/modules/local/canonical_tables/test_data/provenance.yml")
+                input[21] = []
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            // Every builder produced its table.
+            assert process.out.protein
+            assert process.out.gene
+            assert process.out.cazyme
+            assert process.out.taxonomy
+            assert process.out.genome
+            assert process.out.qc
+            assert process.out.versions
+
+            // C.1 remediation: the identity manifest is republished beside the
+            // tables, so a finished run can prove which genome_ids it claims
+            // without reaching into the work directory.
+            assert process.out.genome_ids
+            def publishedIds = path(process.out.genome_ids.get(0)).text
+            assert publishedIds.contains("GCA_900110615")
+
+            // And the contract gate ran, passed, and recorded that it did. A
+            // dataset carrying this file was checked; a dataset without it was
+            // not. Before the remediation nothing in the DAG ever called the
+            // validator, so a run could publish a dataset violating its own
+            // contracts and still exit 0.
+            assert process.out.validation
+            def gate = path(process.out.validation.get(0)).text
+            assert gate.contains("canonical_contract_gate: PASS")
+
+            // 2G-C: the staged FUNCScan handoff registered through the
+            // builder into canonical tables. amp/arg carry the handoff's
+            // single hit; bgc is header-only because the child ran it and
+            // found nothing (C-ABS: a validated zero is not a skipped stage).
+            assert process.out.amp
+            assert process.out.arg
+            assert process.out.bgc
+            def ampTable = path(process.out.amp.get(0)).text
+            assert ampTable.contains("amp_contig1_pos1")
+            def argTable = path(process.out.arg.get(0)).text
+            assert argTable.contains("arg_contig5")
+            assert argTable.contains("ARO:3001041")
+            def bgcLines = path(process.out.bgc.get(0)).text.readLines()
+            assert bgcLines.size() == 1
+
+            // Identity came from the manifest, not from the staged names.
+            def protein = path(process.out.protein.get(0)).text
+            assert protein.contains("GCA_900110615")
+            assert protein.contains("GCA_000025685")
+            assert !protein.contains("sample1")
+            assert !protein.contains("sample2")
+
+            // B2: sequence and hash reached the canonical layer.
+            def lines = protein.readLines()
+            def header = lines[0].split("\t")
+            def hash_index = header.findIndexOf { it == "sequence_sha256" }
+
+            assert header.contains("sequence")
+            assert hash_index >= 0
+            assert lines[1].split("\t")[hash_index].length() == 64
+            
+            
+            
+        }
+    }
+
+    test("skips a builder whose input is absent rather than emitting an empty table") {
+
+        when {
+            process {
+                """
+                // Annotation stage did not run: no faa, no gff, no dbcan.
+                input[0] = []
+                input[1] = []
+                input[2] = []
+                input[3] = [ file("\${projectDir}/tests/bin/builders/test_data/gtdbtk/sample1", type: 'dir') ]
+                input[4] = []
+                input[5] = []
+                input[6] = []
+                input[7] = []
+                input[8] = []
+                input[9] = []
+                input[10] = []
+                input[11] = []
+                input[12] = []
+                input[13] = []
+                input[14] = []
+                input[15] = []
+                input[16] = file("\${projectDir}/tests/modules/local/canonical_tables/test_data/genome_ids.tsv")
+                input[17] = file("\${projectDir}/assets/qc_thresholds.yml")
+                input[18] = file("\${projectDir}/tests/contracts/validate_canonical.py")
+                input[19] = []
+                input[20] = file("\${projectDir}/tests/modules/local/canonical_tables/test_data/provenance.yml")
+                input[21] = []
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            // Taxonomy built; annotation-derived tables absent, NOT empty —
+            // "this stage did not run" must not look like "this genome has
+            // no proteins".
+            assert process.out.taxonomy
+            assert !process.out.protein
+            assert !process.out.cazyme
+            // Same AF-6 rule for the adapter seam: a handoff-less run must
+            // not emit (or fake) FUNCScan tables.
+            assert !process.out.amp
+            assert !process.out.arg
+            assert !process.out.bgc
+        }
+    }
+
+    test("registers MAG05 handoffs into mag_table.tsv") {
+
+        when {
+            process {
+                """
+                // No GENOME/QC/TAXONOMY tool outputs: only the adapter seam
+                // ran, so only mag_table.tsv may be emitted (AF-6).
+                input[0] = []
+                input[1] = []
+                input[2] = []
+                input[3] = []
+                input[4] = []
+                input[5] = []
+                input[6] = []
+                input[7] = []
+                input[8] = []
+                input[9] = []
+                input[10] = []
+                input[11] = []
+                input[12] = []
+                input[13] = []
+                input[14] = []
+                input[15] = []
+                // Identity manifest lists every *.mag handoff dir: sample2's
+                // handoff declares two MAGs, zero_bins declares none.
+                input[16] = file("\${projectDir}/tests/modules/local/canonical_tables/test_data/mag_genome_ids.tsv")
+                input[17] = file("\${projectDir}/assets/qc_thresholds.yml")
+                input[18] = file("\${projectDir}/tests/contracts/validate_canonical.py")
+                input[19] = [
+                    file("\${projectDir}/fixtures/mag/outputs/sample1.mag", type: 'dir'),
+                    file("\${projectDir}/fixtures/mag/outputs/sample2.mag", type: 'dir'),
+                    file("\${projectDir}/fixtures/mag/outputs/zero_bins.mag", type: 'dir')
+                ]
+                input[20] = file("\${projectDir}/tests/modules/local/canonical_tables/test_data/provenance.yml")
+                input[21] = []
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            // MAG05-C: the registered table carries one row per MAG and no
+            // GENOME/QC/TAXONOMY tables were fabricated from absent input.
+            assert process.out.mag
+            assert !process.out.protein
+            assert !process.out.amp
+            assert !process.out.arg
+            assert !process.out.bgc
+
+            def magTable = path(process.out.mag.get(0)).text
+            def magLines = magTable.readLines()
+            def magHeader = magLines[0].split("\t")
+            // The frozen 23-column contract (1.2).
+            assert magHeader.length == 23
+            assert magHeader.contains("genome_id")
+            assert magHeader.contains("mag_id")
+            assert magHeader.contains("run_id")
+            assert magHeader.contains("assembler")
+            assert magHeader.contains("binqc_status")
+            assert magHeader.contains("mag_qc_status")
+            assert magHeader.contains("taxonomy_status")
+            // Three MAGs across two handoffs; sample2 carries two rows.
+            assert magLines.size() == 4
+            assert magTable.contains("sample1\tMAG_001")
+            assert magTable.contains("sample2\tMAG_002")
+            assert magTable.contains("sample2\tMAG_003")
+            // Assembler came from the pipeline seam (params.mag_assembler)
+            // and sample2's taxonomy stage is SKIPPED — both parent facts.
+            assert magTable.contains("megahit")
+            assert magTable.contains("SKIPPED")
+            // zero_bins.mag declared no MAGs: header-only handoff, and the
+            // only emitted lines are data rows (no fabricated zero row).
+            assert !magTable.contains("zero_bins")
+        }
+    }
+
+    test("registers TaxProfiler handoffs into the taxonomic profile tables") {
+
+        when {
+            process {
+                """
+                // No GENOME/QC/TAXONOMY tool outputs: only the adapter seam
+                // ran, so only the taxonomic profile tables may be emitted
+                // (AF-6).
+                input[0] = []
+                input[1] = []
+                input[2] = []
+                input[3] = []
+                input[4] = []
+                input[5] = []
+                input[6] = []
+                input[7] = []
+                input[8] = []
+                input[9] = []
+                input[10] = []
+                input[11] = []
+                input[12] = []
+                input[13] = []
+                input[14] = []
+                input[15] = []
+                // Identity manifest for the *.taxprofiler handoff dir.
+                input[16] = file("\${projectDir}/tests/modules/local/canonical_tables/test_data/taxprofiler_genome_ids.tsv")
+                input[17] = file("\${projectDir}/assets/qc_thresholds.yml")
+                input[18] = file("\${projectDir}/tests/contracts/validate_canonical.py")
+                input[19] = []
+                input[20] = file("\${projectDir}/tests/modules/local/canonical_tables/test_data/provenance.yml")
+                input[21] = [
+                    file("\${projectDir}/tests/modules/local/canonical_tables/test_data/taxprofiler_handoffs/sample1.taxprofiler", type: 'dir')
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            // Stage 2I: the registered tables carry the transcribed native
+            // counts and the per-profile stage outcomes; no other table was
+            // fabricated from absent input.
+            assert process.out.taxonomic_profile
+            assert process.out.taxonomic_profile_status
+            assert !process.out.protein
+            assert !process.out.amp
+            assert !process.out.mag
+
+            def profileTable = path(process.out.taxonomic_profile.get(0)).text
+            def profileLines = profileTable.readLines()
+            // The frozen 12-column contract.
+            assert profileLines[0].split("\t") == [
+                "genome_id", "sample_id", "tool", "db_name", "taxon_id", "count",
+                "count_semantics", "pipeline", "pipeline_version", "run_id",
+                "source_file", "profile_status"
+            ]
+            // Two kraken2 + two bracken rows for the one registered sample.
+            assert profileLines.size() == 5
+            assert profileTable.contains("sample1\tkraken2\tfixture_k2b\t1307714\t4193")
+            assert profileTable.contains("sample1\tbracken\tfixture_k2b\t211586\t2275")
+            assert profileTable.contains("classified_reads")
+            assert profileTable.contains("estimated_reads")
+            assert profileTable.contains("nf-core/taxprofiler\t2.0.1")
+            // Sub-run identity: the handoff's run id, not the session stamp.
+            assert profileTable.contains("taxprofiler-fixture-0001")
+
+            def statusTable = path(process.out.taxonomic_profile_status.get(0)).text
+            assert statusTable.contains("sample1\tkraken2\tfixture_k2b\tSUCCESS\t2\t6468")
+            assert statusTable.contains("sample1\tbracken\tfixture_k2b\tSUCCESS\t2\t6468")
+        }
+    }
+
+    test("registers two per-sample TaxProfiler handoffs without cross-sample leakage") {
+
+        // B1 regression: one child run grouped both samples; the consumer
+        // split the handoff per sample. Registration must keep every sample's
+        // own rows and none of the other sample's rows.
+        when {
+            process {
+                """
+                input[0] = []
+                input[1] = []
+                input[2] = []
+                input[3] = []
+                input[4] = []
+                input[5] = []
+                input[6] = []
+                input[7] = []
+                input[8] = []
+                input[9] = []
+                input[10] = []
+                input[11] = []
+                input[12] = []
+                input[13] = []
+                input[14] = []
+                input[15] = []
+                input[16] = file("\${projectDir}/tests/modules/local/canonical_tables/test_data/taxprofiler_genome_ids.tsv")
+                input[17] = file("\${projectDir}/assets/qc_thresholds.yml")
+                input[18] = file("\${projectDir}/tests/contracts/validate_canonical.py")
+                input[19] = []
+                input[20] = file("\${projectDir}/tests/modules/local/canonical_tables/test_data/provenance.yml")
+                input[21] = [
+                    file("\${projectDir}/tests/modules/local/canonical_tables/test_data/taxprofiler_handoffs/sample1.taxprofiler", type: 'dir'),
+                    file("\${projectDir}/tests/modules/local/canonical_tables/test_data/taxprofiler_handoffs/sample2.taxprofiler", type: 'dir')
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def profileTable = path(process.out.taxonomic_profile.get(0)).text
+            def profileLines = profileTable.readLines()
+            // Header + 4 rows per sample (2 kraken2 + 2 bracken each).
+            assert profileLines.size() == 9
+            assert profileTable.contains("sample1\tkraken2\tfixture_k2b\t1307714\t4193")
+            assert profileTable.contains("sample1\tbracken\tfixture_k2b\t1307714\t4193")
+            assert profileTable.contains("sample2\tkraken2\tfixture_k2b\t1307714\t550")
+            assert profileTable.contains("sample2\tbracken\tfixture_k2b\t1307714\t540")
+            // sample2's counts never leak into a sample1 row and vice versa.
+            assert !profileTable.contains("sample1\tkraken2\tfixture_k2b\t1307714\t550")
+            assert !profileTable.contains("sample2\tkraken2\tfixture_k2b\t1307714\t4193")
+
+            def statusTable = path(process.out.taxonomic_profile_status.get(0)).text
+            def statusLines = statusTable.readLines()
+            assert statusLines.size() == 5
+            assert statusTable.contains("sample1\tkraken2\tfixture_k2b\tSUCCESS\t2\t6468")
+            assert statusTable.contains("sample2\tkraken2\tfixture_k2b\tSUCCESS\t2\t562")
+            assert statusTable.contains("sample2\tbracken\tfixture_k2b\tSUCCESS\t2\t562")
+        }
+    }
+
+    test("FAILS when the canonical dataset violates its contracts") {
+
+        when {
+            process {
+                """
+                // The same inputs as the passing case, except the provenance
+                // record's run_id_short does not match the run_id the builders
+                // stamp. PROVENANCE runs in another process, so no builder can
+                // reject it — the gate is the only thing that can catch it.
+                input[0] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample1.faa"),
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample2.faa")
+                ]
+                input[1] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample1.prodigal.gff"),
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample2.prodigal.gff")
+                ]
+                input[2] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/dbcan/sample1", type: 'dir'),
+                    file("\${projectDir}/tests/bin/builders/test_data/dbcan/sample2", type: 'dir')
+                ]
+                input[3] = [ file("\${projectDir}/tests/bin/builders/test_data/gtdbtk/sample1", type: 'dir') ]
+                input[4] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/quast/sample1", type: 'dir'),
+                    file("\${projectDir}/tests/bin/builders/test_data/quast/sample2", type: 'dir')
+                ]
+                input[5] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/checkm2/sample1", type: 'dir'),
+                    file("\${projectDir}/tests/bin/builders/test_data/checkm2/sample2", type: 'dir')
+                ]
+                input[6] = [ file("\${projectDir}/tests/bin/builders/test_data/busco/sample1", type: 'dir') ]
+                input[7] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/kraken2/sample1.kraken2.report.txt"),
+                    file("\${projectDir}/tests/bin/builders/test_data/kraken2/sample2.kraken2.report.txt")
+                ]
+                input[8] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/barrnap/sample1.barrnap.gff"),
+                    file("\${projectDir}/tests/bin/builders/test_data/barrnap/sample2.barrnap.gff")
+                ]
+                input[9] = [
+                    file("\${projectDir}/tests/bin/builders/test_data/trnascan/sample1.trnascan.txt"),
+                    file("\${projectDir}/tests/bin/builders/test_data/trnascan/sample2.trnascan.txt")
+                ]
+                input[10] = []
+                input[11] = []
+                input[12] = []
+                input[13] = []
+                input[14] = []
+                input[15] = []
+                input[16] = file("\${projectDir}/tests/modules/local/canonical_tables/test_data/genome_ids.tsv")
+                input[17] = file("\${projectDir}/assets/qc_thresholds.yml")
+                input[18] = file("\${projectDir}/tests/contracts/validate_canonical.py")
+                input[19] = []
+                input[20] = file("\${projectDir}/tests/modules/local/canonical_tables/test_data/provenance_mismatched.yml")
+                input[21] = []
+                """
+            }
+        }
+
+        then {
+            // The point of the whole remediation: a contract violation fails the
+            // process. Before the gate was wired, this exact dataset would have
+            // been published and the run would have exited 0.
+            assert process.failed
+
+            // And it must not be a mystery failure: the task has to say the
+            // dataset is at fault, so the cause is visible in the log.
+            // process.errorReport is the error TEXT (a String), not a file:
+            // wrapping it in path() would ask the filesystem to open a
+            // multi-line message as a filename ("File name too long").
+            assert process.errorReport.contains("violates its own contracts")
+        }
+    }
+
+    test("stub run") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = []
+                input[1] = []
+                input[2] = []
+                input[3] = []
+                input[4] = []
+                input[5] = []
+                input[6] = []
+                input[7] = []
+                input[8] = []
+                input[9] = []
+                input[10] = []
+                input[11] = []
+                input[12] = []
+                input[13] = []
+                input[14] = []
+                input[15] = []
+                input[16] = file("\${projectDir}/tests/modules/local/canonical_tables/test_data/genome_ids.tsv")
+                input[17] = file("\${projectDir}/assets/qc_thresholds.yml")
+                input[18] = file("\${projectDir}/tests/contracts/validate_canonical.py")
+                input[19] = []
+                input[20] = file("\${projectDir}/tests/modules/local/canonical_tables/test_data/provenance.yml")
+                input[21] = []
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.versions
+            assert process.out.mag
+        }
+    }
+}

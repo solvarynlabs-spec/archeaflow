@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArcheaFlow / ADN</title>
+<meta name="description" content="Une double hélice de particules, dessinée à partir d'un vrai gène d'archée analysé par ArcheaFlow.">
+<style>
+:root{--accent:#aa88ff;--gc:#5fd6c4;--text:#ddd;--muted:#8a8a8a;--chip:#1c1c1c;--line:#2a2a2a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#000}
+body{font:13px/1.35 "SF Mono","Menlo","Consolas","Liberation Mono",monospace;letter-spacing:.02em;text-transform:uppercase;color:var(--text)}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.ui{position:fixed;inset:0;z-index:1;pointer-events:none}
+.brand,.about{mix-blend-mode:plus-lighter}
+.ui a,.ui button,.list{pointer-events:auto}
+.brand{position:absolute;top:24px;left:24px;display:flex;gap:14px;align-items:center}
+.brand b{display:block;font-size:20px;font-weight:400;color:#fff;line-height:1.1}
+.brand span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.counter{position:absolute;top:24px;right:24px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#0a0a0a;color:#fff;font-size:14px;display:grid;place-items:center}
+.tags{position:absolute;top:120px;left:24px;width:320px;display:flex;flex-wrap:wrap;gap:6px}
+.tags button{font:inherit;font-size:11px;letter-spacing:inherit;text-transform:inherit;border:0;background:var(--chip);color:#cfcfcf;padding:5px 9px;cursor:pointer}
+.tags button[aria-pressed=true]{background:#e6e6e6;color:#000}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.list{position:absolute;top:180px;left:24px;bottom:0;width:320px;overflow-y:auto;scrollbar-width:none}
+.list::-webkit-scrollbar{display:none}
+.card{padding:18px 0;border-top:1px solid var(--line)}
+.thumb{height:160px;border-radius:2px;background:#0a0a0a;overflow:hidden}
+.thumb canvas{width:100%;height:100%;display:block}
+.meta{display:flex;justify-content:space-between;gap:16px;margin-top:10px;font-size:12px;white-space:pre-line;color:#fff}
+.meta span+span{color:var(--muted);text-align:right}
+.about{position:absolute;right:90px;top:50%;transform:translateY(-50%);width:380px}
+.about section+section{margin-top:2.2em}
+h2{font-size:13px;font-weight:400;color:var(--accent);margin-bottom:1em}
+.about p{text-align:justify;margin-bottom:1em}
+.about ul{list-style:inside}
+.about a{display:block;color:inherit;text-underline-offset:3px;margin:4px 0;transition:opacity .3s}
+.about a:hover{opacity:.7}
+.at{color:var(--accent)}.gc{color:var(--gc)}
+.seq{overflow-wrap:anywhere;letter-spacing:.12em}
+#err{position:fixed;inset:auto 0 50%;text-align:center;z-index:2}
+@media(max-width:1100px){.about{right:24px;width:320px}}
+@media(max-width:760px){.list,.tags{display:none}.about{left:24px;right:24px;bottom:24px;top:auto;transform:none;width:auto}.about section+section{margin-top:1.2em}.about p,h2{margin-bottom:.5em}.about p{text-align:left}.extra{display:none}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-label="Double hélice d'ADN faite de particules"></canvas>
+<div class="ui">
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="1.6" aria-hidden="true"><circle cx="20" cy="20" r="18.5"/><path d="M14 6c0 9 12 9 12 14s-12 5-12 14M26 6c0 9-12 9-12 14s12 5 12 14M15 10h10M15 30h10"/></svg>
+    <div><b>ArcheaFlow</b><span>ADN d'archée</span></div>
+  </div>
+  <div class="counter" title="1 génome analysé">01</div>
+  <div class="tags" role="group" aria-label="Partie de l'ADN à montrer">
+    <button data-f="0" aria-pressed="true">Tout</button><button data-f="1" aria-pressed="false">Brins</button><button data-f="2" aria-pressed="false">Paires A·T</button><button data-f="3" aria-pressed="false">Paires G·C</button>
+  </div>
+  <div class="list" tabindex="0" aria-label="Données du génome">
+    <div class="card"><div class="thumb"><canvas data-c="ring"></canvas></div><div class="meta"><span>Gènes
+/ plus long morceau</span><span>1,98 million
+de lettres</span></div></div>
+    <div class="card"><div class="thumb"><canvas data-c="caz"></canvas></div><div class="meta"><span>CAZymes
+/ enzymes des sucres</span><span>58 confirmées
+par 2 outils ou +</span></div></div>
+    <div class="card"><div class="thumb"><canvas data-c="cgc"></canvas></div><div class="meta"><span id="cgcn"></span><span id="cgck"></span></div></div>
+    <div class="card"><div class="thumb"><canvas data-c="pi"></canvas></div><div class="meta"><span>Protéines
+/ point isoélectrique</span><span>3 186 protéines
+médiane pH 4,26</span></div></div>
+  </div>
+  <div class="about">
+    <section><h2>[info]</h2><p>Chaque barreau de l'hélice est une vraie paire de lettres d'un gène de sample1. Bougez le curseur pour remuer l'ADN.</p></section>
+    <section><h2>[code — début du gène 1079]</h2><p class="seq" id="seq"></p><p><span class="at">■ A·T</span> &nbsp; <span class="gc">■ G·C</span></p></section>
+    <section class="extra"><h2>[génome]</h2><ul><li>3 175 875 lettres d'ADN</li><li>68 % de G et C</li><li>3 186 gènes prédits</li><li>19 groupes de gènes des sucres</li></ul></section>
+    <section><h2>[rapports]</h2><a href="../rapports_execution/rapport_cazymes.html">Rapport des CAZymes</a><a href="../rapports_execution/atlas_genomique.html">Atlas génomique</a></section>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+<script>
+const D=window.ADN, calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const N=44, BP=[...D.seq.slice(0,N)];
+document.getElementById('seq').innerHTML=BP.map(b=>`<span class="${'GC'.includes(b)?'gc':'at'}">${b}</span>`).join('');
+document.getElementById('cgcn').textContent='Groupe '+D.cgcName+'\n/ gènes voisins';
+document.getElementById('cgck').textContent=D.cgc.length+' gènes\nles uns à la suite';
+
+/* ---------- cartes : vraies données ---------- */
+const cards=[...document.querySelectorAll('[data-c]')].map(c=>({c,x:c.getContext('2d'),k:c.dataset.c}));
+function drawCards(t){
+  for(const {c,x,k} of cards){
+    const w=c.clientWidth,h=c.clientHeight; if(!w)continue;
+    const r=Math.min(devicePixelRatio,2);
+    if(c.width!==Math.round(w*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
+    x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);x.font='11px Consolas,Menlo,monospace';
+    if(k==='ring'){
+      x.save();x.translate(w/2,h/2);x.rotate(t*.08);
+      const n=D.p.length;
+      for(let i=0;i<n;i++){const a=i/n*Math.PI*2;
+        for(const [v,s,col] of [[D.p[i],1,'#aa88ff'],[D.m[i],-1,'#5fd6c4']]){
+          x.strokeStyle=col;x.beginPath();x.moveTo(Math.cos(a)*50,Math.sin(a)*50);const q=50+s*v*2.1;x.lineTo(Math.cos(a)*q,Math.sin(a)*q);x.stroke()}}
+      x.restore();x.fillStyle='#aa88ff';x.fillText('BRIN +',10,18);x.fillStyle='#5fd6c4';x.fillText('BRIN -',10,34);
+    }else if(k==='caz'){
+      const e=Object.entries(D.cl).sort((a,b)=>b[1]-a[1]),mx=e[0][1],s=(h-24)/e.length;
+      e.forEach(([n,v],i)=>{const y=12+i*s;x.fillStyle='#cfcfcf';x.fillText(n,14,y+s*.62);x.fillStyle='#aa88ff';const L=v/mx*(w-100);x.fillRect(50,y+s*.2,L,s*.55);x.fillStyle='#fff';x.fillText(v,58+L,y+s*.62)});
+      x.fillStyle='rgba(255,255,255,.18)';x.fillRect(50+(t*40%(w-70)),12,1,h-24);
+    }else if(k==='cgc'){
+      const g=D.cgc,a=Math.min(...g.map(q=>q[0])),b=Math.max(...g.map(q=>q[1])),X=v=>14+(v-a)/(b-a)*(w-28),y=h/2-8;
+      x.fillStyle='#333';x.fillRect(14,y,w-28,1);
+      const col={CAZyme:'#aa88ff',TC:'#5fd6c4',SULFATLAS:'#f0b060',Sulfatase:'#f0b060'};
+      g.forEach(q=>{const l=X(q[0]),m=X(q[1]),f=q[2]!=='-',p=Math.min(6,(m-l)/2);x.fillStyle=col[q[3]]||'#777';x.beginPath();
+        if(f){x.moveTo(l,y-13);x.lineTo(m-p,y-13);x.lineTo(m,y);x.lineTo(m-p,y+13);x.lineTo(l,y+13)}
+        else{x.moveTo(m,y-13);x.lineTo(l+p,y-13);x.lineTo(l,y);x.lineTo(l+p,y+13);x.lineTo(m,y+13)}x.fill()});
+      x.fillStyle='#aa88ff';x.fillText('CAZYME',14,h-14);x.fillStyle='#5fd6c4';x.fillText('TRANSPORT',76,h-14);x.fillStyle='#999';x.fillText('AUTRE',160,h-14);
+      x.fillStyle='rgba(255,255,255,.4)';x.fillRect(14+(t*30%(w-28)),y-22,1,44);
+    }else{
+      const mx=Math.max(...D.pi.map(q=>q[1])),a=D.pi[0][0],b=D.pi[D.pi.length-1][0]+.2,bw=(w-28)/((b-a)/.2);
+      D.pi.forEach(([p,v],i)=>{const H=v/mx*(h-48);x.fillStyle=p<5?'#aa88ff':'#666';x.globalAlpha=.8+.2*Math.sin(t*2-i*.3);x.fillRect(14+(p-a)/.2*bw,h-24-H,Math.max(1,bw-1),H)});
+      x.globalAlpha=1;x.fillStyle='#999';x.fillText('ACIDE',14,h-8);x.textAlign='right';x.fillText('BASIQUE',w-14,h-8);x.textAlign='left';
+    }
+  }
+}
+drawCards(0);
+
+/* ---------- WebGL ---------- */
+if(!window.THREE) document.body.insertAdjacentHTML('beforeend','<p id="err">Connexion internet requise pour afficher l’hélice</p>');
+else try{ boot() }catch(e){ console.error(e); document.body.insertAdjacentHTML('beforeend','<p id="err">WebGL 2 n’est pas disponible</p>') }
+
+function boot(){
+const canvas=document.getElementById('bg'), mobile=innerWidth<=760||matchMedia('(pointer:coarse)').matches;
+const DPR=Math.min(devicePixelRatio,2);
+const R=new THREE.WebGLRenderer({canvas,antialias:false});
+R.setPixelRatio(DPR);R.setClearColor(0,1);R.autoClear=false;R.outputEncoding=THREE.LinearEncoding;
+if(!R.capabilities.isWebGL2||!R.extensions.get('EXT_color_buffer_float'))throw Error('float targets');
+R.extensions.get('OES_texture_float_linear');
+
+const quadScene=new THREE.Scene(),quadCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2));quad.frustumCulled=false;quadScene.add(quad);
+const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const pass=(fs,u)=>new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:'precision highp float;varying vec2 vUv;'+fs,uniforms:Object.fromEntries(Object.entries(u).map(([k,v])=>[k,{value:v}])),depthTest:false,depthWrite:false,blending:THREE.NoBlending});
+const run=(m,t)=>{quad.material=m;R.setRenderTarget(t);R.render(quadScene,quadCam)};
+const rt=(w,h,type,f)=>new THREE.WebGLRenderTarget(w,h,{type,format:THREE.RGBAFormat,minFilter:f,magFilter:f,depthBuffer:false,stencilBuffer:false,generateMipmaps:false});
+const dbl=(w,h,type,f)=>({a:rt(w,h,type,f),b:rt(w,h,type,f),swap(){[this.a,this.b]=[this.b,this.a]}});
+
+/* fluide */
+const S=256,DY=512,HF=THREE.HalfFloatType,LF=THREE.LinearFilter,px=new THREE.Vector2(1/S,1/S);
+const vel=dbl(S,S,HF,LF),den=dbl(DY,DY,HF,LF),prs=dbl(S,S,HF,LF),crl=rt(S,S,HF,LF),dvg=rt(S,S,HF,LF);
+const F={
+ splat:pass(`uniform sampler2D t;uniform vec2 p0,p1;uniform vec3 col;uniform float rad,asp;
+  void main(){vec2 a=vUv-p0,b=p1-p0;a.x*=asp;b.x*=asp;float h=clamp(dot(a,b)/max(dot(b,b),1e-8),0.,1.);vec2 d=a-b*h;
+  gl_FragColor=vec4(texture2D(t,vUv).xyz+exp(-dot(d,d)/(rad*rad))*col,1.);}`,{t:null,p0:new THREE.Vector2,p1:new THREE.Vector2,col:new THREE.Vector3,rad:.1,asp:1}),
+ curl:pass(`uniform sampler2D v;uniform vec2 px;void main(){float L=texture2D(v,vUv-vec2(px.x,0.)).y,r=texture2D(v,vUv+vec2(px.x,0.)).y,T=texture2D(v,vUv+vec2(0.,px.y)).x,B=texture2D(v,vUv-vec2(0.,px.y)).x;gl_FragColor=vec4(.5*(r-L-T+B),0.,0.,1.);}`,{v:null,px}),
+ vort:pass(`uniform sampler2D v,c;uniform vec2 px;void main(){float L=texture2D(c,vUv-vec2(px.x,0.)).x,r=texture2D(c,vUv+vec2(px.x,0.)).x,T=texture2D(c,vUv+vec2(0.,px.y)).x,B=texture2D(c,vUv-vec2(0.,px.y)).x,C=texture2D(c,vUv).x;
+  vec2 f=vec2(abs(T)-abs(B),abs(r)-abs(L))*.5;f/=length(f)+1e-4;f*=30.*C;f.y*=-1.;gl_FragColor=vec4(clamp(texture2D(v,vUv).xy+f/60.,-1000.,1000.),0.,1.);}`,{v:null,c:null,px}),
+ div:pass(`uniform sampler2D v;uniform vec2 px;void main(){float L=texture2D(v,vUv-vec2(px.x,0.)).x,r=texture2D(v,vUv+vec2(px.x,0.)).x,T=texture2D(v,vUv+vec2(0.,px.y)).y,B=texture2D(v,vUv-vec2(0.,px.y)).y;gl_FragColor=vec4(.5*(r-L+T-B),0.,0.,1.);}`,{v:null,px}),
+ clr:pass(`uniform sampler2D t;void main(){gl_FragColor=texture2D(t,vUv)*.95;}`,{t:null}),
+ prs:pass(`uniform sampler2D p,d;uniform vec2 px;void main(){gl_FragColor=vec4((texture2D(p,vUv-vec2(px.x,0.)).x+texture2D(p,vUv+vec2(px.x,0.)).x+texture2D(p,vUv+vec2(0.,px.y)).x+texture2D(p,vUv-vec2(0.,px.y)).x-texture2D(d,vUv).x)*.25,0.,0.,1.);}`,{p:null,d:null,px}),
+ grad:pass(`uniform sampler2D p,v;uniform vec2 px;void main(){vec2 g=.5*vec2(texture2D(p,vUv+vec2(px.x,0.)).x-texture2D(p,vUv-vec2(px.x,0.)).x,texture2D(p,vUv+vec2(0.,px.y)).x-texture2D(p,vUv-vec2(0.,px.y)).x);gl_FragColor=vec4(texture2D(v,vUv).xy-g,0.,1.);}`,{p:null,v:null,px}),
+ adv:pass(`uniform sampler2D v,t;uniform vec2 px;uniform float k;void main(){gl_FragColor=vec4(k*texture2D(t,vUv-texture2D(v,vUv).xy*px/60.).xyz,1.);}`,{v:null,t:null,px,k:1})
+};
+const set=(m,o)=>{for(const k in o)m.uniforms[k].value=o[k];return m};
+const mouse={x:innerWidth/2,y:innerHeight/2,px:innerWidth/2,py:innerHeight/2,last:0,seen:false};
+const move=(x,y)=>{if(!mouse.seen){mouse.px=x;mouse.py=y;mouse.seen=true}mouse.x=x;mouse.y=y};
+addEventListener('pointermove',e=>move(e.clientX,e.clientY));
+for(const n of['touchstart','touchmove'])addEventListener(n,e=>{const t=e.touches[0];if(n==='touchstart'){mouse.px=t.clientX;mouse.py=t.clientY}move(t.clientX,t.clientY)},{passive:true});
+function fluid(now){
+  const dx=mouse.x-mouse.px,dy=mouse.y-mouse.py,len=Math.hypot(dx,dy);
+  if(len>.01){
+    const rad=Math.min(len/5,1)*60*.6*(mobile?.8:1)/200*.5,mul=Math.min(len/15,1)*10;
+    const p1=new THREE.Vector2(mouse.x/innerWidth,1-mouse.y/innerHeight),p0=now-mouse.last>50?p1.clone():new THREE.Vector2(mouse.px/innerWidth,1-mouse.py/innerHeight);
+    const o={p0,p1,rad,asp:innerWidth/innerHeight};
+    run(set(F.splat,{...o,t:vel.a.texture,col:new THREE.Vector3(dx*mul,-dy*mul,1)}),vel.b);vel.swap();
+    run(set(F.splat,{...o,t:den.a.texture,col:new THREE.Vector3(1,1,1)}),den.b);den.swap();
+    mouse.last=now;
+  }
+  mouse.px=mouse.x;mouse.py=mouse.y;
+  run(set(F.curl,{v:vel.a.texture}),crl);
+  run(set(F.vort,{v:vel.a.texture,c:crl.texture}),vel.b);vel.swap();
+  run(set(F.div,{v:vel.a.texture}),dvg);
+  run(set(F.clr,{t:prs.a.texture}),prs.b);prs.swap();
+  for(let i=0;i<5;i++){run(set(F.prs,{p:prs.a.texture,d:dvg.texture}),prs.b);prs.swap()}
+  run(set(F.grad,{p:prs.a.texture,v:vel.a.texture}),vel.b);vel.swap();
+  run(set(F.adv,{v:vel.a.texture,t:vel.a.texture,k:.98}),vel.b);vel.swap();
+  run(set(F.adv,{v:vel.a.texture,t:den.a.texture,k:.97}),den.b);den.swap();
+}
+
+/* cible : forme B de l'ADN, 10,5 paires par tour, petit et grand sillon */
+const W=mobile?128:512,CNT=W*W,home=new Float32Array(CNT*4),start=new Float32Array(CNT*4),rnd=new Float32Array(CNT*4),ref=new Float32Array(CNT*3);
+const STEP=.115,RAD=.36,TW=Math.PI*2/10.5,GROOVE=2.45,LEN=N*STEP;
+const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.2832*Math.random());
+for(let i=0;i<CNT;i++){
+  let x,y,z,kind;
+  if(Math.random()<.56){ // brins : surface d'un tube
+    const u=Math.random()*N,s=Math.random()<.5?0:GROOVE,a=u*TW+s,q=Math.random()*6.2832,rr=.055*(1+.16*gauss());
+    const rd=RAD+Math.cos(q)*rr;x=Math.cos(a)*rd;z=-Math.sin(a)*rd;y=u*STEP-LEN/2+Math.sin(q)*rr;kind=0;
+  }else{ // barreaux : une paire de bases chacun
+    const j=Math.floor(Math.random()*N),a=(j+.5)*TW,v=Math.random(),q=Math.random()*6.2832,rr=.024*(1+.2*gauss());
+    const ax=Math.cos(a)*RAD,az=-Math.sin(a)*RAD,bx=Math.cos(a+GROOVE)*RAD,bz=-Math.sin(a+GROOVE)*RAD;
+    const l=Math.hypot(bx-ax,bz-az),nx=-(bz-az)/l,nz=(bx-ax)/l;
+    const gap=v+(v<.5?-.018:.018);
+    x=ax+(bx-ax)*gap+nx*Math.cos(q)*rr;z=az+(bz-az)*gap+nz*Math.cos(q)*rr;y=(j+.5)*STEP-LEN/2+Math.sin(q)*rr;
+    kind='GC'.includes(BP[j])?2:1;
+  }
+  home.set([x,y,z,kind],i*4);
+  start.set([Math.random()*4-2,Math.random()*6-3,Math.random()*4-2,1],i*4);
+  for(let k=0;k<4;k++)rnd[i*4+k]=Math.random();
+  ref[i*3]=(i%W+.5)/W;ref[i*3+1]=(Math.floor(i/W)+.5)/W;
+}
+const tex=d=>{const t=new THREE.DataTexture(d,W,W,THREE.RGBAFormat,THREE.FloatType);t.needsUpdate=true;return t};
+const homeT=tex(home),startT=tex(start),pos=dbl(W,W,THREE.FloatType,THREE.NearestFilter);
+run(pass('uniform sampler2D t;void main(){gl_FragColor=texture2D(t,vUv);}',{t:startT}),pos.a);
+
+const cam=new THREE.PerspectiveCamera(30,1,.1,1000);cam.position.set(-1.17,0,6);cam.lookAt(0,0,0);
+const scene=new THREE.Scene(),group=new THREE.Group(),spin=new THREE.Group();scene.add(group);group.add(spin);
+
+const sim=pass(`uniform sampler2D tp,th,tv,td;uniform float time,HZ,amp;uniform mat4 proj,model;uniform mat3 camRot,invRot;
+ vec3 curlN(vec3 p){ // rotationnel analytique d'un potentiel en sinus
+  vec3 a=vec3(0.);float f=1.;
+  for(int i=0;i<3;i++){vec3 q=p*f+vec3(1.7,4.1,2.9)*float(i);a+=vec3(cos(q.y*1.3)*1.3+sin(q.z*1.1)*1.1,cos(q.z*1.2)*1.2+sin(q.x*1.4)*1.4,cos(q.x*1.1)*1.1+sin(q.y*1.5)*1.5);f*=1.9;}
+  return normalize(a+1e-4);}
+ void main(){
+  vec3 p=texture2D(tp,vUv).xyz;vec4 h=texture2D(th,vUv);
+  p+=curlN(p*2.+time*.25)*.0011*HZ*amp;
+  vec4 c=proj*model*vec4(p,1.);vec2 s=c.xy/c.w*.5+.5;
+  vec3 flow=invRot*(camRot*vec3(texture2D(tv,s).xy,0.));
+  p+=flow*.0001*HZ*.4*min(texture2D(td,s).r,1.5);
+  p+=(h.xyz-p)*(1.-exp(-.032*HZ));
+  gl_FragColor=vec4(p,1.);}`,{tp:null,th:homeT,tv:null,td:null,time:0,HZ:1,amp:calm?0:1,proj:new THREE.Matrix4,model:null,camRot:new THREE.Matrix3,invRot:new THREE.Matrix3});
+
+/* matcap : sphère grise douce */
+const mc=document.createElement('canvas');mc.width=mc.height=64;{const x=mc.getContext('2d'),g=x.createRadialGradient(24,20,2,32,32,34);g.addColorStop(0,'#fff');g.addColorStop(.45,'#a8a8a8');g.addColorStop(1,'#1c1c1c');x.fillStyle=g;x.fillRect(0,0,64,64)}
+const geo=new THREE.BufferGeometry();
+geo.setAttribute('position',new THREE.BufferAttribute(ref,3));geo.setAttribute('random',new THREE.BufferAttribute(rnd,4));
+const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,
+ uniforms:{tp:{value:null},th:{value:homeT},mc:{value:new THREE.CanvasTexture(mc)},time:{value:0},dpr:{value:DPR},filt:{value:0},gain:{value:mobile?3:1},size:{value:mobile?1.6:1}},
+ vertexShader:`uniform sampler2D tp,th;uniform float dpr,filt,size;attribute vec4 random;varying vec4 vR;varying float vK,vD,vS;
+ void main(){vR=random;vec3 p=texture2D(tp,position.xy).xyz;vK=texture2D(th,position.xy).a;
+  p.xz*=mix(1.,1.5,pow(random.y,150.));
+  vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;float d=length(m.xyz);
+  vS=smoothstep(3.,15.,d)*mix(.5,1.,random.z);
+  vD=filt<.5?1.:(abs(vK-(filt-1.))<.5?1.5:.06);
+  gl_PointSize=.04*dpr*2.*vS*(1000./-m.z)*size;}`,
+ fragmentShader:`precision highp float;uniform sampler2D mc;uniform float time,gain;varying vec4 vR;varying float vK,vD,vS;
+ float ov(float b,float s){return b<.5?2.*b*s:1.-2.*(1.-b)*(1.-s);}
+ void main(){vec2 q=gl_PointCoord-.5;if(dot(q,q)>.25||vS<.1)discard;
+  float a=sin(time+vR.z*20.)*.5+1.;q=mat2(cos(a),-sin(a),sin(a),cos(a))*q;float m=texture2D(mc,q+.5).r;
+  vec3 tint=vK<.5?vec3(.95,.95,1.):vK<1.5?vec3(.62,.46,1.):vec3(.3,.82,.74);
+  vec3 c=tint*mix(.03,.2,vR.x);
+  c=mix(c,vec3(.6,.45,1.),pow(vR.z,100.));
+  c*=max(0.,.5+(.4+sin(time*4.+vR.y*20.))*pow(vR.z,10.)*2.5);
+  c*=mix(1.,m*1.6,.8);c=mix(c,vec3(ov(c.r,m),ov(c.g,m),ov(c.b,m)),.2);
+  gl_FragColor=vec4(c*vD*gain,1.);}`});
+const pts=new THREE.Points(geo,mat);pts.frustumCulled=false;spin.add(pts);
+
+document.querySelectorAll('.tags button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tags button').forEach(o=>o.setAttribute('aria-pressed',o===b));mat.uniforms.filt.value=+b.dataset.f});
+
+function resize(){
+  const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  const worldW=2*Math.tan(Math.PI/12)*7*w/h,narrow=w<=760;
+  const left=narrow?0:344,right=narrow?w:w-(w<=1100?344:470),cx=(left+right)/2;
+  const gap=(right-left)/w*worldW;
+  group.position.set((cx-w/2)/w*worldW-(narrow?.2:-.08),narrow?.75:0,-1);
+  group.scale.setScalar(narrow?.55:Math.min(1.1,Math.max(.4,gap/1.75)));
+  group.rotation.set(.15,0,narrow?-.5:-.16);
+}
+addEventListener('resize',resize);resize();
+
+const mat4=new THREE.Matrix4;let prev=performance.now(),T=0;
+const tgt=new THREE.Vector3;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min((now-prev)/1000,.05);prev=now;T+=dt;
+  if(!calm)spin.rotation.y=T*.22;
+  const mx=calm?0:mouse.x/innerWidth*2-1,my=calm?0:mouse.y/innerHeight*2-1;
+  cam.position.lerp(tgt.set(-1.17-mx,my*2,6),1-Math.pow(.95,dt*60));cam.lookAt(0,0,0);
+  scene.updateMatrixWorld();cam.updateMatrixWorld();
+  fluid(now);
+  mat4.extractRotation(spin.matrixWorld).invert();
+  sim.uniforms.invRot.value.setFromMatrix4(mat4);
+  sim.uniforms.camRot.value.setFromMatrix4(cam.matrixWorld);
+  sim.uniforms.proj.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+  run(set(sim,{tp:pos.a.texture,tv:vel.a.texture,td:den.a.texture,time:T,HZ:dt*60,model:spin.matrixWorld}),pos.b);pos.swap();
+  mat.uniforms.tp.value=pos.a.texture;mat.uniforms.time.value=T;
+  R.setRenderTarget(null);R.clear();R.render(scene,cam);
+  if(!calm)drawCards(T);
+}
+requestAnimationFrame(frame);
+addEventListener('resize',()=>drawCards(T));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+name: iqtree
+description: Maximum-likelihood phylogenetic tree inference with automated model selection and branch support
+keywords:
+  - phylogenetics
+  - maximum likelihood
+  - tree
+  - comparative genomics
+tools:
+  - iqtree:
+      description: Efficient phylogenomic software by maximum likelihood
+      homepage: http://www.iqtree.org
+      documentation: http://www.iqtree.org/doc
+      tool_dev_url: https://github.com/iqtree/iqtree3
+      doi: "10.1093/molbev/msaa015"
+      licence: ["GPL v2-or-later"]
+input:
+  - meta:
+      type: map
+      description: Groovy Map containing alignment/locus information, e.g. [ id:'core_genome' ]
+  - alignment:
+      type: file
+      description: Trimmed multiple sequence alignment (typically TrimAl output)
+      pattern: "*.{fa,fasta,aln}"
+output:
+  - tree:
+      type: file
+      description: Maximum-likelihood tree in Newick format
+      pattern: "*.treefile"
+  - report:
+      type: file
+      description: Full IQ-TREE run report (model selection, log-likelihood, support values)
+      pattern: "*.iqtree"
+  - log:
+      type: file
+      description: Run log
+      pattern: "*.log"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

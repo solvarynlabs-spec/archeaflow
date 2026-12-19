@@ -1,0 +1,17 @@
+pipeline: nf-core/mag
+pipeline_version: 5.5.0
+manifest_version: '1.1'
+run_id: mag-Guerrero_A5_10M-test
+samples:
+- sample_id: Guerrero_A5_10M
+mags:
+- mag_id: MEGAHIT-MetaBAT2-Guerrero_A5_10M.1
+  sample_id: Guerrero_A5_10M
+  binner: metabat2
+  native_bin_id: MEGAHIT-MetaBAT2-Guerrero_A5_10M.1.fa
+  fasta: bins/Guerrero_A5_10M/MEGAHIT-MetaBAT2-Guerrero_A5_10M.1.fa
+- mag_id: MEGAHIT-MetaBAT2-Guerrero_A5_10M.2
+  sample_id: Guerrero_A5_10M
+  binner: metabat2
+  native_bin_id: MEGAHIT-MetaBAT2-Guerrero_A5_10M.2.fa
+  fasta: bins/Guerrero_A5_10M/MEGAHIT-MetaBAT2-Guerrero_A5_10M.2.fa

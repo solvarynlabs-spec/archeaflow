@@ -1,0 +1,42 @@
+nextflow_process {
+
+    name "Test Process MULTIQC"
+    script "modules/local/multiqc/main.nf"
+    process "MULTIQC"
+
+    test("stub: emits MultiQC outputs") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    file("\${projectDir}/tests/workflow/test_data/sample1.fasta")
+                ]
+
+                input[1] = file(
+                    "\${projectDir}/assets/multiqc_config.yml"
+                )
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            // Main MultiQC report
+            assert process.out.report
+            assert path(process.out.report[0]).fileName.toString() ==
+                "multiqc_report.html"
+
+            // MultiQC data directory
+            assert process.out.data
+            assert path(process.out.data[0]).exists()
+
+            // Provenance
+            assert process.out.versions
+            assert path(process.out.versions[0]).exists()
+        }
+    }
+}

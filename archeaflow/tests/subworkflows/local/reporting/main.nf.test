@@ -1,0 +1,176 @@
+nextflow_workflow {
+
+    name "Test REPORTING"
+    script "subworkflows/local/reporting/main.nf"
+    workflow "REPORTING"
+
+    // Regression coverage for the optional-input starvation defect: the
+    // atlas process must schedule even when the comparative summary or the
+    // validation stamp is absent, and when the canonical table list is empty.
+    // These tests run the real builder, not a stub, so they also prove the
+    // emitted report/manifest are the honest result for each input shape.
+
+    def tableNames = [
+        'amp_table.tsv',
+        'arg_table.tsv',
+        'bgc_table.tsv',
+        'fastani_table.tsv',
+        'gene_table.tsv',
+        'genome_ids.tsv',
+        'mag_table.tsv',
+        'mash_table.tsv',
+        'protein_table.tsv',
+        'proteome_pi_profile.tsv',
+        'proteome_table.tsv'
+    ]
+
+    def tableFiles = tableNames.collect {
+        "file(\"\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/${it}\")"
+    }.join(',\n                    ')
+
+    test("complete inputs render one atlas with provenance and a CAZyme link") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.value([
+                    ${tableFiles}
+                ])
+                input[1] = Channel.value(file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/comparative_summary.json"))
+                input[2] = Channel.value(file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/validation_passed.txt"))
+                input[3] = Channel.value(file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/provenance.yml"))
+                input[4] = Channel.value(file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/companion/cazyme_report.html"))
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('ATLAS_TABLES')
+            }.size() == 1
+
+            def report = path(workflow.out.report[0])
+            def html = report.text
+            assert html.contains('Run 12345678')
+            assert html.contains('14 canonical input(s)')
+            assert html.contains('Canonical contract gate: PASS')
+            assert html.contains('href="../report/cazyme_report.html"')
+
+            def manifest = new groovy.json.JsonSlurper().parseText(
+                path(workflow.out.manifest[0]).text)
+            assert manifest.atlas_version == '2.0.0'
+            assert manifest.run_id == '12345678'
+            assert manifest.mag_count == 1
+            assert manifest.sources.size() == 14
+            assert manifest.sources.keySet().containsAll(tableNames)
+            assert manifest.sources.containsKey('provenance.yml')
+            assert manifest.sources.containsKey('validation_passed.txt')
+            assert manifest.sources.containsKey('comparative_summary.json')
+        }
+    }
+
+    test("missing comparative summary still schedules and marks comparison unavailable") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.value([
+                    ${tableFiles}
+                ])
+                input[1] = Channel.empty()
+                input[2] = Channel.value(file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/validation_passed.txt"))
+                input[3] = Channel.value(file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/provenance.yml"))
+                input[4] = Channel.empty()
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('ATLAS_TABLES')
+            }.size() == 1
+
+            def html = path(workflow.out.report[0]).text
+            assert html.contains('Genome-level comparison not available from this run')
+            assert html.contains('Canonical contract gate: PASS')
+
+            def manifest = new groovy.json.JsonSlurper().parseText(
+                path(workflow.out.manifest[0]).text)
+            assert manifest.sources.size() == 13
+            assert !manifest.sources.containsKey('comparative_summary.json')
+            assert manifest.sources.containsKey('validation_passed.txt')
+            assert manifest.sources.containsKey('provenance.yml')
+        }
+    }
+
+    test("missing validation stamp still schedules and records the gate as absent") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.value([
+                    ${tableFiles}
+                ])
+                input[1] = Channel.value(file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/comparative_summary.json"))
+                input[2] = Channel.empty()
+                input[3] = Channel.value(file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/provenance.yml"))
+                input[4] = Channel.empty()
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('ATLAS_TABLES')
+            }.size() == 1
+
+            def html = path(workflow.out.report[0]).text
+            assert html.contains('Canonical contract gate: not recorded')
+            assert html.contains('Genome-level comparison not available from this run')
+
+            def manifest = new groovy.json.JsonSlurper().parseText(
+                path(workflow.out.manifest[0]).text)
+            assert manifest.sources.size() == 13
+            assert !manifest.sources.containsKey('validation_passed.txt')
+            assert manifest.sources.containsKey('comparative_summary.json')
+            assert manifest.sources.containsKey('provenance.yml')
+        }
+    }
+
+    test("empty canonical table list still schedules and renders the explicit empty state") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.value([])
+                input[1] = Channel.empty()
+                input[2] = Channel.empty()
+                input[3] = Channel.value(file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/provenance.yml"))
+                input[4] = Channel.empty()
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('ATLAS_TABLES')
+            }.size() == 1
+
+            def html = path(workflow.out.report[0]).text
+            assert html.contains('No MAGs in this run')
+            assert html.contains('Canonical contract gate: not recorded')
+            assert html.contains('1/18')
+
+            def manifest = new groovy.json.JsonSlurper().parseText(
+                path(workflow.out.manifest[0]).text)
+            assert manifest.mag_count == 0
+            assert manifest.run_id == '12345678'
+            assert manifest.sources.size() == 1
+            assert manifest.sources.containsKey('provenance.yml')
+        }
+    }
+}

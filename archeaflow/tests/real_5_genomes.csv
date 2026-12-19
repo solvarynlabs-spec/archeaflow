@@ -1,0 +1,6 @@
+sample_id,fasta_path
+sample1,/Users/mohammedtayyib/Desktop/archeaFlow/tests/workflow/test_data/sample1.fasta
+sample2,/Users/mohammedtayyib/Desktop/archeaFlow/tests/workflow/test_data/sample2.fasta
+sample3,/Users/mohammedtayyib/Desktop/archeaFlow/tests/workflow/test_data/sample3.fasta
+sample4,/Users/mohammedtayyib/Desktop/archeaFlow/tests/workflow/test_data/sample4.fasta
+sample5,/Users/mohammedtayyib/Desktop/archeaFlow/tests/workflow/test_data/sample5.fasta

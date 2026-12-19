@@ -1,0 +1,1 @@
+binning_attempt_id	submission_id	sample_id	request_digest	attempt_index	binning_allocation_key	binning_context_id	assembly_attempt_id	binning_status	recovered_bin_count	failure_code	failure_message	skip_reason	identity_impl_version	created_at	completed_at

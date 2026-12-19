@@ -1,0 +1,19 @@
+Sequence	tRNA #	begin	end	type	anticodon	intron	begin	intron	end	Codon	Note
+contig1	1	100	170	tRNA-Ala	CGC	-	-	GCG
+contig1	2	300	370	tRNA-Gly	CCC	-	-	GGC
+contig1	3	500	570	tRNA-Val	CAC	-	-	GAC
+contig1	4	700	770	tRNA-Leu	CAA	-	-	UUG
+contig1	5	900	970	tRNA-Ile	GAT	-	-	AUU
+contig1	6	1100	1170	tRNA-Pro	CGG	-	-	CCG
+contig1	7	1300	1370	tRNA-Ser	CGA	-	-	UCG
+contig1	8	1500	1570	tRNA-Thr	CGT	-	-	ACG
+contig1	9	1700	1770	tRNA-Lys	CTT	-	-	AAG
+contig1	10	1900	1970	tRNA-Asp	GTC	-	-	GAC
+contig1	11	2100	2170	tRNA-Glu	CTC	-	-	GAA
+contig1	12	2300	2370	tRNA-Asn	GTT	-	-	AAU
+contig1	13	2500	2570	tRNA-Gln	TTG	-	-	CAA
+contig1	14	2700	2770	tRNA-His	GTG	-	-	CAC
+contig1	15	2900	2970	tRNA-Met	CAT	-	-	AUG
+contig1	16	3100	3170	tRNA-Phe	GAA	-	-	UUC
+contig1	17	3300	3370	tRNA-Tyr	GTA	-	-	UAC
+contig1	18	3500	3570	tRNA-Trp	CCA	-	-	UGG

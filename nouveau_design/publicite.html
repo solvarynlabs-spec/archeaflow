@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArcheaFlow — Lisez l'ADN des microbes du sel</title>
+<meta name="description" content="ArcheaFlow analyse le génome des archées : qualité, gènes, enzymes des sucres. Chaque résultat garde la trace de son origine.">
+<style>
+:root{--a:#b92d47;--g:#0b7073;--m:#55696f;--l:#d3e0e0;--pad:clamp(20px,5vw,80px)}
+*{box-sizing:border-box;margin:0;padding:0}html{background:#eaf2f2;scroll-behavior:smooth}
+body{font:17px/1.6 "Avenir Next","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;color:#12282e;overflow-x:hidden}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}main,footer{position:relative;z-index:1}
+header{position:fixed;top:14px;left:var(--pad);right:var(--pad);z-index:3;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 14px 10px 18px;background:#fff;border-radius:99px;border:1px solid var(--l)}
+.logo{display:flex;gap:10px;align-items:center;color:inherit;text-decoration:none;font-size:19px;font-weight:650;letter-spacing:-.02em}.logo svg{stroke:var(--a)}
+nav{display:flex;gap:22px;align-items:center}nav a{color:inherit;text-decoration:none;font-size:15px}nav a:hover{color:var(--a)}nav a:last-child{background:#12282e;color:#fff;padding:8px 16px;border-radius:99px}nav a:last-child:hover{background:var(--a)}
+a:focus-visible{outline:2px solid var(--a);outline-offset:4px}
+section{min-height:100vh;display:flex;align-items:center;padding:120px var(--pad) 80px}
+section:nth-child(odd):not(:first-child):not(.end){justify-content:flex-end}
+.in{width:min(600px,50vw);background:#fff;border-radius:26px;padding:clamp(26px,3.4vw,52px)}
+section:first-child{align-items:flex-start;justify-content:center;text-align:center;padding-top:clamp(120px,17vh,190px)}
+section:first-child .in,.end .in{background:none;width:min(980px,100%);padding:0}section:first-child p{margin-inline:auto}section:first-child .cta{justify-content:center}
+h1,h2{font-weight:650;line-height:1.06;letter-spacing:-.035em;text-wrap:balance}h1{font-size:clamp(2.6rem,6.2vw,5.6rem)}h2{font-size:clamp(1.9rem,3.4vw,3rem);margin-bottom:18px}h1 em{font-style:normal;color:var(--a)}
+p{max-width:56ch}.lead{font-size:1.15rem;margin:22px 0 26px}.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-block;padding:13px 24px;border-radius:99px;text-decoration:none;background:var(--a);color:#fff;font-weight:600;transition:background .2s}.btn:hover{background:#12282e}.btn.o{background:#fff;color:#12282e;box-shadow:inset 0 0 0 1px #b5c8c9}.btn.o:hover{background:#e3eeee}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:26px}.nums div{background:#eef5f5;border-radius:16px;padding:18px 20px}.nums b{display:block;font-weight:650;letter-spacing:-.03em;font-size:clamp(1.7rem,2.8vw,2.6rem);line-height:1.15;white-space:nowrap;color:var(--g)}.nums span{color:var(--m);font-size:15px}
+ol{list-style:none;counter-reset:s}ol li{counter-increment:s;padding:14px 0 14px 62px;position:relative}ol li::before{content:counter(s);position:absolute;left:0;top:16px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--g);color:#fff;font-weight:650}ol b{font-weight:650;display:block}ol span{color:var(--m);font-size:15px}
+.sha{background:#eef5f5;border-radius:16px;padding:18px 20px;margin-top:24px;font:14px/1.6 "Cascadia Mono",Consolas,monospace;color:var(--m);overflow-wrap:anywhere}.sha b{color:var(--g);display:block}
+.bars{margin:24px 0 28px}.bars div{display:grid;grid-template-columns:185px 1fr 30px;gap:12px;align-items:center;font-size:15px;padding:5px 0}.bars i{height:18px;background:#d8435c;border-radius:0 6px 6px 0;min-width:4px}.bars em{font-style:normal;font-weight:650}.bars .tr{display:flex}
+.end{justify-content:center;text-align:center;align-items:flex-start;padding-top:20vh}.end p{margin:0 auto 26px}.end .cta{justify-content:center}.end h2{font-size:clamp(2.2rem,5.2vw,4.6rem)}
+footer{background:#12282e;padding:28px var(--pad);display:flex;flex-wrap:wrap;gap:8px 30px;justify-content:space-between;font-size:14px;color:#c9d9da}
+@media(max-width:820px){nav a:not(:last-child){display:none}.in{width:100%}section{padding:96px var(--pad) 50px}section:first-child{padding-top:110px}.bars div{grid-template-columns:135px 1fr 26px}}
+@media(max-width:420px){.btn{width:100%;text-align:center}.nums div{padding:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<header>
+ <a class="logo" href="#top"><svg width="34" height="34" viewBox="0 0 40 40" fill="none"  stroke-width="1.6" aria-hidden="true"><circle cx="20" cy="20" r="18.5"/><path d="M14 6c0 9 12 9 12 14s-12 5-12 14M26 6c0 9-12 9-12 14s12 5 12 14M15 10h10M15 30h10"/></svg>ArcheaFlow</a>
+ <nav><a href="#marche">Comment ça marche</a><a href="#preuve">Traçabilité</a><a href="rapport.html">Voir un rapport</a></nav>
+</header>
+<main id="top">
+<section data-f="0" data-x=".74" data-s="1"><div class="in">
+ <h1>Lisez l'ADN des <em>microbes du sel</em></h1>
+ <p class="lead">Donnez un génome d'archée à ArcheaFlow. Il contrôle sa qualité, trouve ses gènes et repère les enzymes qui transforment les sucres.</p>
+ <div class="cta"><a class="btn" href="rapport.html">Voir un rapport</a><a class="btn o" href="#marche">Comment ça marche</a></div>
+</div></section>
+<section data-f="2" data-x=".76" data-s="1.5"><div class="in">
+ <h2>Un génome, lu en entier</h2>
+ <p>Voici ce qu'ArcheaFlow a trouvé dans un seul génome, sample1, proche de <i>Halarchaeum</i> sp. CBA1220.</p>
+ <div class="nums"><div><b>3,18 M</b><span>lettres d'ADN</span></div><div><b>3 186</b><span>gènes prédits</span></div><div><b>99,4 %</b><span>de complétude estimée</span></div><div><b>19</b><span>groupes de gènes des sucres</span></div></div>
+</div></section>
+<section id="marche" data-f="1" data-x=".72" data-s=".85"><div class="in">
+ <h2>Du fichier au rapport</h2>
+ <ol><li><b>Vous donnez le génome</b><span>Un fichier FASTA et un nom d'échantillon.</span></li><li><b>ArcheaFlow contrôle et annote</b><span>CheckM2, BUSCO, Kraken2, Prodigal et dbCAN, enchaînés par Nextflow.</span></li><li><b>Vous lisez les résultats</b><span>Des tableaux propres et un rapport à ouvrir dans le navigateur.</span></li></ol>
+</div></section>
+<section data-f="3" data-x=".76" data-s="1.35"><div class="in">
+ <h2>Les enzymes des sucres, classées</h2>
+ <p>58 CAZymes confirmées par au moins deux outils dans sample1. Les résultats vus par un seul outil sont comptés à part.</p>
+ <div class="bars" id="bars"></div>
+ <a class="btn" href="rapport.html">Voir un rapport</a>
+</div></section>
+<section id="preuve" data-f="1" data-x=".72" data-s="1"><div class="in">
+ <h2>Chaque résultat a une origine</h2>
+ <p>Chaque protéine porte une empreinte unique de sa séquence. Chaque ligne indique l'outil qui l'a produite et l'analyse dont elle vient.</p>
+ <div class="sha"><b>Protéine NZ_CP054707.1_1079</b>SHA-256 bf7f2e659ffc26f619827b03dd358cfbea29d31128f689fa9610f609f78e335c</div>
+</div></section>
+<section class="end" data-f="0" data-x=".5" data-s=".9"><div class="in">
+ <h2>Voyez ce que l'ADN raconte</h2>
+ <p>Ouvrez le rapport de sample1, ou jouez avec l’hélice.</p>
+ <div class="cta"><a class="btn" href="rapport.html">Voir un rapport</a><a class="btn o" href="adn.html">Explorer l'hélice</a></div>
+</div></section>
+</main>
+<footer><span>ArcheaFlow, par Mohammed Tayyib Benaissa. Licence MIT.</span><span>Version 0.1.0-dev, en cours de validation : pas encore pour la production.</span></footer>
+<script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+<script>
+const D=window.ADN,calm=matchMedia('(prefers-reduced-motion:reduce)').matches,N=44,BP=[...D.seq.slice(0,N)],drawCards=()=>{};
+const NOM={GT:'Glycosyltransférases',GH:'Glycoside hydrolases',AA:'Activités auxiliaires',CE:'Estérases',PL:'Polysaccharide lyases',CBM:'Modules de fixation'};
+const E=Object.entries(D.cl).sort((a,b)=>b[1]-a[1]);
+document.getElementById('bars').innerHTML=E.map(([k,v])=>`<div><span>${NOM[k]||k}</span><span class="tr"><i style="width:${v/E[0][1]*100}%"></i></span><em>${v}</em></div>`).join('');
+const secs=[...document.querySelectorAll('section[data-f]')];
+if(window.THREE)try{boot()}catch(e){console.error(e)}
+function boot(){
+const canvas=document.getElementById('bg'), mobile=innerWidth<=760||matchMedia('(pointer:coarse)').matches;
+const DPR=Math.min(devicePixelRatio,2);
+const R=new THREE.WebGLRenderer({canvas,antialias:false});
+R.setPixelRatio(DPR);R.setClearColor(0xeaf2f2,1);R.autoClear=false;R.outputEncoding=THREE.LinearEncoding;
+if(!R.capabilities.isWebGL2||!R.extensions.get('EXT_color_buffer_float'))throw Error('float targets');
+R.extensions.get('OES_texture_float_linear');
+
+const quadScene=new THREE.Scene(),quadCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2));quad.frustumCulled=false;quadScene.add(quad);
+const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const pass=(fs,u)=>new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:'precision highp float;varying vec2 vUv;'+fs,uniforms:Object.fromEntries(Object.entries(u).map(([k,v])=>[k,{value:v}])),depthTest:false,depthWrite:false,blending:THREE.NoBlending});
+const run=(m,t)=>{quad.material=m;R.setRenderTarget(t);R.render(quadScene,quadCam)};
+const rt=(w,h,type,f)=>new THREE.WebGLRenderTarget(w,h,{type,format:THREE.RGBAFormat,minFilter:f,magFilter:f,depthBuffer:false,stencilBuffer:false,generateMipmaps:false});
+const dbl=(w,h,type,f)=>({a:rt(w,h,type,f),b:rt(w,h,type,f),swap(){[this.a,this.b]=[this.b,this.a]}});
+
+/* fluide */
+const S=256,DY=512,HF=THREE.HalfFloatType,LF=THREE.LinearFilter,px=new THREE.Vector2(1/S,1/S);
+const vel=dbl(S,S,HF,LF),den=dbl(DY,DY,HF,LF),prs=dbl(S,S,HF,LF),crl=rt(S,S,HF,LF),dvg=rt(S,S,HF,LF);
+const F={
+ splat:pass(`uniform sampler2D t;uniform vec2 p0,p1;uniform vec3 col;uniform float rad,asp;
+  void main(){vec2 a=vUv-p0,b=p1-p0;a.x*=asp;b.x*=asp;float h=clamp(dot(a,b)/max(dot(b,b),1e-8),0.,1.);vec2 d=a-b*h;
+  gl_FragColor=vec4(texture2D(t,vUv).xyz+exp(-dot(d,d)/(rad*rad))*col,1.);}`,{t:null,p0:new THREE.Vector2,p1:new THREE.Vector2,col:new THREE.Vector3,rad:.1,asp:1}),
+ curl:pass(`uniform sampler2D v;uniform vec2 px;void main(){float L=texture2D(v,vUv-vec2(px.x,0.)).y,r=texture2D(v,vUv+vec2(px.x,0.)).y,T=texture2D(v,vUv+vec2(0.,px.y)).x,B=texture2D(v,vUv-vec2(0.,px.y)).x;gl_FragColor=vec4(.5*(r-L-T+B),0.,0.,1.);}`,{v:null,px}),
+ vort:pass(`uniform sampler2D v,c;uniform vec2 px;void main(){float L=texture2D(c,vUv-vec2(px.x,0.)).x,r=texture2D(c,vUv+vec2(px.x,0.)).x,T=texture2D(c,vUv+vec2(0.,px.y)).x,B=texture2D(c,vUv-vec2(0.,px.y)).x,C=texture2D(c,vUv).x;
+  vec2 f=vec2(abs(T)-abs(B),abs(r)-abs(L))*.5;f/=length(f)+1e-4;f*=30.*C;f.y*=-1.;gl_FragColor=vec4(clamp(texture2D(v,vUv).xy+f/60.,-1000.,1000.),0.,1.);}`,{v:null,c:null,px}),
+ div:pass(`uniform sampler2D v;uniform vec2 px;void main(){float L=texture2D(v,vUv-vec2(px.x,0.)).x,r=texture2D(v,vUv+vec2(px.x,0.)).x,T=texture2D(v,vUv+vec2(0.,px.y)).y,B=texture2D(v,vUv-vec2(0.,px.y)).y;gl_FragColor=vec4(.5*(r-L+T-B),0.,0.,1.);}`,{v:null,px}),
+ clr:pass(`uniform sampler2D t;void main(){gl_FragColor=texture2D(t,vUv)*.95;}`,{t:null}),
+ prs:pass(`uniform sampler2D p,d;uniform vec2 px;void main(){gl_FragColor=vec4((texture2D(p,vUv-vec2(px.x,0.)).x+texture2D(p,vUv+vec2(px.x,0.)).x+texture2D(p,vUv+vec2(0.,px.y)).x+texture2D(p,vUv-vec2(0.,px.y)).x-texture2D(d,vUv).x)*.25,0.,0.,1.);}`,{p:null,d:null,px}),
+ grad:pass(`uniform sampler2D p,v;uniform vec2 px;void main(){vec2 g=.5*vec2(texture2D(p,vUv+vec2(px.x,0.)).x-texture2D(p,vUv-vec2(px.x,0.)).x,texture2D(p,vUv+vec2(0.,px.y)).x-texture2D(p,vUv-vec2(0.,px.y)).x);gl_FragColor=vec4(texture2D(v,vUv).xy-g,0.,1.);}`,{p:null,v:null,px}),
+ adv:pass(`uniform sampler2D v,t;uniform vec2 px;uniform float k;void main(){gl_FragColor=vec4(k*texture2D(t,vUv-texture2D(v,vUv).xy*px/60.).xyz,1.);}`,{v:null,t:null,px,k:1})
+};
+const set=(m,o)=>{for(const k in o)m.uniforms[k].value=o[k];return m};
+const mouse={x:innerWidth/2,y:innerHeight/2,px:innerWidth/2,py:innerHeight/2,last:0,seen:false};
+const move=(x,y)=>{if(!mouse.seen){mouse.px=x;mouse.py=y;mouse.seen=true}mouse.x=x;mouse.y=y};
+addEventListener('pointermove',e=>move(e.clientX,e.clientY));
+for(const n of['touchstart','touchmove'])addEventListener(n,e=>{const t=e.touches[0];if(n==='touchstart'){mouse.px=t.clientX;mouse.py=t.clientY}move(t.clientX,t.clientY)},{passive:true});
+function fluid(now){
+  const dx=mouse.x-mouse.px,dy=mouse.y-mouse.py,len=Math.hypot(dx,dy);
+  if(len>.01){
+    const rad=Math.min(len/5,1)*60*.6*(mobile?.8:1)/200*.5,mul=Math.min(len/15,1)*10;
+    const p1=new THREE.Vector2(mouse.x/innerWidth,1-mouse.y/innerHeight),p0=now-mouse.last>50?p1.clone():new THREE.Vector2(mouse.px/innerWidth,1-mouse.py/innerHeight);
+    const o={p0,p1,rad,asp:innerWidth/innerHeight};
+    run(set(F.splat,{...o,t:vel.a.texture,col:new THREE.Vector3(dx*mul,-dy*mul,1)}),vel.b);vel.swap();
+    run(set(F.splat,{...o,t:den.a.texture,col:new THREE.Vector3(1,1,1)}),den.b);den.swap();
+    mouse.last=now;
+  }
+  mouse.px=mouse.x;mouse.py=mouse.y;
+  run(set(F.curl,{v:vel.a.texture}),crl);
+  run(set(F.vort,{v:vel.a.texture,c:crl.texture}),vel.b);vel.swap();
+  run(set(F.div,{v:vel.a.texture}),dvg);
+  run(set(F.clr,{t:prs.a.texture}),prs.b);prs.swap();
+  for(let i=0;i<5;i++){run(set(F.prs,{p:prs.a.texture,d:dvg.texture}),prs.b);prs.swap()}
+  run(set(F.grad,{p:prs.a.texture,v:vel.a.texture}),vel.b);vel.swap();
+  run(set(F.adv,{v:vel.a.texture,t:vel.a.texture,k:.98}),vel.b);vel.swap();
+  run(set(F.adv,{v:vel.a.texture,t:den.a.texture,k:.97}),den.b);den.swap();
+}
+
+/* cible : forme B de l'ADN, 10,5 paires par tour, petit et grand sillon */
+const W=mobile?128:512,CNT=W*W,home=new Float32Array(CNT*4),start=new Float32Array(CNT*4),rnd=new Float32Array(CNT*4),ref=new Float32Array(CNT*3);
+const STEP=.115,RAD=.36,TW=Math.PI*2/10.5,GROOVE=2.45,LEN=N*STEP;
+const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.2832*Math.random());
+for(let i=0;i<CNT;i++){
+  let x,y,z,kind;
+  if(Math.random()<.56){ // brins : surface d'un tube
+    const u=Math.random()*N,s=Math.random()<.5?0:GROOVE,a=u*TW+s,q=Math.random()*6.2832,rr=.055*(1+.16*gauss());
+    const rd=RAD+Math.cos(q)*rr;x=Math.cos(a)*rd;z=-Math.sin(a)*rd;y=u*STEP-LEN/2+Math.sin(q)*rr;kind=0;
+  }else{ // barreaux : une paire de bases chacun
+    const j=Math.floor(Math.random()*N),a=(j+.5)*TW,v=Math.random(),q=Math.random()*6.2832,rr=.024*(1+.2*gauss());
+    const ax=Math.cos(a)*RAD,az=-Math.sin(a)*RAD,bx=Math.cos(a+GROOVE)*RAD,bz=-Math.sin(a+GROOVE)*RAD;
+    const l=Math.hypot(bx-ax,bz-az),nx=-(bz-az)/l,nz=(bx-ax)/l;
+    const gap=v+(v<.5?-.018:.018);
+    x=ax+(bx-ax)*gap+nx*Math.cos(q)*rr;z=az+(bz-az)*gap+nz*Math.cos(q)*rr;y=(j+.5)*STEP-LEN/2+Math.sin(q)*rr;
+    kind='GC'.includes(BP[j])?2:1;
+  }
+  home.set([x,y,z,kind],i*4);
+  start.set([Math.random()*4-2,Math.random()*6-3,Math.random()*4-2,1],i*4);
+  for(let k=0;k<4;k++)rnd[i*4+k]=Math.random();
+  ref[i*3]=(i%W+.5)/W;ref[i*3+1]=(Math.floor(i/W)+.5)/W;
+}
+const tex=d=>{const t=new THREE.DataTexture(d,W,W,THREE.RGBAFormat,THREE.FloatType);t.needsUpdate=true;return t};
+const homeT=tex(home),startT=tex(start),pos=dbl(W,W,THREE.FloatType,THREE.NearestFilter);
+run(pass('uniform sampler2D t;void main(){gl_FragColor=texture2D(t,vUv);}',{t:startT}),pos.a);
+
+const cam=new THREE.PerspectiveCamera(30,1,.1,1000);cam.position.set(-1.17,0,6);cam.lookAt(0,0,0);
+const scene=new THREE.Scene(),group=new THREE.Group(),spin=new THREE.Group();scene.add(group);group.add(spin);
+
+const sim=pass(`uniform sampler2D tp,th,tv,td;uniform float time,HZ,amp;uniform mat4 proj,model;uniform mat3 camRot,invRot;
+ vec3 curlN(vec3 p){ // rotationnel analytique d'un potentiel en sinus
+  vec3 a=vec3(0.);float f=1.;
+  for(int i=0;i<3;i++){vec3 q=p*f+vec3(1.7,4.1,2.9)*float(i);a+=vec3(cos(q.y*1.3)*1.3+sin(q.z*1.1)*1.1,cos(q.z*1.2)*1.2+sin(q.x*1.4)*1.4,cos(q.x*1.1)*1.1+sin(q.y*1.5)*1.5);f*=1.9;}
+  return normalize(a+1e-4);}
+ void main(){
+  vec3 p=texture2D(tp,vUv).xyz;vec4 h=texture2D(th,vUv);
+  p+=curlN(p*2.+time*.25)*.0011*HZ*amp;
+  vec4 c=proj*model*vec4(p,1.);vec2 s=c.xy/c.w*.5+.5;
+  vec3 flow=invRot*(camRot*vec3(texture2D(tv,s).xy,0.));
+  p+=flow*.0001*HZ*.4*min(texture2D(td,s).r,1.5);
+  p+=(h.xyz-p)*(1.-exp(-.032*HZ));
+  gl_FragColor=vec4(p,1.);}`,{tp:null,th:homeT,tv:null,td:null,time:0,HZ:1,amp:calm?0:1,proj:new THREE.Matrix4,model:null,camRot:new THREE.Matrix3,invRot:new THREE.Matrix3});
+
+/* matcap : sphère grise douce */
+const mc=document.createElement('canvas');mc.width=mc.height=64;{const x=mc.getContext('2d'),g=x.createRadialGradient(24,20,2,32,32,34);g.addColorStop(0,'#fff');g.addColorStop(.45,'#a8a8a8');g.addColorStop(1,'#1c1c1c');x.fillStyle=g;x.fillRect(0,0,64,64)}
+const geo=new THREE.BufferGeometry();
+geo.setAttribute('position',new THREE.BufferAttribute(ref,3));geo.setAttribute('random',new THREE.BufferAttribute(rnd,4));
+const mat=new THREE.ShaderMaterial({transparent:false,depthWrite:true,blending:THREE.NoBlending,
+ uniforms:{tp:{value:null},th:{value:homeT},mc:{value:new THREE.CanvasTexture(mc)},time:{value:0},dpr:{value:DPR},filt:{value:0},gain:{value:mobile?3:1},size:{value:mobile?1.6:1}},
+ vertexShader:`uniform sampler2D tp,th;uniform float dpr,filt,size;attribute vec4 random;varying vec4 vR;varying float vK,vD,vS;
+ void main(){vR=random;vec3 p=texture2D(tp,position.xy).xyz;vK=texture2D(th,position.xy).a;
+  p.xz*=mix(1.,1.5,pow(random.y,150.));
+  vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;float d=length(m.xyz);
+  vS=smoothstep(3.,15.,d)*mix(.5,1.,random.z);
+  vD=filt<.5?1.:(abs(vK-(filt-1.))<.5?1.:.09);
+  gl_PointSize=.04*dpr*2.*vS*(1000./-m.z)*size;}`,
+ fragmentShader:`precision highp float;uniform sampler2D mc;uniform float time,gain;varying vec4 vR;varying float vK,vD,vS;
+ float ov(float b,float s){return b<.5?2.*b*s:1.-2.*(1.-b)*(1.-s);}
+ void main(){vec2 q=gl_PointCoord-.5;if(dot(q,q)>.25||vS<.1)discard;
+  float a=sin(time+vR.z*20.)*.5+1.;q=mat2(cos(a),-sin(a),sin(a),cos(a))*q;float m=texture2D(mc,q+.5).r;
+  vec3 tint=vK<.5?vec3(.10,.25,.29):vK<1.5?vec3(.86,.22,.33):vec3(.02,.58,.56);
+  vec3 c=mix(tint*.62,tint*1.18+.1,m)*mix(.85,1.12,vR.x);
+  c=mix(c,vec3(.93,.36,.46),pow(vR.z,60.)*.8);
+  gl_FragColor=vec4(mix(vec3(.918,.949,.949),c,clamp(vD,0.,1.)),1.);}`});
+const pts=new THREE.Points(geo,mat);pts.frustumCulled=false;spin.add(pts);
+
+document.querySelectorAll('.tags button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tags button').forEach(o=>o.setAttribute('aria-pressed',o===b));mat.uniforms.filt.value=+b.dataset.f});
+
+let cur=null;
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();cur=null}
+/* l'hélice suit la section affichée à l'écran */
+function pose(k){
+  const w=innerWidth,h=innerHeight,m=w<=820,mid=h/2;let s=secs[0];for(const q of secs)if(q.getBoundingClientRect().top<=mid)s=q;
+  const W=2*Math.tan(Math.PI/12)*7*w/h,x=m?.5:+s.dataset.x,z=+s.dataset.s,i=secs.indexOf(s);
+  const flat=i===0||i===secs.length-1,side=i%2?1:-1;
+  const t=flat?{x:m?.1:.32,y:m?-1.15:-.95,s:m?.6:Math.max(.7,Math.min(1.25,W/4.9)),r:1.5}:{x:m?0:side*W*.26,y:0,s:m?.6:z*Math.min(1,W/5.4),r:side*-.2};
+  if(!cur)cur=t;else for(const q in t)cur[q]+=(t[q]-cur[q])*k;
+  group.position.set(cur.x,cur.y,-1);group.scale.setScalar(cur.s);group.rotation.set(.15,0,cur.r);
+  mat.uniforms.filt.value=+s.dataset.f;
+}
+addEventListener('resize',resize);resize();
+
+const mat4=new THREE.Matrix4;let prev=performance.now(),T=0;
+const tgt=new THREE.Vector3;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min((now-prev)/1000,.05);prev=now;T+=dt;
+  if(!calm)spin.rotation.y=T*.22;
+  const mx=calm?0:mouse.x/innerWidth*2-1,my=calm?0:mouse.y/innerHeight*2-1;
+  cam.position.lerp(tgt.set(-1.17-mx,my*2,6),1-Math.pow(.95,dt*60));cam.lookAt(0,0,0);
+  pose(calm?1:1-Math.pow(.95,dt*60));scene.updateMatrixWorld();cam.updateMatrixWorld();
+  fluid(now);
+  mat4.extractRotation(spin.matrixWorld).invert();
+  sim.uniforms.invRot.value.setFromMatrix4(mat4);
+  sim.uniforms.camRot.value.setFromMatrix4(cam.matrixWorld);
+  sim.uniforms.proj.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+  run(set(sim,{tp:pos.a.texture,tv:vel.a.texture,td:den.a.texture,time:T,HZ:dt*60,model:spin.matrixWorld}),pos.b);pos.swap();
+  mat.uniforms.tp.value=pos.a.texture;mat.uniforms.time.value=T;
+  R.setRenderTarget(null);R.clear();R.render(scene,cam);
+  if(!calm)drawCards(T);
+}
+requestAnimationFrame(frame);
+addEventListener('resize',()=>drawCards(T));
+}
+</script>
+</body>
+</html>

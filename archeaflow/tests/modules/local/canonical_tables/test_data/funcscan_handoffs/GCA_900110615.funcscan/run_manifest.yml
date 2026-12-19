@@ -1,0 +1,22 @@
+pipeline: nf-core/funcscan
+pipeline_version: 4.0.0
+run_id: funcscan-2gc-module-fixture
+samples:
+- sample_id: GCA_900110615
+capabilities_normalized: [amp, arg, bgc]
+stages:
+  amp:
+    state: SUCCESS
+    normalized: true
+    records: functional/GCA_900110615/amp.records.tsv
+    count: 1
+  arg:
+    state: SUCCESS
+    normalized: true
+    records: functional/GCA_900110615/arg.records.tsv
+    count: 1
+  bgc:
+    state: NO_HITS
+    normalized: true
+    records: functional/GCA_900110615/bgc.records.tsv
+    count: 0

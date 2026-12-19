@@ -1,0 +1,4 @@
+##gff-version 3
+contig1	barrnap	rRNA	100	250	.	+	.	Name=5S_rRNA
+contig1	barrnap	rRNA	300	1800	.	+	.	Name=16S_rRNA
+contig1	barrnap	rRNA	2000	3500	.	+	.	Name=23S_rRNA

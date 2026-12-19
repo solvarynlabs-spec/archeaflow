@@ -1,0 +1,3 @@
+98.00	980	980	S	12345	Haloferax
+90.00	900	100	G	12345	Haloferax
+80.00	800	50	F	12345	Halobacteriaceae

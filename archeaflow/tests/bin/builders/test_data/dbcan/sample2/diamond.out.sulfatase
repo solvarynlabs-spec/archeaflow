@@ -1,0 +1,3 @@
+Sul ID	Sul Length	Target ID	Target Length	EVALUE	Sul START	Sul END	QSTART	QEND	COVERAGE
+S1_4.1.1|sulfatase	520	1_1	498	1.2e-80	10	500	5	495	0.92
+S1_7.2|sulfatase	480	1_2	455	3.4e-40	20	460	15	450	0.88

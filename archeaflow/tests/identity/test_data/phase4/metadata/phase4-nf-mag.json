@@ -1,0 +1,7 @@
+{
+  "adapter": "mag",
+  "run_id": "phase4-nf-mag",
+  "phase3": {
+    "binning_status": "SUCCESS"
+  }
+}

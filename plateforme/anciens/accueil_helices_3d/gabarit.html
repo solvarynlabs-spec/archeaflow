@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ArcheaFlow</title><meta name="description" content="ArcheaFlow: the CAZyme report, the genomic atlas and the AI model of an archaeal genome, in one place.">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>try{var t=localStorage.getItem('archeaflow-platform-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+:root{color-scheme:light;
+  --bg:#f5f8f8;--surface:#ffffff;--soft:#eaf2f2;--ink:#0f2429;--ink2:#2d454b;--mut:#5a6e73;--line:#dce6e6;
+  --brand:#0b7073;--brand2:#0f938f;--accent:#0e5a5e;--accent-h:#0a474a;--glass:rgba(255,255,255,.78);
+  --shadow:0 1px 2px rgba(15,36,41,.06),0 10px 30px -12px rgba(15,36,41,.16);
+  --other:#7f969b;--old:#9cc9c6;--starch:#d8435c;--cellulose:#0f938f;--xylan:#c07f12;--pectin:#8466d6;--mannan:#4a86d8;
+  --hero1:#e3f0ef;--hero2:#f5f8f8;--track:#e7eeee}
+[data-theme=dark]{color-scheme:dark;
+  --bg:#0a1417;--surface:#101e22;--soft:#132a2f;--ink:#e5eff0;--ink2:#c3d4d6;--mut:#91a7ab;--line:#21353a;
+  --brand:#4cc3bf;--brand2:#3fb1ad;--accent:#2fa8a4;--accent-h:#4cc3bf;--glass:rgba(10,20,23,.78);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px -14px rgba(0,0,0,.6);
+  --other:#7f969b;--old:#2c6663;--starch:#f0718a;--cellulose:#3cc0bb;--xylan:#e0a53c;--pectin:#a28bf0;--mannan:#6ea6f0;
+  --hero1:#0f262b;--hero2:#0a1417;--track:#1b2e33}
+*{box-sizing:border-box;margin:0}
+html{scrollbar-gutter:stable}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI Variable Text","Segoe UI","Avenir Next",system-ui,-apple-system,sans-serif;min-height:100vh;display:flex;flex-direction:column;transition:background .25s,color .25s}
+a{color:inherit}button,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.in{width:100%;max-width:1240px;margin:0 auto;padding:0 32px}
+code,.mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.9em}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+.top .in{display:flex;align-items:center;gap:20px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
+.logo svg{stroke:var(--accent)}
+.logo small{font-weight:500;color:var(--mut);font-size:13px;letter-spacing:0;padding-left:10px;border-left:1px solid var(--line)}
+.top nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.top nav a{text-decoration:none;font-size:15px;font-weight:550;color:var(--mut);padding:8px 14px;border-radius:99px;white-space:nowrap;transition:background .15s,color .15s}
+.top nav a:hover{color:var(--ink);background:var(--soft)}
+.top nav a[aria-current]{color:var(--surface);background:var(--ink)}
+.tbtn{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--surface)}
+.tbtn:hover{border-color:var(--ink)}
+.tbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.tbtn .sun{display:none}[data-theme=dark] .tbtn .sun{display:block}[data-theme=dark] .tbtn .moon{display:none}
+
+/* type */
+h1{font-size:clamp(2.4rem,5.4vw,4.4rem);line-height:1.02;letter-spacing:-.04em;font-weight:720;text-wrap:balance}
+h1 em{font-style:normal;background:linear-gradient(100deg,var(--brand2),var(--brand));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:1.65rem;line-height:1.2;letter-spacing:-.025em;font-weight:690;text-wrap:balance}
+h3{font-size:1.12rem;letter-spacing:-.01em;font-weight:650}
+.kick{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;font-weight:650;letter-spacing:.12em;text-transform:uppercase;color:var(--brand)}
+.kick:before{content:"";width:18px;height:2px;background:currentColor;border-radius:2px}
+.lead{font-size:1.15rem;color:var(--ink2);max-width:56ch;margin-top:16px}
+.mut{color:var(--mut)}p.mut{max-width:70ch}
+.sec{padding:76px 0 0}.sec>.in>p.mut{margin-top:8px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:99px;border:0;transition:background .15s,transform .15s}
+.btn:hover{background:var(--accent-h);transform:translateY(-1px)}
+.btn.o{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}.btn.o:hover{background:var(--ink);color:var(--surface)}
+.btn[disabled]{opacity:.6;cursor:wait;transform:none}
+.chip{display:inline-block;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:5px 13px;font-size:.86rem;text-decoration:none;margin:0 6px 8px 0;transition:border-color .15s,color .15s}
+a.chip:hover{border-color:var(--brand);color:var(--brand)}
+.ghost{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:9px 16px;font-size:.93rem;font-weight:550}.ghost:hover{border-color:var(--ink)}
+
+/* hero */
+.hero{position:relative;overflow:hidden;background:radial-gradient(1200px 500px at 85% 0%,var(--hero1),transparent 70%),linear-gradient(var(--hero1),var(--hero2))}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero .in{position:relative;padding-top:92px;padding-bottom:64px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+.stats{display:flex;flex-wrap:wrap;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-top:64px;box-shadow:var(--shadow)}
+.stats div{background:var(--surface);padding:20px 22px;flex:1 1 170px}
+.stats b{display:block;font-size:2rem;line-height:1.1;letter-spacing:-.03em;font-weight:700;font-variant-numeric:tabular-nums}
+.stats span{font-size:.9rem;color:var(--mut)}
+
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:30px}
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;transition:transform .2s,border-color .2s}
+.card:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--c,var(--brand))}
+.card:hover{transform:translateY(-3px);border-color:var(--c,var(--brand))}
+.card .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);margin-bottom:18px}
+.card .ic svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card p{color:var(--mut);margin:8px 0 18px}
+.card .inside{margin-top:auto;padding-top:14px;border-top:1px dashed var(--line)}
+.card .inside small{display:block;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:10px;font-weight:600}
+.card .open{font-weight:650;text-decoration:none;color:var(--c);display:inline-flex;gap:6px;align-items:center;margin-top:8px}
+.card .open:hover{text-decoration:underline}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:30px;counter-reset:s}
+.flow div{position:relative;padding:22px 26px 0 0;border-top:2px solid var(--line)}
+.flow div:before{counter-increment:s;content:counter(s);position:absolute;top:-17px;left:0;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-weight:700;font-size:.9rem}
+.flow h3{margin-top:12px}.flow p{color:var(--mut);font-size:.95rem;margin-top:4px}
+
+/* full report views */
+.frame{display:block;width:100%;height:calc(100vh - 65px);border:0;background:var(--surface)}
+.fbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;font-size:.92rem;color:var(--mut)}
+.fbar a{font-weight:600;color:var(--brand);text-decoration:none}.fbar a:hover{text-decoration:underline}
+
+/* AI page */
+.band{background:linear-gradient(var(--hero1),var(--bg));position:relative;overflow:hidden}
+.band canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55}
+.band .in{position:relative;padding-top:64px;padding-bottom:12px}
+.try{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;margin-top:26px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:var(--shadow)}
+.try textarea{width:100%;min-height:210px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);padding:14px 16px;font:13.5px/1.5 ui-monospace,"Cascadia Code",Consolas,monospace;resize:vertical}
+.try textarea:focus{outline:0;border-color:var(--brand)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.srv{display:inline-flex;align-items:center;gap:8px;font-size:.88rem;color:var(--mut);margin-left:auto}
+.srv i{width:9px;height:9px;border-radius:50%;background:var(--mut)}.srv.on i{background:#2fa36b;box-shadow:0 0 0 4px color-mix(in srgb,#2fa36b 22%,transparent)}.srv.off i{background:var(--accent)}
+.how{margin-top:16px;border:1.5px dashed var(--line);border-radius:14px;padding:14px 16px;font-size:.93rem}
+.how code{display:block;margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--ink);color:var(--surface);overflow-x:auto;white-space:nowrap}
+.res .big{font-size:2.7rem;font-weight:720;letter-spacing:-.035em;line-height:1.05;margin:4px 0 4px}
+.bars{margin-top:16px}
+.br{display:grid;grid-template-columns:92px minmax(0,1fr) minmax(58px,auto);gap:12px;align-items:center;padding:6px 0}
+.br .t{height:12px;border-radius:0 4px 4px 0;background:var(--track);overflow:hidden}
+.br .t i{display:block;height:100%;border-radius:0 4px 4px 0;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.br b{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:26px}
+.steps div{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px}
+.steps b{font-size:2.6rem;line-height:1;color:var(--accent);letter-spacing:-.04em;font-weight:720}
+.steps h3{margin-top:12px}.steps p{color:var(--mut);margin-top:4px;font-size:.95rem}
+.cmp{margin-top:24px;display:grid;gap:18px}
+.cmp .row{display:grid;grid-template-columns:minmax(180px,280px) minmax(0,1fr);gap:24px;align-items:center;padding:18px 0;border-top:1px solid var(--line)}
+.cmp .row p{font-size:.88rem;color:var(--mut);margin-top:2px}
+.cmp .br{grid-template-columns:150px minmax(0,1fr) 54px;padding:3px 0}
+.fig{margin:22px 0 0}.fig figcaption{font-size:.85rem;line-height:1.5;color:var(--mut);margin-top:8px;max-width:95ch}.fig figcaption.top{margin:0 0 8px}.fig figcaption b{color:var(--ink);font-weight:650}
+.chart{display:block;width:100%;height:auto;margin-top:10px;font-family:inherit}.chart .ax line{stroke:var(--line)}.chart .ax text,.chart .xt{font-size:11px;fill:var(--mut);text-anchor:middle}
+.chart .base{stroke:var(--mut)}.chart .gl{font-size:13px;font-weight:650;fill:var(--ink)}.chart .gs{font-size:11px;fill:var(--mut)}.chart .vl{font-size:11px;fill:var(--ink);font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:10px;height:10px;margin-right:7px;vertical-align:-1px}
+.dts{align-items:start}.dts .tw{border-radius:6px}.dts td,.dts th{padding:8px 12px}.dts tr.tot td{font-weight:650;border-bottom:0}.dts td.mut{color:var(--mut)}.note2{font-size:.82rem;color:var(--mut);margin-top:8px;line-height:1.5}
+.leg{display:flex;gap:8px 20px;flex-wrap:wrap;font-size:.9rem;color:var(--mut);margin-top:10px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:26px}
+.leads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:22px}
+.lead-c{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:16px;padding:16px 18px}
+.lead-c code{font-size:.82rem;color:var(--mut)}.lead-c b{display:block;font-size:1.35rem;letter-spacing:-.02em;margin-top:6px}
+.lead-c span{font-size:.88rem;color:var(--mut)}
+.tbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:30px 0 12px}
+.seg{display:inline-flex;background:var(--soft);border-radius:99px;padding:4px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:6px 15px;border-radius:99px;font-size:.92rem;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+input[type=search]{border:1.5px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 16px;min-width:0}
+input[type=search]:focus{outline:0;border-color:var(--brand)}
+.tw{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:18px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th{text-align:left;font-weight:600;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);padding:13px 16px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--soft)}
+td{padding:11px 16px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:middle}
+tr:last-child td{border-bottom:0}tbody tr:hover td{background:color-mix(in srgb,var(--soft) 60%,transparent)}
+th.n,td.n{text-align:right}
+.st{display:inline-block;border-radius:99px;padding:3px 11px;font-size:.82rem;background:var(--soft);white-space:nowrap}.st.lead{background:var(--accent);color:#fff}
+.note{background:var(--ink);color:var(--bg);border-radius:22px;padding:30px 32px}
+.note p{opacity:.85;margin-top:10px;max-width:70ch}
+.more{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+
+footer{margin-top:96px;border-top:1px solid var(--line);color:var(--mut);font-size:.9rem}
+footer .in{display:flex;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;padding-top:26px;padding-bottom:30px}
+[hidden]{display:none!important}
+.fade{animation:fade .45s ease both}@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:1000px){.cards,.leads{grid-template-columns:repeat(2,minmax(0,1fr))}.flow{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:40px}.logo small{display:none}}
+@media(max-width:760px){.in{padding:0 18px}.top .in{gap:10px}.top nav a{padding:7px 10px;font-size:14px}
+  .cards,.leads,.try,.steps,.g2,.flow{grid-template-columns:minmax(0,1fr)}.hero canvas,.band canvas{opacity:.28}
+  .cmp .row{grid-template-columns:minmax(0,1fr);gap:8px}.cmp .br{grid-template-columns:110px minmax(0,1fr) 48px}.hero .in{padding-top:56px}.sec{padding-top:56px}
+  .logo span{display:none}}
+/*__ACCUEIL_CSS__*/
+</style></head><body>
+<canvas id="gl" hidden aria-hidden="true"></canvas><div id="glfb" hidden aria-hidden="true"></div>
+<header class="top"><div class="in">
+  <a class="logo" href="#home" aria-label="ArcheaFlow home"><svg width="30" height="30" viewBox="0 0 40 40" fill="none" stroke-width="1.8" aria-hidden="true"><circle cx="20" cy="20" r="18.5"/><path d="M14 6c0 9 12 9 12 14s-12 5-12 14M26 6c0 9-12 9-12 14s12 5 12 14M15 10h10M15 30h10"/></svg><span>ArcheaFlow</span><small>sample1 · run __RUN__</small></a>
+  <nav aria-label="Main"></nav>
+  <button class="tbtn" id="theme" type="button" aria-label="Switch to dark theme" title="Light / dark"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div></header>
+<main id="m" tabindex="-1"></main>
+<div id="frames"></div>
+<footer id="foot"><div class="in"><span>ArcheaFlow, by Mohammed Tayyib Benaissa · MIT license</span><span>Version 0.1.0-dev, still being validated: not for production yet.</span></div></footer>
+
+<script type="application/json" id="d-data">__DATA__</script>
+<script type="application/json" id="d-report">__REPORT__</script>
+<script type="application/json" id="d-atlas">__ATLAS__</script>
+<script>
+const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)],M=$('#m');
+const D=JSON.parse($('#d-data').textContent);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nf=v=>Number(v).toLocaleString('en-US',{maximumFractionDigits:1}),pc=v=>Math.round(v*100)+'%';
+const P=[['home','Home'],['report','CAZyme report'],['atlas','Genomic atlas'],['ai','AI model']];
+const SN={starch:'Starch',cellulose:'Cellulose',xylan:'Xylan',pectin:'Pectin',mannan:'Mannan',other:'Other sugar'};
+const API=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)&&location.port==='8770'?'':'http://127.0.0.1:8770';
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- theme: one switch for the site, the report and the atlas ---------- */
+const ATLAS_DARK=`html[data-theme=dark]{color-scheme:dark;--bg:#0a1417;--panel:#0f1d21;--ink:#e5eff0;--muted:#86a2a5;--rule:#1f3438;--accent:#4cc3bf;--accent2:#4cc3bf;--ok:#6fc9a0;--warn:#e0b44c;--absent:#8796a5;--chip:#15292d}
+[data-theme=dark] header.masthead{background:linear-gradient(135deg,#081a1d,#0b2427 60%,#0e5a5c)!important}
+[data-theme=dark] nav.toc{background:#0c181b}[data-theme=dark] nav.toc a:hover{background:#1a3438}[data-theme=dark] .qcard{background:#13282c;border-color:#1f4246}
+[data-theme=dark] .status{background:#17242e}[data-theme=dark] .tag.ok{background:#16302a;border-color:#2b5a48}[data-theme=dark] .tag.warn{background:#30270f;border-color:#5c4a1c}
+[data-theme=dark] .tile,[data-theme=dark] .figure{background:#111d26}[data-theme=dark] .grid{stroke:#2a3b48}[data-theme=dark] .axis{stroke:#5d6f7e}[data-theme=dark] .point{stroke:#14222c}`;
+/* site colours for the frame of each report (charts keep their own data colours) */
+const REPORT_SKIN=`.theme-toggle{display:none!important}
+:root:root{--navy-900:#0c2a2e;--navy-800:#0f3a3e;--navy-700:#155056;--navy-ink:#08191b;--chrome-text:#e6f2f1;--chrome-muted:#9fc3c0;--chrome-line:#1f4d51;
+--bg:#f5f8f8;--surface-2:#f6fafa;--ink:#0f2429;--ink-soft:#35505a;--muted:#5a7178;--line:#d5e5e4;--line-strong:#9dbfbd;--head-ink:#0f3a3e;--row-hover:#e6f2f1;--sel-bg:#d4ebe9;--dl-hover:#e6f2f1;
+--acc-overview:#0b7073;--acc-dataset:#0b7073;--acc-genomes:#0b7073;--acc-proteome:#0b7073;--acc-mag:#0b7073;--acc-cazyme:#0b7073;--acc-sulfatase:#0b7073;--acc-cgc:#0b7073;--acc-substrate:#0b7073;--acc-funcscan:#0b7073;--acc-comparative:#0b7073;--acc-catalog:#0b7073;--acc-provenance:#0b7073;
+--badge-annotation-bg:#e3f0ef;--badge-context-bg:#e3f0ef;--badge-derived-bg:#e3f0ef;--badge-prediction-bg:#e3f0ef;--badge-genome-bg:#e3f0ef}
+:root:root[data-theme="dark"]{--navy-900:#081a1d;--navy-800:#0b2427;--navy-700:#123438;--chrome-line:#1d3d41;--bg:#0a1417;--surface:#0f1d21;--surface-2:#13252a;--ink:#e5eff0;--ink-soft:#b5cbcd;--muted:#86a2a5;--line:#1f3438;--line-strong:#37575b;--head-ink:#e5eff0;--row-hover:#15292d;--sel-bg:#1a3a3d;--dl-hover:#15292d;
+--acc-overview:#4cc3bf;--acc-dataset:#4cc3bf;--acc-genomes:#4cc3bf;--acc-proteome:#4cc3bf;--acc-mag:#4cc3bf;--acc-cazyme:#4cc3bf;--acc-sulfatase:#4cc3bf;--acc-cgc:#4cc3bf;--acc-substrate:#4cc3bf;--acc-funcscan:#4cc3bf;--acc-comparative:#4cc3bf;--acc-catalog:#4cc3bf;--acc-provenance:#4cc3bf;
+--badge-annotation-bg:#123a3a;--badge-context-bg:#123a3a;--badge-derived-bg:#123a3a;--badge-prediction-bg:#123a3a;--badge-genome-bg:#123a3a}`;
+const ATLAS_SKIN=`:root{--bg:#f5f8f8;--ink:#0f2429;--muted:#5a7178;--rule:#d5e5e4;--accent:#0b7073;--accent2:#0b7073;--chip:#e6f2f1}
+header.masthead{background:linear-gradient(135deg,#0c2a2e,#0f3a3e 60%,#0b7073)!important}`;
+const theme=()=>document.documentElement.dataset.theme==='dark'?'dark':'light';
+function setTheme(t){
+  document.documentElement.dataset.theme=t;
+  try{localStorage.setItem('archeaflow-platform-theme',t);localStorage.setItem('archeaflow-theme',t)}catch(e){}
+  $('#theme').setAttribute('aria-label',t==='dark'?'Switch to light theme':'Switch to dark theme');
+  for(const f of Object.values(FR)){if(f.ready)f.theme(t)}
+  try{H.retint()}catch(e){}
+}
+$('#theme').onclick=()=>setTheme(theme()==='dark'?'light':'dark');
+
+/* ---------- the two reports, shown whole, inside the site ---------- */
+const FR={};
+function frame(key){
+  if(FR[key])return FR[key];
+  const wrap=document.createElement('div'),fr=document.createElement('iframe'),f={wrap,fr,ready:false,want:null};
+  wrap.hidden=true;fr.className='frame';fr.title=key==='report'?'CAZyme report':'Genomic atlas';
+  fr.srcdoc=JSON.parse($('#d-'+key).textContent);
+  f.theme=t=>{const w=fr.contentWindow,d=fr.contentDocument;if(key==='report'){if(w.applyTheme)w.applyTheme(t)}else d.documentElement.dataset.theme=t};
+  f.to=(el,smooth)=>{const w=fr.contentWindow,h=fr.contentDocument.documentElement,m=Math.max(12,parseFloat(w.getComputedStyle(el).scrollMarginTop)||0),y=()=>el.getBoundingClientRect().top+w.scrollY-m;
+    const soft=smooth&&!calm&&Math.abs(el.getBoundingClientRect().top)<2500;
+    if(soft){w.scrollTo({top:y(),behavior:'smooth'});return}
+    h.style.scrollBehavior='auto';w.scrollTo(0,y());requestAnimationFrame(()=>{w.scrollTo(0,y());h.style.scrollBehavior=''})};
+  f.go=id=>{const el=id&&fr.contentDocument.getElementById(id);if(el)f.to(el,false);else if(!id)fr.contentWindow.scrollTo(0,0)};
+  fr.onload=()=>{
+    const d=fr.contentDocument,st=d.createElement('style');
+    st.textContent=key==='report'?REPORT_SKIN:ATLAS_SKIN+ATLAS_DARK;d.head.append(st);
+    d.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href');
+      if(h.startsWith('#')){e.preventDefault();const t=d.getElementById(decodeURIComponent(h.slice(1)));if(t)f.to(t,true)}
+      else{a.target='_blank';a.rel='noopener'}},true);
+    fr.contentWindow.Element.prototype.scrollIntoView=function(){f.to(this,true)};
+    f.ready=true;f.theme(theme());if(f.want!=null){f.go(f.want);f.want=null}
+  };
+  wrap.append(fr);$('#frames').append(wrap);return FR[key]=f;
+}
+function showFrame(key,id){
+  for(const k in FR)FR[k].wrap.hidden=k!==key;
+  if(!key)return;const f=frame(key);f.wrap.hidden=false;
+  if(f.ready)f.go(id);else f.want=id||'';
+}
+
+/* ---------- helix drawn with particles ---------- */
+let raf=0;
+function helix(c,dense){
+  const x=c.getContext('2d');let w,h,r,pts=[];
+  const size=()=>{r=Math.min(devicePixelRatio||1,2);w=c.clientWidth;h=c.clientHeight;c.width=w*r;c.height=h*r;pts=[];
+    const n=dense?2600:1200;for(let i=0;i<n;i++){const u=Math.random(),s=Math.random()<.5?0:Math.PI,rung=Math.random()<.22;pts.push([u,s,rung?Math.random():-1,(Math.random()-.5)*.08,Math.random()])}};
+  size();
+  const draw=t=>{if(!c.isConnected)return;if(c.clientWidth!==w||c.clientHeight!==h)size();
+    const dark=theme()==='dark',col=[dark?'#4cc3bf':'#0f938f',dark?'#8fdcd7':'#0b5e63',dark?'#7f969b':'#1b3e47'];
+    x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);
+    const ph=t*.00035,cx=w*(dense?.62:.7),span=w*(dense?.78:.7),amp=Math.min(h*.26,150),tilt=-.18;
+    for(const p of pts){const X=cx-span/2+p[0]*span,a=p[0]*Math.PI*2*3.2+ph;let y,z,k;
+      if(p[2]<0){y=Math.sin(a+p[1]);z=Math.cos(a+p[1]);k=p[1]?1:0}else{const y1=Math.sin(a),y2=Math.sin(a+Math.PI);y=y1+(y2-y1)*p[2];z=Math.cos(a)*(1-2*p[2]);k=2}
+      y+=p[3];const Y=h*.5+y*amp+(X-cx)*tilt,edge=Math.min(1,p[0]*5,(1-p[0])*5);
+      x.globalAlpha=edge*(.18+.62*(z+1)/2);x.fillStyle=col[k];const s=1+(z+1)*.9+(k===2?0:.4);x.fillRect(X,Y,s,s)}
+    x.globalAlpha=1;if(!calm)raf=requestAnimationFrame(draw)};
+  calm?draw(0):raf=requestAnimationFrame(draw);
+}
+
+/* ---------- pages ---------- */
+const ICON={report:'M4 4h11l5 5v11H4zM15 4v5h5M8 13h8M8 17h5',atlas:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',ai:'M12 3v3M12 18v3M3 12h3M18 12h3M7 7h10v10H7zM10 10h4v4h-4z',dna:'M7 3c0 7 10 7 10 18M17 3c0 7-10 7-10 18M8 6h8M8 18h8'};
+const V={
+home(){H.start()},
+report(id){M.innerHTML='';showFrame('report',id)},
+atlas(id){M.innerHTML='';showFrame('atlas',id)},
+ai(id){
+  const A=D.ai,E=A.eval,Pr=A.pred,G=A.guerrero,V2=A.version===2,K5=Object.keys(SN).filter(k=>k!=='other'),K=V2?Object.keys(SN):K5;
+  const bar=(lab,v,mx,col,txt,anim)=>{const w=Math.max(.5,v/mx*100);return`<div class="br"><span>${lab}</span><span class="t"><i style="width:${anim?.5:w}%;background:${col}"${anim?` data-w="${w}"`:''}></i></span><b>${txt}</b></div>`};
+  const tests=[['New enzymes','par_groupes_cosinus','Enzymes less than 99% alike to the training set.'],['Organisms never seen','par_organisme_uniprot','Every enzyme of one organism is hidden in training.'],['Families never seen','par_famille_cazy_principale','The hardest test: the whole CAZy family is hidden.']];
+  const ST={hypothese_a_verifier:['New lead to check',1],autre_sucre:['Another sugar, not one of the 5'],comparaison_dbcan:['Has a dbCAN-sub sugar: compare'],famille_jamais_vue:['Family never seen: not kept'],couple_famille_substrat_non_observe:['Family never seen with this sugar'],score_faible:['Score below '+pc(A.seuil)],hors_perimetre_cazy:['Not a GH or PL: outside the model'],sequence_absente_ou_longueur_hors_limites:['Sequence missing or too long']};
+  const FS=[[V2?'AI model (new)':'AI model','esm2','var(--brand)'],...(V2?[['Old AI model','v1','var(--old)']]:[]),['Family rule','vote_cazy','var(--xylan)'],['Most common sugar','majorite','var(--mut)']];
+  const fig1=()=>{const W=760,lw=178,pw=W-lw-56,bh=14,gp=3,gg=22;let y=6,body='';
+    tests.forEach(([t,k,p])=>{const h=FS.length*(bh+gp)-gp;body+=`<text class="gl" x="0" y="${y+h/2+4}">${t}</text>`;
+      FS.forEach(([n,key,col])=>{const v=E[k][key].exactitude,w=Math.max(1,pw*v);body+=`<g><title>${t} · ${n}: ${pc(v)}</title><rect x="${lw}" y="${y}" width="${w}" height="${bh}" fill="${col}"/><text class="vl" x="${lw+w+6}" y="${y+bh-3}">${(v*100).toFixed(1)}%</text></g>`;y+=bh+gp});y+=gg});
+    const hgt=y-gg+6;let ax='';for(let v=0;v<=100;v+=25){const x=lw+pw*v/100;ax+=`<line x1="${x}" x2="${x}" y1="0" y2="${hgt}"/><text x="${x}" y="${hgt+14}">${v}%</text>`}
+    return`<svg class="chart" viewBox="0 0 ${W} ${hgt+30}" role="img" aria-label="Accuracy of each method on the three tests"><g class="ax">${ax}</g><line class="base" x1="${lw}" x2="${lw}" y1="0" y2="${hgt}"/>${body}<text class="xt" x="${lw+pw/2}" y="${hgt+28}">Correct sugar (% of hidden enzymes)</text></svg>`};
+  const leads=Pr.filter(r=>r.statut==='hypothese_a_verifier');
+  M.innerHTML=`<section class="band"><canvas aria-hidden="true"></canvas><div class="in fade"><span class="kick">AI model</span><h1 style="margin-top:16px">Which sugar does<br>this <em>enzyme</em> break?</h1>
+    <p class="lead">A protein language model reads the sequence. ${V2?'A classifier, helped by what is known of each enzyme family, picks one of five plant sugars or says it is another sugar. Its scores are calibrated. It runs on this computer.':'A small classifier then picks one of five plant sugars, with a score. It runs on this computer.'}</p>
+    <div class="stats" style="margin-top:44px">${[[K5.length,'sugars it knows'],[nf(E.total),'training enzymes'],[pc(E.par_groupes_cosinus.esm2.exactitude),'right on new enzymes'],[A.leads,'new leads in sample1'],[G?G.nouvelles:'–','new leads in Guerrero']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div></div></section>
+  <section class="sec" id="ai-try"><div class="in"><span class="kick">Try it</span><h2 style="margin-top:10px">Paste one protein sequence</h2><p class="mut">FASTA or plain letters, up to 1,022 amino acids. Press Ctrl + Enter to run.</p>
+    <div class="try"><div class="panel"><textarea id="ai-in" spellcheck="false" aria-label="Protein sequence" placeholder=">my_enzyme&#10;MKTLLVAGL…"></textarea>
+      <div class="acts"><button class="btn" id="ai-go">Predict the sugar</button><button class="ghost" id="ai-ex">Load an example</button><button class="ghost" id="ai-clr">Clear</button><span class="srv" id="ai-srv" aria-live="polite"><i></i><span>Checking the predictor…</span></span></div>
+      <div class="how" id="ai-how" hidden><b>Start the predictor first.</b> It needs Python on this computer. In PowerShell, from the <code style="display:inline;padding:1px 6px;margin:0">archeaflow</code> folder:<code>.\\modele_sucres\\.venv\\Scripts\\python.exe modele_sucres\\serveur_site.py</code>Then click <b>Check again</b>. <button class="ghost" id="ai-re" style="margin-left:6px;padding:5px 12px">Check again</button></div></div>
+    <div class="panel res" id="ai-out" aria-live="polite"><span class="kick">Result</span><p class="mut" style="margin-top:14px">The most likely sugar appears here, with a score for each of the ${K.length} sugars.</p><div class="bars">${K.map(k=>bar(`<span class="dot" style="background:var(--${k})"></span>${SN[k]}`,0,1,`var(--${k})`,'–')).join('')}</div></div></div></div></section>
+  <section class="sec"><div class="in"><span class="kick">How it works</span><h2 style="margin-top:10px">Three steps</h2>
+    <div class="steps">${[['A sequence','The letters of one enzyme, as found by ArcheaFlow or pasted by you.'],['ESM-2 reads it',V2?`The protein language model ${esc(A.encoder)} reads it. Its ${A.layers} layers give ${A.layers} × ${A.dim} numbers that describe the protein.`:`The protein language model ${esc(A.encoder)} turns it into ${A.dim} numbers that describe the protein.`],['A classifier decides',V2?`Trained on ${nf(E.total)} UniProt enzymes, including ${nf(E.exemples_par_classe.other)} for other sugars. It mixes in the family rule and calibrates the score. Below ${pc(A.seuil)} it says it is not sure.`:`Trained on ${nf(E.total)} UniProt enzymes with a known sugar. Below ${pc(A.seuil)} it says it is not sure.`]].map((x,i)=>`<div><b>${i+1}</b><h3>${x[0]}</h3><p>${x[1]}</p></div>`).join('')}</div></div></section>
+  <section class="sec" id="ai-quality"><div class="in"><span class="kick">How good is it</span><h2 style="margin-top:10px">Tested on enzymes it never saw</h2><p class="mut">Each test hides part of the training data, then checks the hidden enzymes. The AI is compared with two simple rules: “same family, same sugar”, and “always the most common sugar”.</p>
+    <figure class="fig"><div class="leg">${FS.map(x=>`<span><i class="sw" style="background:${x[2]}"></i>${x[0]}</span>`).join('')}</div>${fig1()}
+      <figcaption><b>Figure 1.</b> Share of enzymes given the correct sugar in 5-fold grouped cross-validation (${nf(K5.reduce((t,k)=>t+E.exemples_par_classe[k],0))} UniProt enzymes with one of the 5 sugars). Groups: ESM-2 embeddings with cosine similarity ≥ 0.99 (new enzymes), organism name, main CAZy family.</figcaption></figure>
+    <div class="g2 dts">
+      <figure class="fig"><figcaption class="top"><b>Table 1.</b> Training enzymes and recall per sugar (new-enzymes test).</figcaption><div class="tw"><table><thead><tr><th>Sugar</th><th class="n">Training enzymes</th>${V2?'<th class="n">Recall, old</th>':''}<th class="n">Recall${V2?', new':''}</th></tr></thead><tbody>
+        ${K.map(k=>{const r=E.par_groupes_cosinus.classes[k],r1=(E.par_groupes_cosinus.classes_v1||{})[k];return`<tr><td><i class="sw" style="background:var(--${k})"></i>${SN[k]}</td><td class="n">${nf(E.exemples_par_classe[k])}</td>${V2?`<td class="n mut">${r1?pc(r1.recall):'–'}</td>`:''}<td class="n">${r?pc(r.recall):k==='other'&&E.autre?pc(E.autre.reconnu):'–'}</td></tr>`}).join('')}
+        <tr class="tot"><td>Total</td><td class="n">${nf(E.total)}</td>${V2?'<td></td>':''}<td></td></tr></tbody></table></div></figure>
+      ${V2?`<figure class="fig"><figcaption class="top"><b>Table 2.</b> How far the score can be trusted.</figcaption><div class="tw"><table><thead><tr><th>Test</th><th class="n">Old model</th><th class="n">New model</th></tr></thead><tbody>
+        <tr><td>Family hidden: answers with a score ≥ ${pc(A.seuil)}</td><td class="n">${pc(E.par_famille_cazy_principale.au_seuil_v1.couverture)}</td><td class="n">${pc(E.par_famille_cazy_principale.au_seuil.couverture)}</td></tr>
+        <tr><td>Family hidden: correct when it answers</td><td class="n">${pc(E.par_famille_cazy_principale.au_seuil_v1.exactitude)}</td><td class="n">${pc(E.par_famille_cazy_principale.au_seuil.exactitude)}</td></tr>
+        <tr><td>Family hidden: calibration error (ECE)</td><td class="n">${(E.par_famille_cazy_principale.calibration.v1*100).toFixed(1)} pts</td><td class="n">${(E.par_famille_cazy_principale.calibration.v2*100).toFixed(1)} pts</td></tr>
+        <tr><td>New enzymes: calibration error (ECE)</td><td class="n">${(E.par_groupes_cosinus.calibration.v1*100).toFixed(1)} pts</td><td class="n">${(E.par_groupes_cosinus.calibration.v2*100).toFixed(1)} pts</td></tr>
+        <tr><td>Other-sugar enzymes recognised as “other”</td><td class="n mut">not possible</td><td class="n">${pc(E.autre.reconnu)}</td></tr>
+        <tr><td>Other-sugar enzymes given a plant sugar (score ≥ ${pc(A.seuil)})</td><td class="n mut">–</td><td class="n">${pc(E.autre.faux)}</td></tr></tbody></table></div>
+        <p class="note2">Calibration error: the average gap between the score and the real share of correct answers. 0 means a score of 80% is right 8 times out of 10.</p></figure>`:''}
+    </div></div></section>
+  <section class="sec" id="ai-sample1"><div class="in"><span class="kick">Sample1</span><h2 style="margin-top:10px">${A.leads} new leads in this genome</h2><p class="mut">Of ${Pr.length} carbohydrate enzymes, ${A.dbcan} already have a sugar from dbCAN-sub. ${V2?`The new model says “another sugar” for ${A.autres} of them. A lead is kept only for a GH or PL, with a calibrated score of at least ${pc(A.seuil)}, for one of the 5 plant sugars, in a family seen in training.`:`A lead is kept only for a GH or PL, with a score of at least ${pc(A.seuil)}, and a family already seen with that sugar.`}</p>
+    <div class="leads">${leads.map(r=>`<div class="lead-c" style="--c:var(--${r.meilleur_candidat})"><code>${esc(r.gene)}</code><b>${SN[r.meilleur_candidat]}</b><span>${esc(r.familles_cazy)} · score ${pc(+r.score_modele)}</span></div>`).join('')}</div>
+    <div class="tbar"><input type="search" id="ai-q" placeholder="Find a gene or family" aria-label="Find a gene or family"><div class="seg" id="ai-f">${[['','All '+Pr.length],['lead','New leads'],['dbcan','With dbCAN-sub']].map((x,i)=>`<button data-v="${x[0]}" aria-pressed="${!i}">${x[1]}</button>`).join('')}</div></div>
+    <div class="tw"><table><thead><tr><th>Gene</th><th>Families</th><th>dbCAN-sub</th><th>AI best guess</th><th class="n">Score</th><th>Result</th></tr></thead><tbody id="ai-t"></tbody></table></div><p class="mut" id="ai-n" style="margin-top:10px;font-size:.9rem"></p></div></section>
+  ${G?`<section class="sec" id="ai-guerrero"><div class="in"><span class="kick">Guerrero A5 10M</span><h2 style="margin-top:10px">${G.genomes} more genomes, ${G.nouvelles} new leads</h2><p class="mut">The nine tables provided cover ${G.genomes} assembled genomes and ${nf(G.cazymes)} distinct CAZymes. ESM-2 analysed ${nf(G.encodees)} sequences and kept ${G.total} proposals; ${G.nouvelles} are for proteins without a dbCAN-sub sugar.${V2?' These figures come from the first model and have not been recomputed yet.':''}</p>
+    <div class="g2"><div class="panel"><h3>Proposals per sugar</h3><p class="mut" style="font-size:.93rem">Solid: all proposals. Number: new leads.</p><div class="bars">${G.substrats.map(s=>bar(`<span class="dot" style="background:var(--${s.k})"></span>${SN[s.k]||esc(s.k)}`,s.total,Math.max(...G.substrats.map(z=>z.total)),`var(--${s.k})`,s.total+' · '+s.nouvelles)).join('')}</div></div>
+    <div class="panel"><h3>New leads per genome</h3><p class="mut" style="font-size:.93rem">Genomes with at least one lead, numbered as in the Guerrero A5 10M bins.</p><div class="bars">${G.par_genome.filter(g=>g.n).map(g=>bar(esc(g.id),g.n,Math.max(...G.par_genome.map(z=>z.n)),'var(--brand)',g.n)).join('')}</div></div></div></div></section>`:''}
+  <section class="sec"><div class="in"><div class="note"><span class="kick" style="color:var(--accent)">Read with care</span><h2 style="margin-top:10px;color:var(--bg)">These are leads, not facts</h2>
+    ${V2?`<p>The new model beats the family rule on known families (${pc(E.par_groupes_cosinus.esm2.exactitude)} against ${pc(E.par_groupes_cosinus.vote_cazy.exactitude)}). When the whole family is hidden it is still weak (${pc(E.par_famille_cazy_principale.esm2.exactitude)}), but it now says so with a low score.</p>
+    <p>Only ${A.archaea} archaeal enzymes were in the training data. “Another sugar” only means none of the 5: it does not say which one. Every lead needs a lab test.</p>`:`<p>On known families the AI does about as well as the family rule. Its added value is on new or unusual enzymes, where it is still weak (${pc(E.par_famille_cazy_principale.esm2.exactitude)} when the whole family is hidden).</p>
+    <p>Only ${A.archaea} archaeal enzymes were in the training data, all for starch. It only knows ${K.length} sugars: an enzyme for another sugar still gets one of them. Every lead needs a lab test.</p>`}
+    <div class="more"><a class="btn" href="#report/esm2-substrats">ESM-2 section of the report</a><a class="btn o" style="color:var(--bg);box-shadow:inset 0 0 0 1.5px var(--bg)" href="../modele_sucres/README.md" target="_blank" rel="noopener">Read the full method (French) ↗</a></div></div></div></section>`;
+  helix($('.band canvas'),false);
+  /* table */
+  let fv='';const tb=$('#ai-t'),q=$('#ai-q');
+  const draw=()=>{const s=q.value.trim().toLowerCase(),R=Pr.filter(r=>(!fv||(fv==='lead'?r.statut==='hypothese_a_verifier':!!r.dbcan_sub))&&(!s||(r.gene+' '+r.familles_cazy+' '+r.dbcan_sub).toLowerCase().includes(s)));
+    tb.innerHTML=R.map(r=>{const st=ST[r.statut]||[r.statut],k=r.meilleur_candidat;return`<tr><td><code>${esc(r.gene)}</code></td><td>${esc(r.familles_cazy.replace(/;/g,', '))}</td><td>${esc(r.dbcan_sub)||'<span class="mut">none</span>'}</td><td>${k?`<span class="dot" style="background:var(--${k})"></span>${SN[k]||esc(k)}`:''}</td><td class="n">${r.score_modele?pc(+r.score_modele):''}</td><td><span class="st ${st[1]?'lead':''}">${esc(st[0])}</span></td></tr>`}).join('')||'<tr><td colspan="6" class="mut">No gene matches.</td></tr>';
+    $('#ai-n').textContent=R.length+' of '+Pr.length+' enzymes shown.'};
+  $$('#ai-f button').forEach(b=>b.onclick=()=>{$$('#ai-f button').forEach(x=>x.setAttribute('aria-pressed',x===b));fv=b.dataset.v;draw()});q.oninput=draw;draw();
+  /* predictor */
+  const inp=$('#ai-in'),out=$('#ai-out'),go=$('#ai-go'),srv=$('#ai-srv'),how=$('#ai-how');
+  const api=(u,o)=>fetch(API+u,o).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.erreur||r.status),{code:r.status});return j});
+  const state=on=>{srv.className='srv '+(on?'on':'off');srv.lastElementChild.textContent=on?'Predictor ready':'Predictor not running';how.hidden=on};
+  const check=()=>api('/api/etat').then(()=>state(true)).catch(()=>state(false));check();$('#ai-re').onclick=check;
+  $('#ai-clr').onclick=()=>{inp.value='';inp.focus()};
+  $('#ai-ex').onclick=()=>api('/api/exemple').then(j=>{inp.value=j.fasta;state(true)}).catch(()=>state(false));
+  go.onclick=()=>{if(!inp.value.trim()){inp.focus();return}go.disabled=true;out.innerHTML='<span class="kick">Result</span><p class="mut" style="margin-top:14px">ESM-2 is reading the sequence… The first run takes a few seconds.</p>';
+    api('/api/predire',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fasta:inp.value})}).then(j=>{state(true);const t=j.scores[0];
+      out.innerHTML=`<span class="kick">${j.classe?'Most likely sugar':'Not sure · best guess'}</span><p class="big" style="color:${j.classe?`var(--${t.substrat})`:'var(--mut)'}">${SN[t.substrat]||esc(t.substrat)}</p><p class="mut" style="font-size:.92rem">${nf(j.longueur)} amino acids · computed on ${j.appareil==='cuda'?'the graphics card':'the processor'}</p><div class="bars">${j.scores.map(s=>bar(`<span class="dot" style="background:var(--${s.substrat})"></span>${SN[s.substrat]||esc(s.substrat)}`,s.score,1,`var(--${s.substrat})`,(s.score*100).toFixed(1)+'%',true)).join('')}</div><p class="mut" style="font-size:.88rem;margin-top:12px">${j.classe?'':'No score reaches '+pc(j.seuil)+'. '}${V2?'Without a known family, the model works alone here, so scores are lower than in the sample1 table.':'The model only knows these '+K.length+' sugars.'} Treat the answer as a lead to check.</p>`;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>$$('[data-w]',out).forEach(i=>i.style.width=i.dataset.w+'%')));
+    }).catch(e=>{if(e.code===400)out.innerHTML='<span class="kick">Result</span><p style="margin-top:14px"><b>This does not look like one protein sequence.</b></p><p class="mut">Paste a single sequence of 1 to 1,022 amino acids (letters A to Z), with or without a “>” title line.</p>';else{out.innerHTML='<span class="kick">Result</span><p class="mut" style="margin-top:14px">No answer from the predictor.</p>';state(false)}}).finally(()=>go.disabled=false)};
+  inp.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))go.click()};
+  if(id){const el=$('#ai-'+id);if(el)setTimeout(()=>el.scrollIntoView({block:'start'}),30)}
+}};
+
+/*__ACCUEIL_JS__*/
+
+/* ---------- router ---------- */
+let last='';
+function route(){
+  const [a,...rest]=location.hash.slice(1).split('/'),cur=V[a]?a:'home',id=decodeURIComponent(rest.join('/'));
+  cancelAnimationFrame(raf);
+  if(cur!=='home')H.stop();
+  const nv=$('.top nav');if(!$('.hl',nv))nv.innerHTML='<span class="hl" aria-hidden="true"></span>';$$('a',nv).forEach(a=>a.remove());
+  nv.insertAdjacentHTML('beforeend',P.map(p=>`<a href="#${p[0]}" ${p[0]===cur?'aria-current="page"':''}>${p[1]}</a>`).join(''));navHL();
+  const full=cur==='report'||cur==='atlas';if(!full)showFrame(null);
+  $('#foot').hidden=full;document.title=(cur==='home'?'':P.find(p=>p[0]===cur)[1]+' · ')+'ArcheaFlow';
+  V[cur](id);
+  if(!full&&!id&&last!==cur){scrollTo(0,0);M.focus({preventScroll:true})}
+  last=cur;
+}
+function navHL(){const nv=$('.top nav'),a=$('a[aria-current]',nv),hl=$('.hl',nv);if(a&&hl){hl.style.left=a.offsetLeft+'px';hl.style.width=a.offsetWidth+'px'}}
+addEventListener('resize',navHL);
+addEventListener('hashchange',route);setTheme(theme());route();
+</script></body></html>

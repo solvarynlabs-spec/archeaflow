@@ -1,0 +1,2 @@
+genome_id	sample_id	mag_id	binner	assembler	completeness	contamination	mag_qc_status
+MEGAHIT-MetaBAT2-Guerrero_A5_10M.1	Guerrero_A5_10M	MEGAHIT-MetaBAT2-Guerrero_A5_10M.1	metabat2	megahit	95.0	1.0	PASS

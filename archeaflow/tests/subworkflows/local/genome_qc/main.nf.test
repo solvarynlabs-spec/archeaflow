@@ -1,0 +1,34 @@
+nextflow_workflow {
+
+    name "Test GENOME_QC"
+    script "subworkflows/local/genome_qc/main.nf"
+    workflow "GENOME_QC"
+
+    test("single small contig set - GTDB-Tk skipped, CheckM2 and Kraken2 remain active") {
+
+        options "-stub-run --skip_gtdbtk true"
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of([
+                    [ id: 'test_sample' ],
+                    file("\${projectDir}/tests/subworkflows/local/genome_qc/test_data/sample1.fasta")
+                ])
+                input[1] = file("\${projectDir}/tests/subworkflows/local/genome_qc/test_data/dummy_db/checkm2/uniref100.KO.1.dmnd")
+                input[2] = file("\${projectDir}/tests/subworkflows/local/genome_qc/test_data/dummy_db/gtdbtk")
+                input[3] = file("\${projectDir}/tests/subworkflows/local/genome_qc/test_data/dummy_db/kraken2")
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.checkm2_report.size() == 1
+            assert workflow.out.gtdbtk_summary.size() == 0
+            assert workflow.out.gtdbtk_results.size() == 0
+            assert workflow.out.kraken2_report.size() == 1
+            assert workflow.out.versions
+        }
+    }
+}

@@ -1,0 +1,32 @@
+name: seqkit_stats
+description: Basic sequence statistics (N50, GC%, length, contig count) for an assembly FASTA
+keywords:
+  - fasta
+  - stats
+  - qc
+tools:
+  - seqkit:
+      description: A cross-platform and ultrafast toolkit for FASTA/Q file manipulation
+      homepage: https://bioinf.shenwei.me/seqkit
+      documentation: https://bioinf.shenwei.me/seqkit
+      tool_dev_url: https://github.com/shenwei356/seqkit
+      licence: ["MIT"]
+input:
+  - meta:
+      type: map
+      description: Groovy Map containing sample information, e.g. [ id:'sample1' ]
+  - fasta:
+      type: file
+      description: Assembly FASTA file
+      pattern: "*.{fa,fasta,fna}"
+output:
+  - stats:
+      type: file
+      description: Tab-separated sequence statistics
+      pattern: "*.seqkit_stats.tsv"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

@@ -1,0 +1,95 @@
+nextflow_workflow {
+
+    name "Test MAG_FUNCSCAN_PLAN"
+    script "subworkflows/local/mag_funcscan_plan/main.nf"
+    workflow "MAG_FUNCSCAN_PLAN"
+
+    // Regression for the v17 bin-loss defect: MAG_ASSEMBLY_FEEDBACK emits one
+    // row per bin and every bin of a source sample shares source_sample_id.
+    // A plain join(by: source_sample_id) emitted only the first bin; this
+    // subworkflow must emit one [bin_id, capabilities] row per bin.
+
+    test("three bins from one source sample all receive the sample plan") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [ [ id: 'B1', sample_id: 'B1', genome_id: 'B1', source_sample_id: 'S1' ],
+                      file("${projectDir}/tests/workflow/test_data/sample1.fasta") ],
+                    [ [ id: 'B2', sample_id: 'B2', genome_id: 'B2', source_sample_id: 'S1' ],
+                      file("${projectDir}/tests/workflow/test_data/sample1.fasta") ],
+                    [ [ id: 'B3', sample_id: 'B3', genome_id: 'B3', source_sample_id: 'S1' ],
+                      file("${projectDir}/tests/workflow/test_data/sample1.fasta") ]
+                )
+                input[1] = Channel.of([ 'S1', ['arg'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def rows = workflow.out.plan.collect { it }
+            assert rows.size() == 3
+            assert rows.collect { it[0] }.sort() == ['B1', 'B2', 'B3']
+            assert rows.every { it[1] == ['arg'] }
+        }
+    }
+
+    test("bins from two source samples keep their own capabilities") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [ [ id: 'B1', sample_id: 'B1', genome_id: 'B1', source_sample_id: 'S1' ],
+                      file("${projectDir}/tests/workflow/test_data/sample1.fasta") ],
+                    [ [ id: 'B2', sample_id: 'B2', genome_id: 'B2', source_sample_id: 'S1' ],
+                      file("${projectDir}/tests/workflow/test_data/sample1.fasta") ],
+                    [ [ id: 'B3', sample_id: 'B3', genome_id: 'B3', source_sample_id: 'S2' ],
+                      file("${projectDir}/tests/workflow/test_data/sample2.fasta") ],
+                    [ [ id: 'B4', sample_id: 'B4', genome_id: 'B4', source_sample_id: 'S2' ],
+                      file("${projectDir}/tests/workflow/test_data/sample2.fasta") ],
+                    [ [ id: 'B5', sample_id: 'B5', genome_id: 'B5', source_sample_id: 'S2' ],
+                      file("${projectDir}/tests/workflow/test_data/sample2.fasta") ]
+                )
+                input[1] = Channel.of([ 'S1', ['arg'] ], [ 'S2', ['arg', 'bgc'] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def rows = workflow.out.plan.collect { it }
+            assert rows.size() == 5
+            def byId = rows.collectEntries { [ it[0], it[1] ] }
+            assert byId['B1'] == ['arg']
+            assert byId['B2'] == ['arg']
+            assert byId['B3'] == ['arg', 'bgc']
+            assert byId['B4'] == ['arg', 'bgc']
+            assert byId['B5'] == ['arg', 'bgc']
+        }
+    }
+
+    test("empty capabilities are preserved so the request producer can filter them") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [ [ id: 'B1', sample_id: 'B1', genome_id: 'B1', source_sample_id: 'S1' ],
+                      file("${projectDir}/tests/workflow/test_data/sample1.fasta") ]
+                )
+                input[1] = Channel.of([ 'S1', [] ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.plan.size() == 1
+            assert workflow.out.plan[0][0] == 'B1'
+            assert workflow.out.plan[0][1] == []
+        }
+    }
+}

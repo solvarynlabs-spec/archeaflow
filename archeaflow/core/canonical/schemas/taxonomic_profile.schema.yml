@@ -1,0 +1,139 @@
+schema: archeaflow.taxonomic_profile
+version: "1.0"
+
+# Parent-side canonical taxonomic profile tables (Stage 2I): the frozen
+# contract for results/canonical/taxonomic_profile_table.tsv and
+# taxonomic_profile_status.tsv, written by
+# bin/builders/build_taxprofiler_table.py from the TaxProfiler normalized
+# handoff ADAPTER_RESULT_CONSUMER transports (docs/DATA_CONTRACTS.md
+# "TAXPROFILER").
+#
+# The profile table is one row per (genome_id, tool, db_name, taxon_id) —
+# the transcribed native counts from the taxpasta standardised tables, with
+# count_semantics making what a count MEANS explicit (classified_reads for
+# Kraken2, estimated_reads for Bracken). The status table is one row per
+# (genome_id, tool, db_name) — the stage-level outcome with the closed
+# SUCCESS / NO_HITS / SKIPPED vocabulary.
+#
+# These are READ-level profiles: they never merge into taxonomy_table.tsv
+# (assembly-level GTDB-Tk) and never conflate a Kraken2 classification with
+# a GTDB-Tk assignment. A relative abundance is never accepted as an integer
+# count and no count is recomputed at this layer.
+#
+# run_id is the TaxProfiler sub-run identity the handoff declares, NOT the
+# parent pipeline session stamp (check_provenance excludes these tables from
+# the run-id cross-check for that reason). Path columns (source_file) are
+# handoff-relative evidence copies of the native taxpasta tables only.
+#
+# FAILED is deliberately absent from the status vocabulary: a failed child
+# execution never passes the dispatch gate, so it can never reach canonical
+# registration. A skip is never a success, and a validated zero registers a
+# header-only table, never no table.
+
+taxonomic_profile_table:
+  identity:
+    - genome_id
+    - tool
+    - db_name
+    - taxon_id
+  columns:
+    - name: genome_id
+      required: true
+      description: Parent genome identity from the workflow id-manifest (== sample_id).
+    - name: sample_id
+      required: true
+      description: Sample the read pair belongs to; must equal genome_id.
+    - name: tool
+      required: true
+      enum: [kraken2, bracken]
+      description: Profiler that produced the count.
+    - name: db_name
+      required: true
+      description: Database name the handoff declared (the Kraken2/Bracken pair share it).
+    - name: taxon_id
+      required: true
+      description: NCBI taxonomy identifier as the native profile carried it.
+    - name: count
+      required: true
+      type: integer
+      description: Transcribed native count; never recomputed, never a relative abundance.
+    - name: count_semantics
+      required: true
+      enum: [classified_reads, estimated_reads]
+      description: What the count means (Kraken2 clade reads / Bracken re-estimated reads).
+    - name: pipeline
+      required: true
+      description: Adapter pipeline identity; always nf-core/taxprofiler.
+    - name: pipeline_version
+      required: true
+      description: Adapter pipeline version as declared by the handoff (2.0.1).
+    - name: run_id
+      required: true
+      description: TaxProfiler sub-run id the handoff declared (content-derived request id).
+    - name: source_file
+      required: true
+      description: Handoff-relative evidence copy of the native taxpasta table.
+    - name: profile_status
+      required: true
+      enum: [SUCCESS, NO_HITS, SKIPPED]
+      description: Stage-level outcome for this (tool, db_name) profile.
+
+taxonomic_profile_status:
+  identity:
+    - genome_id
+    - tool
+    - db_name
+  columns:
+    - name: genome_id
+      required: true
+      description: Parent genome identity from the workflow id-manifest (== sample_id).
+    - name: sample_id
+      required: true
+      description: Sample the read pair belongs to; must equal genome_id.
+    - name: tool
+      required: true
+      enum: [kraken2, bracken]
+      description: Profiler whose stage outcome this row records.
+    - name: db_name
+      required: true
+      description: Database name the handoff declared.
+    - name: status
+      required: true
+      enum: [SUCCESS, NO_HITS, SKIPPED]
+      description: >
+        Stage outcome. SUCCESS exactly when the transcribed counts are
+        non-zero; NO_HITS when the profile ran and produced zero counts (a
+        validated absence); SKIPPED when the stage was planned off. FAILED
+        is never written — a failed child never passes the dispatch gate.
+    - name: taxa_count
+      required: true
+      type: integer
+      description: Distinct taxa transcribed for this profile.
+    - name: total_count
+      required: true
+      type: integer
+      description: Sum of the transcribed counts for this profile.
+    - name: count_semantics
+      required: true
+      enum: [classified_reads, estimated_reads]
+      description: What the profile's counts mean.
+    - name: pipeline
+      required: true
+      description: Adapter pipeline identity; always nf-core/taxprofiler.
+    - name: pipeline_version
+      required: true
+      description: Adapter pipeline version as declared by the handoff.
+    - name: run_id
+      required: true
+      description: TaxProfiler sub-run id the handoff declared.
+
+provenance:
+  - Params:
+      - taxprofiler_kraken2_db (parent seam; path carried verbatim, never republished)
+      - taxprofiler_bracken_db (parent seam)
+      - taxprofiler_db_name (parent seam)
+  - Artifacts:
+      - profiles/<tool>__<db_name>.records.tsv (handoff records)
+      - evidence/taxpasta/<native table> (byte-for-byte native evidence copy)
+  - Sources:
+      - Adapter: TaxProfiler normalized handoff (run_manifest.yml manifest_version "1.1")

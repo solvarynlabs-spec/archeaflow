@@ -1,0 +1,2 @@
+file	format	type	num_seqs	sum_len	min_len	avg_len	max_len	N50	N90	GC
+sample1.fasta	FASTA	DNA	6	3175875	1000	529312	1200000	1000000	500000	62.5

@@ -1,0 +1,38 @@
+name: trimal
+description: Automated removal of spurious sequences and poorly aligned regions from a multiple sequence alignment
+keywords:
+  - alignment
+  - trimming
+  - phylogenetics
+  - comparative genomics
+tools:
+  - trimal:
+      description: A tool for the automated removal of spurious sequences or poorly aligned regions from a multiple sequence alignment
+      homepage: https://trimal.readthedocs.io
+      documentation: https://trimal.readthedocs.io
+      tool_dev_url: https://github.com/inab/trimal
+      doi: "10.1093/bioinformatics/btp348"
+      licence: ["GPL v3"]
+input:
+  - meta:
+      type: map
+      description: Groovy Map containing alignment/locus information, e.g. [ id:'core_genome' ]
+  - alignment:
+      type: file
+      description: Multiple sequence alignment FASTA (typically MAFFT output)
+      pattern: "*.{fa,fasta,aln}"
+output:
+  - alignment:
+      type: file
+      description: Trimmed multiple sequence alignment
+      pattern: "*.trimal.fasta"
+  - html:
+      type: file
+      description: Optional HTML summary of the trimming
+      pattern: "*.html"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

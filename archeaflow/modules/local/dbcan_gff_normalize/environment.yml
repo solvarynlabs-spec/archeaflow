@@ -1,0 +1,6 @@
+name: dbcan_gff_normalize
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12

@@ -1,0 +1,140 @@
+schema: archeaflow.mag_table
+version: "1.2"
+
+# Parent-side canonical MAG table (MAG05-C): one row per recovered binned
+# genome. This is the frozen contract for results/canonical/mag_table.tsv,
+# written by bin/builders/build_mag_table.py from the MAG05 normalized handoff
+# ADAPTER_RESULT_CONSUMER transports (docs/DATA_CONTRACTS.md "MAG").
+#
+# Columns are listed in the required output order. Columns 1-7 are required
+# on every row; 8-22 are optional and are transcribed verbatim when the
+# handoff provides them, left EMPTY (never fabricated) otherwise.
+#
+# Identity is the pair (genome_id, mag_id), unique across the table. genome_id
+# is the PARENT genome identity from the workflow id-manifest (== sample_id),
+# never the adapter record's mag.genome_id, which equals the adapter's own MAG
+# handle and is not parent identity.
+#
+# No MIMAG pass semantics anywhere: completeness/contamination are transcribed
+# QC values only, and there is no quality/pass column. binqc_status and
+# taxonomy_status carry the single token "SKIPPED" exactly when that stage
+# left no evidence in the handoff for that MAG; empty when the stage ran.
+#
+# mag_qc_status (1.2) is the per-MAG quality verdict and is deliberately not a
+# pass/fail: ASSESSED means this MAG's completeness/contamination evidence
+# exists and is transcribed, UNASSESSED means it does not and both value
+# columns stay empty. "Recovered" and "quality assessed" are separate facts —
+# MAG05 registers a bin whatever its quality — so a consumer must never read an
+# UNASSESSED row as a passing MAG. It is derived only from the presence of the
+# normalized QC record, never from a threshold, so it cannot manufacture a
+# verdict that the run did not measure.
+#
+# run_id is the MAG05 sub-run identity the handoff declares (the newly
+# contractual v1.1 field), NOT the parent pipeline session stamp. Path columns
+# (bin_fasta, source_assembly) are normalized-root-relative only.
+#
+# 1.1 -> 1.2: added mag_qc_status so an unmeasured MAG is explicit at canonical
+# level rather than being indistinguishable from a QC-passed one. Purely
+# additive; no column was removed, renamed, retyped or reordered, and the
+# adapter handoff contract is untouched (it remains manifest_version "1.1").
+#
+# 1.0 -> 1.1 (as in the adapter contract): v1.1 introduced run_id, binner,
+# native_bin_id and per-MAG fasta; canonical registration requires v1.1 so the
+# newly contractual fields are never silently lost. v1.0 tolerance lives in
+# the adapter parser, not here.
+
+columns:
+  - name: genome_id
+    required: true
+    description: Parent genome identity from the workflow id-manifest (== sample_id).
+  - name: sample_id
+    required: true
+    description: Sample the MAG was recovered from; must equal genome_id.
+  - name: mag_id
+    required: true
+    description: MAG handle the adapter assigned (canonical form, e.g. MAG_001).
+  - name: bin_fasta
+    required: true
+    description: Normalized-root-relative FASTAs path of the binned genome (declared fasta).
+  - name: source_assembly
+    required: true
+    description: Normalized-root-relative assembly the bins came from (layout convention).
+  - name: pipeline
+    required: true
+    description: Adapter pipeline identity; always nf-core/mag.
+  - name: pipeline_version
+    required: true
+    description: Adapter pipeline version as declared by the handoff.
+  - name: binner
+    required: false
+    description: Binning tool the adapter declared (semibin2, metabat2, ...).
+  - name: assembler
+    required: false
+    description: Parent MAG05 assembler choice (params.mag_assembler); never inferred.
+  - name: run_id
+    required: false
+    description: MAG05 sub-run id declared by the v1.1 handoff (e.g. sample1-minigut).
+  - name: native_bin_id
+    required: false
+    description: Bin id the adapter's pipeline used internally.
+  - name: completeness
+    required: false
+    type: number
+    description: CheckM-style completeness transcribed from the MAG QC file; empty when QC SKIPPED.
+  - name: contamination
+    required: false
+    type: number
+    description: CheckM-style contamination transcribed from the MAG QC file.
+  - name: binqc_status
+    required: false
+    enum: [SKIPPED]
+    description: SKIPPED exactly when the handoff has no QC evidence for this MAG.
+  - name: mag_qc_status
+    required: false
+    enum: [ASSESSED, UNASSESSED]
+    description: >-
+      Per-MAG quality verdict, never a pass/fail. ASSESSED exactly when the
+      handoff carries this MAG's normalized QC record, so completeness and
+      contamination are transcribed; UNASSESSED when it does not, so both stay
+      empty. An UNASSESSED MAG is unmeasured, not passing.
+  - name: classification
+    required: false
+    description: Genome taxonomy lineage as GTDB-Tk wrote it, never rank-split.
+  - name: taxonomy_status
+    required: false
+    enum: [SKIPPED]
+    description: SKIPPED exactly when the handoff declares no taxonomy evidence.
+  - name: taxonomy_framework
+    required: false
+    description: Framework (GTDB) from the normalized taxonomy metadata.
+  - name: taxonomy_tool
+    required: false
+    description: Classifier (GTDB-Tk) from the normalized taxonomy metadata.
+  - name: taxonomy_database
+    required: false
+    description: Database (GTDB) from the normalized taxonomy metadata.
+  - name: taxonomy_database_release
+    required: false
+    description: Database release (R232) from the normalized taxonomy metadata.
+  - name: taxonomy_marker_set
+    required: false
+    description: Marker set (ar122) from the normalized taxonomy metadata.
+  - name: taxonomy_tool_version
+    required: false
+    description: No producer emits it; always empty until a normalized source exists.
+
+identity:
+  - genome_id
+  - mag_id
+
+provenance:
+  - Params:
+      - assembler (parent seam; optional)
+  - Artifacts:
+      - bin_fasta (declared per-MAG fasta, relative)
+      - source_assembly (assembly/<sample>/<sample>.contigs.fa)
+      - QC file (qc/<sample>/<mag_id>_qc.tsv)
+      - Taxonomy summary (taxonomy/<sample>/gtdbtk.ar122.summary.tsv)
+      - Taxonomy metadata (run_manifest.taxonomy, taxonomy_metadata.yml)
+  - Sources:
+      - Adapter: MAG05 normalized handoff (run_manifest.yml manifest_version "1.1")

@@ -1,0 +1,351 @@
+<!--
+  ~ Copyright 2013-2026, Seqera Labs
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~     http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+<html>
+<head>
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1, maximum-scale=1">
+</head>
+<body>
+<pre class="mermaid" style="text-align: center;">
+%%{
+  init: {
+    'theme': 'base',
+    'themeVariables': {
+      'primaryColor': '#B6ECE2',
+      'primaryTextColor': '#160F26',
+      'primaryBorderColor': '#065647',
+      'lineColor': '#545555',
+      'clusterBkg': '#BABCBD22',
+      'clusterBorder': '#DDDEDE',
+      'fontFamily': 'arial'
+    }
+  }
+}%%
+flowchart TB
+    subgraph " "
+    v0["channel.fromPath"]
+    v1["run_id"]
+    v2["pipeline_version"]
+    v3["nextflow_version"]
+    v4["container_engine"]
+    v5["command_line"]
+    v6["input_samplesheet"]
+    v7["started_at"]
+    v8["database_specs"]
+    v15["channel.empty"]
+    v16["channel.empty"]
+    v30["channel.empty"]
+    v31["channel.empty"]
+    v32["channel.empty"]
+    v33["channel.empty"]
+    v34["channel.empty"]
+    v35["channel.empty"]
+    v36["channel.empty"]
+    v37["channel.empty"]
+    v38["channel.empty"]
+    v39["channel.empty"]
+    v40["channel.empty"]
+    v42["channel.empty"]
+    v44["channel.empty"]
+    v46["channel.empty"]
+    v48["channel.empty"]
+    v50["channel.empty"]
+    v52["channel.empty"]
+    v53["channel.empty"]
+    v54["channel.empty"]
+    v55["channel.empty"]
+    v58["channel.empty"]
+    v60["channel.of"]
+    v61["channel.empty"]
+    v68["channel.empty"]
+    v97["channel.empty"]
+    v106[" "]
+    v144["canonical_validator"]
+    v180["channel.empty"]
+    v182["channel.empty"]
+    end
+    v9(["PROVENANCE"])
+    subgraph " "
+    v10[" "]
+    v14["ch_samplesheet_identity_value"]
+    v28["ch_raw_reads"]
+    v41["ch_adapter_requests"]
+    v43["ch_adapter_result"]
+    v45["ch_adapter_request"]
+    v47["ch_adapter_versions"]
+    v49["ch_adapter_result_validated"]
+    v51["ch_adapter_artifacts"]
+    v56["ch_16s_selection"]
+    v59["ch_annotation_stage_done"]
+    v62["ch_comparative_stage_done"]
+    v84[" "]
+    v87[" "]
+    v88["iqtree_reports"]
+    v89["trees"]
+    v146["genome_ids"]
+    v147["taxonomic_profile_status"]
+    v148["taxonomic_profile"]
+    v149["mag"]
+    v150["bgc"]
+    v151["amp"]
+    v152["arg"]
+    v153["fastani_table"]
+    v154["mash_table"]
+    v155["qc"]
+    v156["genome"]
+    v157["taxonomy"]
+    v158["substrate_matrix"]
+    v159["cgc_summary_matrix"]
+    v160["cgc_annotation_matrix"]
+    v161["sulfatase_family_presence_absence"]
+    v162["sulfatase_family_matrix"]
+    v163["sulfatase_presence_absence"]
+    v164["sulfatase_matrix"]
+    v165["cazyme_presence_absence_resolved"]
+    v166["cazyme_presence_absence"]
+    v167["gene"]
+    v168["proteome_profile"]
+    v169["ssu_heterogeneity"]
+    v170["proteome"]
+    v171["protein"]
+    v173["versions"]
+    v181["ch_cazyme_report_for_atlas"]
+    v189["manifest"]
+    v190["report"]
+    v196[" "]
+    v197[" "]
+    end
+    subgraph "ARCHEAFLOW [ARCHEAFLOW]"
+    v63(["SELECT_REPRESENTATIVE_16S"])
+    subgraph "ARCHEAFLOW:COMPARATIVE_GENOMICS [COMPARATIVE_GENOMICS]"
+    v69(["MASH_SKETCH"])
+    v73(["MASH_PASTE"])
+    v75(["MASH_DIST"])
+    v79(["FASTANI"])
+    v81(["MAFFT"])
+    v83(["TRIMAL"])
+    v86(["IQTREE"])
+    v70(( ))
+    v71(( ))
+    v77(( ))
+    end
+    subgraph "ARCHEAFLOW:CANONICAL_DATA [CANONICAL_DATA]"
+    v145(["CANONICAL_TABLES"])
+    v96(( ))
+    v104(( ))
+    v107(( ))
+    v112(( ))
+    v114(( ))
+    v116(( ))
+    v118(( ))
+    v120(( ))
+    v122(( ))
+    v124(( ))
+    v126(( ))
+    v128(( ))
+    v130(( ))
+    v132(( ))
+    v134(( ))
+    v136(( ))
+    v137(( ))
+    v172(( ))
+    end
+    v178(["CAZYME_REPORT"])
+    subgraph "ARCHEAFLOW:REPORTING [REPORTING]"
+    v188(["ATLAS_TABLES"])
+    v183(( ))
+    v184(( ))
+    v185(( ))
+    v186(( ))
+    v191(( ))
+    end
+    v11(( ))
+    v12(( ))
+    subgraph "ARCHEAFLOW:INPUT_VALIDATION [INPUT_VALIDATION]"
+    v17(( ))
+    end
+    v29(( ))
+    v57(( ))
+    v65(( ))
+    v93(( ))
+    v174(( ))
+    v176(( ))
+    end
+    v195(["SOFTWARE_VERSIONS"])
+    v193(( ))
+    v0 --> v12
+    v1 --> v9
+    v2 --> v9
+    v3 --> v9
+    v4 --> v9
+    v5 --> v9
+    v6 --> v9
+    v7 --> v9
+    v8 --> v9
+    v9 --> v10
+    v9 --> v11
+    v12 --> v14
+    v15 --> v29
+    v16 --> v29
+    v17 --> v28
+    v30 --> v96
+    v30 --> v120
+    v31 --> v96
+    v31 --> v122
+    v32 --> v96
+    v32 --> v118
+    v33 --> v96
+    v33 --> v126
+    v34 --> v96
+    v34 --> v124
+    v35 --> v96
+    v35 --> v128
+    v36 --> v96
+    v36 --> v130
+    v37 --> v96
+    v37 --> v112
+    v38 --> v96
+    v38 --> v114
+    v39 --> v96
+    v39 --> v116
+    v40 --> v41
+    v42 --> v43
+    v44 --> v45
+    v46 --> v47
+    v48 --> v49
+    v50 --> v51
+    v52 --> v96
+    v53 --> v57
+    v54 --> v63
+    v54 --> v132
+    v55 --> v56
+    v58 --> v59
+    v60 --> v93
+    v61 --> v62
+    v63 --> v29
+    v63 --> v65
+    v63 --> v134
+    v68 --> v70
+    v57 --> v69
+    v69 --> v70
+    v69 --> v71
+    v71 --> v73
+    v73 --> v75
+    v73 --> v70
+    v75 --> v70
+    v75 --> v136
+    v77 --> v79
+    v79 --> v70
+    v79 --> v137
+    v65 --> v81
+    v81 --> v83
+    v81 --> v70
+    v83 --> v86
+    v83 --> v84
+    v83 --> v70
+    v86 --> v89
+    v86 --> v88
+    v86 --> v87
+    v86 --> v70
+    v97 --> v172
+    v106 --> v107
+    v144 --> v145
+    v11 --> v145
+    v96 --> v145
+    v104 --> v145
+    v107 --> v145
+    v112 --> v145
+    v114 --> v145
+    v116 --> v145
+    v118 --> v145
+    v120 --> v145
+    v122 --> v145
+    v124 --> v145
+    v126 --> v145
+    v128 --> v145
+    v130 --> v145
+    v132 --> v145
+    v134 --> v145
+    v136 --> v145
+    v137 --> v145
+    v145 --> v171
+    v145 --> v170
+    v145 --> v169
+    v145 --> v168
+    v145 --> v167
+    v145 --> v178
+    v145 --> v166
+    v145 --> v165
+    v145 --> v164
+    v145 --> v163
+    v145 --> v162
+    v145 --> v161
+    v145 --> v160
+    v145 --> v159
+    v145 --> v158
+    v145 --> v157
+    v145 --> v156
+    v145 --> v155
+    v145 --> v154
+    v145 --> v153
+    v145 --> v152
+    v145 --> v151
+    v145 --> v150
+    v145 --> v149
+    v145 --> v148
+    v145 --> v147
+    v145 --> v146
+    v145 --> v172
+    v145 --> v174
+    v145 --> v176
+    v145 --> v183
+    v145 --> v184
+    v145 --> v185
+    v172 --> v173
+    v11 --> v178
+    v174 --> v178
+    v176 --> v178
+    v178 --> v29
+    v178 --> v186
+    v180 --> v181
+    v182 --> v191
+    v11 --> v188
+    v183 --> v188
+    v184 --> v188
+    v185 --> v188
+    v186 --> v188
+    v188 --> v190
+    v188 --> v189
+    v188 --> v191
+    v193 --> v195
+    v195 --> v197
+    v195 --> v196
+    v12 --> v17
+    v17 --> v57
+    v70 --> v29
+    v191 --> v29
+    v29 --> v193
+    v57 --> v77
+    v57 --> v104
+    v70 --> v93
+    v93 --> v107
+
+</pre>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true, maxTextSize: Number.MAX_SAFE_INTEGER, maxEdges: Number.MAX_SAFE_INTEGER });
+</script>
+</body>
+</html>

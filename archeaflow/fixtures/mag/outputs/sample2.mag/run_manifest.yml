@@ -1,0 +1,17 @@
+manifest_version: "1.1"
+pipeline: nf-core/mag
+pipeline_version: "5.5.0"
+run_id: sample2-minigut
+samples:
+  - sample_id: sample2
+mags:
+  - mag_id: MAG_002
+    sample_id: sample2
+    binner: metabat2
+    native_bin_id: depth-2000-20/bins/MAG_002.fa
+    fasta: bins/sample2/MAG_002.fa
+  - mag_id: MAG_003
+    sample_id: sample2
+    binner: metabat2
+    native_bin_id: depth-2000-20/bins/MAG_003.fa
+    fasta: bins/sample2/MAG_003.fa

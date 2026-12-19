@@ -1,0 +1,73 @@
+name: merge_qc
+description: >
+  Merges SeqKit/QUAST/CheckM2/BUSCO/Barrnap/tRNAscan-SE/Kraken2/GTDB-Tk
+  output into one table, applies the MIMAG gate (qc_thresholds.yml), and
+  splits samples into passed/failed genome lists. Pipeline-specific glue
+  (bin/merge_qc.py), not a published tool — see the caveat comment at the
+  top of that script before trusting its output on a real run.
+keywords:
+  - qc
+  - mimag
+  - summary
+tools:
+  - merge_qc:
+      description: ArcheaFlow-internal QC aggregation script
+      homepage: null
+      documentation: null
+      tool_dev_url: null
+      licence: []
+input:
+  - seqkit_files:
+      type: file
+      description: Collected SeqKit stats TSVs (one per sample)
+  - quast_dirs:
+      type: directory
+      description: Collected QUAST per-sample result directories
+  - checkm2_dirs:
+      type: directory
+      description: Collected CheckM2 per-sample result directories
+  - busco_dirs:
+      type: directory
+      description: Collected BUSCO per-sample result directories
+  - barrnap_files:
+      type: file
+      description: Collected Barrnap GFF files (one per sample)
+  - trnascan_files:
+      type: file
+      description: Collected tRNAscan-SE output files (one per sample)
+  - kraken2_files:
+      type: file
+      description: Collected Kraken2 report files (one per sample)
+  - gtdbtk_dirs:
+      type: directory
+      description: Collected GTDB-Tk per-sample result directories
+  - thresholds:
+      type: file
+      description: qc_thresholds.yml (MIMAG gate definition)
+output:
+  - tsv:
+      type: file
+      description: Combined QC summary, one row per sample
+      pattern: "qc_summary.tsv"
+  - xlsx:
+      type: file
+      description: Same summary as an Excel workbook
+      pattern: "qc_summary.xlsx"
+  - json:
+      type: file
+      description: Same summary as JSON records
+      pattern: "qc_summary.json"
+  - passed:
+      type: file
+      description: Sample IDs that passed the MIMAG gate
+      pattern: "passed_genomes.tsv"
+  - failed:
+      type: file
+      description: Sample IDs that failed or couldn't be classified
+      pattern: "failed_genomes.tsv"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

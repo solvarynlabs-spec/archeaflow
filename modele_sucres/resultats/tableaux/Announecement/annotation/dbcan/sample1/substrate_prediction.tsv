@@ -1,0 +1,7 @@
+#cgcid	PULID	dbCAN-PUL substrate	bitscore	signature pairs	dbCAN-sub substrate	dbCAN-sub substrate score	esm2_substrats_des_proteines	esm2_proteines_et_substrats
+NZ_CP054708.1|CGC11	PUL0395	arabinan	1395.5	CAZyme-CAZyme;CAZyme-CAZyme;CAZyme-CAZyme;CAZyme-CAZyme;CAZyme-CAZyme;TC-TC				
+NZ_CP054708.1|CGC14	PUL0748	glycogen	447.0	CAZyme-CAZyme;CAZyme-CAZyme			starch	NZ_CP054708.1_276=starch
+NZ_CP054708.1|CGC15	PUL0148	carrageenan	1726.0	CAZyme-CAZyme;CAZyme-CAZyme;CAZyme-CAZyme;CAZyme-CAZyme;CAZyme-CAZyme	arabinogalactan	2.0		
+NZ_CP054708.1|CGC19	PUL0088	raffinose	155.60000000000002	TC-TC;CAZyme-CAZyme			starch	NZ_CP054708.1_531=starch
+NZ_CP054708.1|CGC8	PUL0610	xylan	1461.0	CAZyme-CAZyme;CAZyme-CAZyme;CAZyme-CAZyme	xylan	2.0		
+NZ_CP054708.1|CGC9	PUL0390	xylan	1344.0	TC-TC;TC-TC;TC-TC;TC-TC;TC-TC;TC-TC;CAZyme-CAZyme			xylan	NZ_CP054708.1_80=xylan

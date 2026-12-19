@@ -1,0 +1,200 @@
+nextflow_process {
+
+    name "Test Process IDENTITY_PHASE3_PREFLIGHT — submission classification and persistent root gate"
+    script "modules/local/identity_phase3_preflight/main.nf"
+    process "IDENTITY_PHASE3_PREFLIGHT"
+
+    def parentPython = System.getenv("IDENTITY_PARENT_PYTHON") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/runtime/parent-py312/bin/python"
+    def parentProvenance = System.getenv("IDENTITY_PARENT_PROVENANCE") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/identity/1.1.0/parent.provenance.json"
+
+    def writeFile = { String path, String text ->
+        def file = new File(path)
+        file.parentFile.mkdirs()
+        file.text = text
+    }
+
+    def writeCanonicalSheet = { String path ->
+        writeFile(path, "sample_id,project_id,project_sample_key\nS1,project-A,sample-1\n")
+        return path
+    }
+
+    def writeLegacySheet = { String path ->
+        writeFile(path, "sample_id\nOLD-1\n")
+        return path
+    }
+
+    def writeMixedSheet = { String path ->
+        writeFile(path, "sample_id,project_id,project_sample_key\nS1,project-A,sample-1\nOLD-1\n")
+        return path
+    }
+
+    def writeConfig = { String path ->
+        writeFile(path, '{"biosample_policy": null}\n')
+        return path
+    }
+
+    test("an all-canonical submission reports canonical mode and an isolated, lockable root") {
+
+        setup {
+            new File("${outputDir}/identity_root").mkdirs()
+            writeCanonicalSheet("${outputDir}/samplesheet.csv")
+            writeConfig("${outputDir}/identity_config.json")
+        }
+
+        when {
+            process {
+                """
+                input[0] = "${parentPython}"
+                input[1] = "${parentProvenance}"
+                input[2] = "${outputDir}/identity_root"
+                input[3] = "${outputDir}"
+                input[4] = "${outputDir}/work"
+                input[5] = "${outputDir}/results"
+                input[6] = "${outputDir}/samplesheet.csv"
+                input[7] = "${outputDir}/identity_config.json"
+                """
+            }
+        }
+
+        then {
+            def slurper = new groovy.json.JsonSlurper()
+            def preflight = slurper.parseText(path(process.out.preflight[0]).text)
+            assert process.success
+            assert preflight.command == "phase3-preflight"
+            assert preflight.status == "ok"
+            assert preflight.contract_version == "phase3_identity_v1"
+            assert preflight.submission_mode == "canonical"
+            assert preflight.sample_count == 1
+            assert path(process.out.versions[0]).text.contains("archeaflow_identity: 1.1.0")
+        }
+    }
+
+    test("an all-legacy submission reports legacy mode") {
+
+        setup {
+            new File("${outputDir}/identity_root").mkdirs()
+            writeLegacySheet("${outputDir}/legacy_samplesheet.csv")
+            writeConfig("${outputDir}/identity_config.json")
+        }
+
+        when {
+            process {
+                """
+                input[0] = "${parentPython}"
+                input[1] = "${parentProvenance}"
+                input[2] = "${outputDir}/identity_root"
+                input[3] = "${outputDir}"
+                input[4] = "${outputDir}/work"
+                input[5] = "${outputDir}/results"
+                input[6] = "${outputDir}/legacy_samplesheet.csv"
+                input[7] = "${outputDir}/identity_config.json"
+                """
+            }
+        }
+
+        then {
+            def slurper = new groovy.json.JsonSlurper()
+            def preflight = slurper.parseText(path(process.out.preflight[0]).text)
+            assert process.success
+            assert preflight.status == "ok"
+            assert preflight.submission_mode == "legacy"
+            assert preflight.sample_count == 1
+        }
+    }
+
+    test("a mixed submission is rejected before root isolation work") {
+
+        setup {
+            new File("${outputDir}/identity_root").mkdirs()
+            writeMixedSheet("${outputDir}/mixed_samplesheet.csv")
+            writeConfig("${outputDir}/identity_config.json")
+        }
+
+        when {
+            process {
+                """
+                input[0] = "${parentPython}"
+                input[1] = "${parentProvenance}"
+                input[2] = "${outputDir}/identity_root"
+                input[3] = "${outputDir}"
+                input[4] = "${outputDir}/work"
+                input[5] = "${outputDir}/results"
+                input[6] = "${outputDir}/mixed_samplesheet.csv"
+                input[7] = "${outputDir}/identity_config.json"
+                """
+            }
+        }
+
+        then {
+            assert process.failed
+            def log = (process.stdout + process.stderr).join("\n")
+            assert log.contains("consistently canonical or legacy-only")
+            assert !log.contains("inside Nextflow work directory")
+            assert !new File("${outputDir}/identity_root/v1").exists()
+        }
+    }
+
+    test("a root inside the Nextflow work directory fails during preflight") {
+
+        setup {
+            new File("${outputDir}/work/identity_root").mkdirs()
+            writeCanonicalSheet("${outputDir}/samplesheet.csv")
+            writeConfig("${outputDir}/identity_config.json")
+        }
+
+        when {
+            process {
+                """
+                input[0] = "${parentPython}"
+                input[1] = "${parentProvenance}"
+                input[2] = "${outputDir}/work/identity_root"
+                input[3] = "${outputDir}"
+                input[4] = "${outputDir}/work"
+                input[5] = "${outputDir}/results"
+                input[6] = "${outputDir}/samplesheet.csv"
+                input[7] = "${outputDir}/identity_config.json"
+                """
+            }
+        }
+
+        then {
+            assert process.failed
+            def log = (process.stdout + process.stderr).join("\n")
+            assert log.contains("identity root")
+            assert log.contains("inside Nextflow work directory")
+        }
+    }
+
+    test("a root inside the resolved output directory fails during preflight") {
+
+        setup {
+            new File("${outputDir}/results/identity_root").mkdirs()
+            writeCanonicalSheet("${outputDir}/samplesheet.csv")
+            writeConfig("${outputDir}/identity_config.json")
+        }
+
+        when {
+            process {
+                """
+                input[0] = "${parentPython}"
+                input[1] = "${parentProvenance}"
+                input[2] = "${outputDir}/results/identity_root"
+                input[3] = "${outputDir}"
+                input[4] = "${outputDir}/work"
+                input[5] = "${outputDir}/results"
+                input[6] = "${outputDir}/samplesheet.csv"
+                input[7] = "${outputDir}/identity_config.json"
+                """
+            }
+        }
+
+        then {
+            assert process.failed
+            def log = (process.stdout + process.stderr).join("\n")
+            assert log.contains("identity root")
+            assert log.contains("inside resolved pipeline output directory")
+        }
+    }
+}

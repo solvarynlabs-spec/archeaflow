@@ -1,0 +1,48 @@
+name: dbcan
+description: CAZyme family annotation and CAZyme Gene Cluster (CGC) prediction with substrate assignment — the core tool behind the CAZyme repertoire and sulfatase CGC work
+keywords:
+  - cazyme
+  - cgc
+  - carbohydrate-active enzymes
+  - substrate prediction
+tools:
+  - dbcan:
+      description: Automated CAZyme and CAZyme Gene Cluster (CGC) annotation, with dbCAN-sub substrate prediction
+      homepage: https://bcb.unl.edu/dbCAN2/
+      documentation: https://run-dbcan.readthedocs.io
+      tool_dev_url: https://github.com/linnabrown/run_dbcan
+      doi: "10.1093/nar/gkad328"
+      licence: ["GPL v3"]
+input:
+  - meta:
+      type: map
+      description: Groovy Map containing sample information, e.g. [ id:'sample1' ]
+  - faa:
+      type: file
+      description: Predicted protein FASTA (from Prodigal)
+      pattern: "*.faa"
+  - gff:
+      type: file
+      description: Gene coordinate GFF matching the faa (from Prodigal) — required for CGC-Finder
+      pattern: "*.gff"
+  - db:
+      type: directory
+      description: dbCAN database directory, from `run_dbcan database`
+output:
+  - overview:
+      type: file
+      description: Combined CAZyme family calls (HMMER/DIAMOND/dbCAN-sub consensus) per gene
+      pattern: "*/overview.txt"
+  - cgc:
+      type: file
+      description: CAZyme Gene Cluster predictions with substrate calls (filename varies by dbCAN version)
+      pattern: "*/cgc*"
+  - results:
+      type: directory
+      description: Full dbCAN output directory
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

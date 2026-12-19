@@ -1,0 +1,11 @@
+name: canonical_tables
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  # Same pins as modules/local/merge_qc/environment.yml — the builders and
+  # merge_qc.py run on the same interpreter and the same pandas API. No
+  # openpyxl: the canonical layer emits TSV only.
+  - python=3.11
+  - pandas=2.2
+  - pyyaml=6.0

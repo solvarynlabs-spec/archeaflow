@@ -1,0 +1,72 @@
+nextflow_process {
+
+    name "Test CAPABILITY_PLANNER"
+    script "modules/local/capability_planner/main.nf"
+    process "CAPABILITY_PLANNER"
+
+    // Stage 2D: the process is the parent DAG's interface to the capability
+    // planner. It feeds a plan-request JSON (built upstream by
+    // CAPABILITY_PLANNING) to bin/planners/capability_planner.py and emits the
+    // plan file. This test pins the wire contract: the planner runs once per
+    // request, the plan names DISPATCH_ADAPTER for FUNCScan-owned capabilities
+    // with an assembled FASTA and REUSE_PARENT for parent-owned ones, and an
+    // unknown capability fails the task loudly.
+
+    test("dispatches amp/arg/bgc, reuses parent cazyme") {
+
+        when {
+            process {
+                """
+                input[0] = '{"version":1,"requested_capabilities":["amp","arg","bgc","cazyme"],' +
+                           '"run_context":{"parent_stages":{"dbcan":true}},' +
+                           '"samples":[{"sample_id":"s1","has_fasta":true,"has_assembly_input":false}]}'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.plan.size() == 1
+
+            def plan = new groovy.json.JsonSlurper().parse(new File(process.out.plan[0].toString()))
+            assert plan.version == 1
+
+            def decisions = plan.decisions as List
+            def decision = { capability ->
+                decisions.find { it.capability == capability && it.sample_id == "s1" }
+            }
+            assert decision("amp").action == "DISPATCH_ADAPTER"
+            assert decision("amp").adapter == "funcscan"
+            assert decision("amp").context.input_mode == "genome"
+            assert decision("arg").action == "DISPATCH_ADAPTER"
+            assert decision("bgc").action == "DISPATCH_ADAPTER"
+            // Parent-owned capability: reuse, never a duplicate FUNCScan path.
+            assert decision("cazyme").action == "REUSE_PARENT"
+            assert decision("cazyme").adapter == null
+
+            // The plan's per-sample view is what the request producers join on.
+            assert plan.samples.size() == 1
+            assert plan.samples[0].sample_id == "s1"
+            assert plan.samples[0].funcscan == ["amp", "arg", "bgc"]
+            assert plan.samples[0].mag == null
+        }
+    }
+
+    test("unknown capability fails the task loudly") {
+
+        when {
+            process {
+                """
+                input[0] = '{"version":1,"requested_capabilities":["nope"],' +
+                           '"run_context":{},"samples":[{"sample_id":"s1","has_fasta":true}]}'
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("unknown capability")
+        }
+    }
+}

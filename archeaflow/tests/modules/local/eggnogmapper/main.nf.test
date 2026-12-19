@@ -1,0 +1,46 @@
+nextflow_process {
+
+    name "Test Process EGGNOGMAPPER"
+    script "modules/local/eggnogmapper/main.nf"
+    process "EGGNOGMAPPER"
+
+    test("stub: emits eggNOG annotation outputs with metadata intact") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'GCA_900110615',
+                      sample_id: 'GCA_900110615',
+                      genome_id: 'GCA_900110615' ],
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample1.faa")
+                ]
+
+                input[1] = file(
+                    "\${projectDir}/tests/workflow/test_data/dummy_db/eggnog",
+                    type: 'dir'
+                )
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            assert path(process.out.annotations[0][1]).fileName.toString() ==
+                "GCA_900110615.emapper.annotations"
+
+            assert process.out.annotations[0][0].genome_id ==
+                "GCA_900110615"
+
+            assert process.out.annotations[0][0].id ==
+                "GCA_900110615"
+
+            assert process.out.seed_orthologs
+
+            assert process.out.versions
+        }
+    }
+}

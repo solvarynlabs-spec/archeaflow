@@ -1,0 +1,79 @@
+nextflow_workflow {
+
+    name "Test QC"
+    script "subworkflows/local/qc/main.nf"
+    workflow "QC"
+
+    test("single small contig set - should produce merged qc summary and multiqc report") {
+
+        options "-stub-run"
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of([
+                    [ id: 'test_sample' ],
+                    file("\${projectDir}/tests/subworkflows/local/qc/test_data/sample1.fasta")
+                ])
+                input[1] = file("\${projectDir}/tests/subworkflows/local/qc/test_data/dummy_db/checkm2/uniref100.KO.1.dmnd")
+                input[2] = file("\${projectDir}/tests/subworkflows/local/qc/test_data/dummy_db/gtdbtk")
+                input[3] = file("\${projectDir}/tests/subworkflows/local/qc/test_data/dummy_db/kraken2")
+                input[4] = file("\${projectDir}/tests/subworkflows/local/qc/test_data/dummy_db/busco_lineage")
+                input[5] = file("\${projectDir}/assets/qc_thresholds.yml")
+                input[6] = file("\${projectDir}/assets/multiqc_config.yml")
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.qc_summary_tsv
+            assert workflow.out.passed_genomes
+            assert workflow.out.failed_genomes
+            assert workflow.out.multiqc_report
+            assert workflow.out.versions
+        }
+    }
+
+    test("raw-reads-only sample - QC MultiQC skipped cleanly, not a missing-output failure") {
+
+        options "-stub-run"
+
+        when {
+            workflow {
+                """
+                // No FASTA at QC stage: a raw-reads-only sample. Every
+                // FASTA-derived QC channel is empty (MAG-derived assemblies
+                // join after the QC stage by design), so only MERGE_QC runs
+                // and the MultiQC gate must skip instead of staging an
+                // input set MultiQC cannot parse and failing with
+                // "Missing output file(s) multiqc_report.html".
+                input[0] = Channel.empty()
+                input[1] = file("\${projectDir}/tests/subworkflows/local/qc/test_data/dummy_db/checkm2/uniref100.KO.1.dmnd")
+                input[2] = file("\${projectDir}/tests/subworkflows/local/qc/test_data/dummy_db/gtdbtk")
+                input[3] = file("\${projectDir}/tests/subworkflows/local/qc/test_data/dummy_db/kraken2")
+                input[4] = file("\${projectDir}/tests/subworkflows/local/qc/test_data/dummy_db/busco_lineage")
+                input[5] = file("\${projectDir}/assets/qc_thresholds.yml")
+                input[6] = file("\${projectDir}/assets/multiqc_config.yml")
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            // MERGE_QC still produced the QC summary and gate files.
+            assert workflow.out.qc_summary_tsv
+            assert workflow.out.passed_genomes
+            assert workflow.out.failed_genomes
+
+            // No QC tool reports exist, so no QC-stage MultiQC report is
+            // emitted — the honest outcome. The empty emit must not fail
+            // the workflow the way a staged-but-unparseable input set did.
+            assert !workflow.out.multiqc_report
+
+            // Version reporting is preserved for the tools that ran.
+            assert workflow.out.versions
+        }
+    }
+}

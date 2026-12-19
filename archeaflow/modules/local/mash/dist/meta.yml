@@ -1,0 +1,35 @@
+name: mash_dist
+description: Estimate pairwise MinHash (Mash) distances between all genomes in a combined sketch
+keywords:
+  - minhash
+  - distance
+  - ani
+  - comparative genomics
+tools:
+  - mash:
+      description: Fast sequence distance estimator that uses MinHash
+      homepage: https://mash.readthedocs.io
+      documentation: https://mash.readthedocs.io
+      tool_dev_url: https://github.com/marbl/Mash
+      doi: "10.1186/s13059-016-0997-x"
+      licence: ["BSD-3-Clause"]
+input:
+  - reference:
+      type: file
+      description: Reference sketch, FASTA, or FASTQ (typically the combined multi-genome sketch from MASH_PASTE)
+      pattern: "*.{msh,fa,fasta,fna}"
+  - query:
+      type: file
+      description: Query sketch, FASTA, or FASTQ (typically the same combined sketch, for an all-vs-all matrix)
+      pattern: "*.{msh,fa,fasta,fna}"
+output:
+  - dist:
+      type: file
+      description: Native Mash distance output — reference, query, distance, p-value, shared-hashes (no header)
+      pattern: "*.tsv"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

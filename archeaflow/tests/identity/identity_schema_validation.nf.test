@@ -1,0 +1,157 @@
+nextflow_process {
+
+    name "Test IDENTITY schema validation — canonical and legacy samplesheet identity columns"
+    script "modules/local/identity_request_digest/main.nf"
+    process "IDENTITY_REQUEST_DIGEST"
+
+    def parentPython = System.getenv("IDENTITY_PARENT_PYTHON") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/runtime/parent-py312/bin/python"
+    def parentProvenance = System.getenv("IDENTITY_PARENT_PROVENANCE") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/identity/1.1.0/parent.provenance.json"
+
+    test("canonical project_id/project_sample_key columns resolve to a stable sample key") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'S1' ],
+                    'mag',
+                    [
+                        run_id: 'nf-test-schema-canonical-001',
+                        pipeline: 'nf-core/mag',
+                        pipeline_version: '5.5.0',
+                        parameters: [ threads: 1 ],
+                        inputs: [[
+                            sample_id: 'S1',
+                            short_reads_1: 'S1_R1.fastq',
+                            short_reads_2: 'S1_R2.fastq'
+                        ]]
+                    ],
+                    [
+                        file("${projectDir}/tests/identity/test_data/S1_R1.fastq"),
+                        file("${projectDir}/tests/identity/test_data/S1_R2.fastq")
+                    ]
+                ]
+                input[1] = file("${projectDir}/tests/identity/test_data/identity_samplesheet.csv")
+                input[2] = file("${projectDir}/assets/identity_config.json")
+                input[3] = "${parentPython}"
+                input[4] = "${parentProvenance}"
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def payload = new groovy.json.JsonSlurper().parseText(
+                path(process.out.identity_digest[0]).text
+            )
+            assert payload.records.size() == 1
+            def record = payload.records[0]
+            assert record.sample_key ==~ /[0-9a-f]{64}/
+            assert record.request_digest ==~ /[0-9a-f]{64}/
+            assert record.sample_id == record.sample_key
+            assert record.identity_source == 'project'
+            assert record.legacy_sample_id == null
+        }
+    }
+
+    test("legacy-only samplesheet rows are accepted without canonical columns") {
+
+        setup {
+            def sheet = "${outputDir}/legacy_samplesheet.csv"
+            new File(sheet).text = "sample_id\nOLD\n"
+        }
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'OLD' ],
+                    'mag',
+                    [
+                        run_id: 'nf-test-schema-legacy-001',
+                        pipeline: 'nf-core/mag',
+                        pipeline_version: '5.5.0',
+                        parameters: [ threads: 1 ],
+                        inputs: [[
+                            sample_id: 'OLD',
+                            short_reads_1: 'S1_R1.fastq',
+                            short_reads_2: 'S1_R2.fastq'
+                        ]]
+                    ],
+                    [
+                        file("${projectDir}/tests/identity/test_data/S1_R1.fastq"),
+                        file("${projectDir}/tests/identity/test_data/S1_R2.fastq")
+                    ]
+                ]
+                input[1] = file("${outputDir}/legacy_samplesheet.csv")
+                input[2] = file("${projectDir}/assets/identity_config.json")
+                input[3] = "${parentPython}"
+                input[4] = "${parentProvenance}"
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def payload = new groovy.json.JsonSlurper().parseText(
+                path(process.out.identity_digest[0]).text
+            )
+            assert payload.records.size() == 1
+            def record = payload.records[0]
+            assert record.sample_key == 'OLD'
+            assert record.identity_source == 'legacy'
+            assert record.request_digest ==~ /[0-9a-f]{64}/
+            assert record.legacy_sample_id == 'OLD'
+        }
+    }
+
+    test("mixed canonical and legacy rows are rejected by the identity schema") {
+
+        setup {
+            def sheet = "${outputDir}/mixed_samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,project_id,project_sample_key,legacy_sample_id
+                S1,P,K1,
+                OLD,,,OLD
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'S1' ],
+                    'mag',
+                    [
+                        run_id: 'nf-test-schema-mixed-001',
+                        pipeline: 'nf-core/mag',
+                        pipeline_version: '5.5.0',
+                        parameters: [ threads: 1 ],
+                        inputs: [[
+                            sample_id: 'S1',
+                            short_reads_1: 'S1_R1.fastq',
+                            short_reads_2: 'S1_R2.fastq'
+                        ]]
+                    ],
+                    [
+                        file("${projectDir}/tests/identity/test_data/S1_R1.fastq"),
+                        file("${projectDir}/tests/identity/test_data/S1_R2.fastq")
+                    ]
+                ]
+                input[1] = file("${outputDir}/mixed_samplesheet.csv")
+                input[2] = file("${projectDir}/assets/identity_config.json")
+                input[3] = "${parentPython}"
+                input[4] = "${parentProvenance}"
+                """
+            }
+        }
+
+        then {
+            assert !process.success
+            def log = (process.stdout + process.stderr).join("\n")
+            assert log.contains("consistently canonical or legacy-only")
+        }
+    }
+}

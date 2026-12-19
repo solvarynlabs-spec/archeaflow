@@ -1,0 +1,57 @@
+nextflow_process {
+
+    name "Test Process DBCAN_GFF_NORMALIZE"
+    script "modules/local/dbcan_gff_normalize/main.nf"
+    process "DBCAN_GFF_NORMALIZE"
+
+    test("normalizes Prodigal FAA/GFF IDs into the dbCAN-compatible identity contract") {
+
+        when {
+            process {
+                """
+                input[0] = [
+
+                    [
+                        id: 'sample1',
+                        sample_id: 'sample1',
+                        genome_id: 'sample1'
+                    ],
+
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample1.faa"),
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample1.prodigal.gff")
+                ]
+                """
+            }
+        }
+
+        then {
+
+            assert process.success
+            assert process.out.gff
+            assert process.out.versions
+
+            def gff = path(process.out.gff[0][1]).text
+
+            assert gff.contains("ID=")
+            assert gff.contains("protein_id=")
+
+            def cds = gff.readLines().findAll {
+                it && !it.startsWith("#") && it.split("\t").size() == 9
+            }
+
+            assert cds
+            assert cds.every { line ->
+
+                def attrs = line.split("\t", -1)[8]
+
+                def id = (attrs =~ /(?:^|;)ID=([^;]+)/)[0][1]
+                def protein = (attrs =~ /(?:^|;)protein_id=([^;]+)/)[0][1]
+
+                id == protein
+            }
+
+            def versions = path(process.out.versions[0]).text
+            assert versions.contains("python")
+        }
+    }
+}

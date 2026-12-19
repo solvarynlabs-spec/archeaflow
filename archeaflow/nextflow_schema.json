@@ -1,0 +1,630 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/archeaflow/archeaflow/master/nextflow_schema.json",
+    "title": "archeaflow pipeline parameters",
+    "description": "Comparative & evolutionary genomics of haloarchaeal CAZyme/sulfatase repertoires",
+    "type": "object",
+    "$defs": {
+        "input_output_options": {
+            "title": "Input/output options",
+            "type": "object",
+            "fa_icon": "fas fa-terminal",
+            "description": "Define where the pipeline should find input data and save output data.",
+            "required": ["input", "outdir"],
+            "properties": {
+                "input": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_input.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.csv$",
+                    "description": "Path to comma-separated file containing assembled genomes and/or raw-read pairs.",
+                    "help_text": "A CSV with the header `sample_id,fasta_path` (existing assembled-genome contract, unchanged) and optional `short_reads_1,short_reads_2,assembly` columns for MAG05 raw-read rows (requires `--skip_adapters=false`). `sample_id` must be unique and becomes the genome's canonical `genome_id`; `fasta_path` points at a nucleotide assembly FASTA. A row declaring read files must declare both mates; the optional `assembly` column names a pre-existing assembly for MAG05's `raw_reads_plus_assembly` mode. FASTA-only rows never invoke MAG05. Read rows dispatched to TaxProfiler (`--taxprofiler_profiling 'taxonomic_profiling'`) must additionally declare `instrument_platform`; `run_accession` is optional (when omitted, the adapter assigns a deterministic `sample_id` fallback and records the assignment source). Additive Phase 2 identity columns `biosample_accession`, `project_id`+`project_sample_key`, `sample_scope_token`+`submitted_label`, or `legacy_sample_id` resolve under BioSample -> Project -> Runscope -> Legacy precedence; canonical sources must not be mixed, and a submitted label alone is not an identity.",
+                    "fa_icon": "fas fa-file-csv"
+                },
+                "outdir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "The output directory where the results will be saved. Absolute paths are recommended on cloud infrastructure.",
+                    "fa_icon": "fas fa-folder-open"
+                }
+            }
+        },
+        "reference_databases": {
+            "title": "Reference databases",
+            "type": "object",
+            "fa_icon": "fas fa-database",
+            "description": "Paths to locally prepared reference databases. ArcheaFlow never downloads databases at run time.",
+            "help_text": "Every database must be downloaded and placed on the execution host before launching — see docs/DATABASE_SETUP.md for per-database instructions, expected layout and disk requirements (~150 GB total). The pipeline validates each path at startup and fails fast with an explanatory message rather than part-way through a long run.",
+            "properties": {
+                "checkm2_db": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "CheckM2 database directory (required unless --skip_qc).",
+                    "help_text": "Prepared with `checkm2 database --download --path <dir>`. Expected to contain the DIAMOND database file.",
+                    "fa_icon": "fas fa-database"
+                },
+                "gtdbtk_db": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "GTDB-Tk reference data directory (required unless --skip_qc). ~98 GB.",
+                    "help_text": "Passed to the tool via GTDBTK_DATA_PATH. Must contain taxonomy/, markers/, metadata/ and msa/.",
+                    "fa_icon": "fas fa-database"
+                },
+                "kraken2_db": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "Kraken2 index directory (required unless --skip_qc). 50-100 GB.",
+                    "help_text": "Must contain hash.k2d, opts.k2d and taxo.k2d. This is the one database whose structural check is a hard failure, since its layout is stable across versions.",
+                    "fa_icon": "fas fa-database"
+                },
+                "busco_lineage": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "Offline BUSCO lineage dataset directory, e.g. archaea_odb10 (required unless --skip_qc).",
+                    "fa_icon": "fas fa-database"
+                },
+                "dbcan_db": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "dbCAN database directory (required unless --skip_annotation).",
+                    "fa_icon": "fas fa-database"
+                },
+                "eggnog_db": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "eggNOG-mapper data directory (required unless --skip_annotation). ~4 GB.",
+                    "help_text": "Must contain eggnog.db and eggnog_proteins.dmnd.",
+                    "fa_icon": "fas fa-database"
+                },
+                "interproscan_db": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "InterProScan 5.x data directory, release-matched to the pinned binary (required unless --skip_annotation). 100+ GB.",
+                    "help_text": "InterProScan 5.x has no CLI flag for its data directory, so this path is bind-mounted over the container's data directory. A container engine (docker/singularity) is therefore REQUIRED when annotation is enabled; under -profile conda the module fails rather than silently annotating against the wrong database.",
+                    "fa_icon": "fas fa-database"
+                }
+            }
+        },
+        "quality_control": {
+            "title": "Quality control",
+            "type": "object",
+            "fa_icon": "fas fa-check-double",
+            "description": "Genome QC thresholds and gating behaviour.",
+            "properties": {
+                "qc_gate_mode": {
+                    "type": "string",
+                    "default": "report_only",
+                    "enum": ["report_only", "hard_gate"],
+                    "description": "What to do with genomes that fail QC.",
+                    "help_text": "`report_only` records the verdict and analyses every genome. `hard_gate` passes only genomes whose MIMAG band is listed in `gate.pass_bands` in the thresholds file (default: high_quality and medium_quality) to annotation and comparative genomics.",
+                    "fa_icon": "fas fa-filter"
+                },
+                "qc_thresholds": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "YAML file of MIMAG thresholds and gate policy.",
+                    "help_text": "Defaults to assets/qc_thresholds.yml. Also defines `gate.pass_bands`, the explicit list of MIMAG bands allowed past the QC gate.",
+                    "fa_icon": "fas fa-sliders-h"
+                }
+            }
+        },
+        "process_skipping_options": {
+            "title": "Process skipping options",
+            "type": "object",
+            "fa_icon": "fas fa-fast-forward",
+            "description": "Skip individual analysis stages.",
+            "properties": {
+                "skip_qc": {
+                    "type": "boolean",
+                    "description": "Skip the whole QC stage (QUAST, SeqKit, CheckM2, GTDB-Tk, Kraken2, BUSCO, Barrnap, tRNAscan-SE).",
+                    "help_text": "Skipping QC also removes the taxonomy and QC canonical tables from the output, since nothing produces their inputs.",
+                    "fa_icon": "fas fa-fast-forward"
+                },
+                "skip_annotation": {
+                    "type": "boolean",
+                    "description": "Skip gene prediction and functional annotation (Prodigal, dbCAN, eggNOG-mapper, InterProScan).",
+                    "help_text": "Skipping annotation removes the protein, gene and CAZyme canonical tables — i.e. the records the downstream TIA stage consumes.",
+                    "fa_icon": "fas fa-fast-forward"
+                 },
+                    "skip_dbcan": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip dbCAN functional annotation."
+                },
+                "skip_eggnog": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip eggNOG-mapper functional annotation."
+                },
+                "skip_interproscan": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip InterProScan functional annotation."
+                },
+                "skip_comparative": {
+                    "type": "boolean",
+                    "description": "Skip comparative genomics (Mash, FastANI).",
+                    "fa_icon": "fas fa-fast-forward"
+                },
+                "skip_phylogeny": {
+                    "type": "boolean",
+                    "description": "Skip marker-gene phylogenomics.",
+                    "help_text": "Currently a no-op: the phylogenomics track (MAFFT/TrimAl/IQ-TREE) has no upstream marker-FASTA source, so it never runs whatever this is set to. Retained as a forward-looking toggle and documented as unavailable rather than faked with synthetic input.",
+                    "fa_icon": "fas fa-fast-forward"
+                },
+                "skip_network": {
+                    "type": "boolean",
+                    "description": "Skip CAZyme co-occurrence network analysis.",
+                    "help_text": "Currently a no-op: the network analysis stage is not implemented in Core.",
+                    "fa_icon": "fas fa-fast-forward"
+                }
+            }
+        },
+        "adapter_options": {
+            "title": "Adapter options",
+            "type": "object",
+            "fa_icon": "fas fa-plug",
+            "description": "Child capability adapter (MAG05 / FUNCScan) boundary configuration.",
+            "properties": {
+                "adapter_root": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "Root directory of the adapter-dev checkout that provides the shared core package and the MAG05/FUNCScan adapters.",
+                    "help_text": "Points ADAPTER_DISPATCH at the adapter-dev runtime root so its core.cli can be resolved on PYTHONPATH. Required only when `skip_adapters` is false; leave unset (the default) to preserve the unchanged behaviour.",
+                    "fa_icon": "fas fa-folder-open"
+                },
+                "skip_adapters": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Skip the child-adapter boundary (MAG05 / FUNCScan).",
+                    "help_text": "Adapter-integration gate. `true` (default) keeps the MAG05 request producer and ADAPTER_INTEGRATION out of the DAG, so the default workflow behaves exactly as before adapters; `false` wires raw-reads samplesheet rows into MAG05 requests and dispatches them when `adapter_root` is set.",
+                    "fa_icon": "fas fa-fast-forward"
+                },
+                "adapter_profile": {
+                    "type": "string",
+                    "default": "docker",
+                    "description": "nf-core profile name ADAPTER_DISPATCH passes to child pipelines.",
+                    "help_text": "Passed to the child nf-core/mag and nf-core/funcscan invocations via `-profile`. Must be a profile the child pipelines actually define (`docker`, `singularity`, `conda`, ...).",
+                    "fa_icon": "fas fa-docker"
+                },
+                "adapter_container_engine": {
+                    "type": "string",
+                    "default": "docker",
+                    "description": "Container engine declared in the child execution request.",
+                    "help_text": "Carried verbatim in the request's execution envelope as `container_engine`; kept consistent with `adapter_profile`.",
+                    "fa_icon": "fas fa-box"
+                },
+                "adapter_python": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Exact Python 3.12.4 interpreter used to launch the child adapter CLI with the pinned identity wheel installed.",
+                    "help_text": "Required for identity-enabled adapter requests so the adapter preflight runs in the same approved wheel/Python runtime as the parent. Legacy requests keep the previous interpreter behavior when unset.",
+                    "fa_icon": "fas fa-code"
+                },
+                "identity_python": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Exact Python 3.12.4 interpreter with the pinned archeaflow_identity wheel installed.",
+                    "help_text": "Required when adapters are enabled. The identity processes invoke this interpreter explicitly; PYTHONPATH is never used as a production fallback.",
+                    "fa_icon": "fas fa-code"
+                },
+                "identity_config": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Optional JSON identity configuration for the local BioSample validation policy.",
+                    "help_text": "Defaults to assets/identity_config.json, which configures no policy so BioSample identities fail closed. Project, runscope, and legacy identities still resolve.",
+                    "fa_icon": "fas fa-file-code"
+                },
+                "identity_provenance": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Optional runtime provenance JSON containing the identity wheel SHA-256.",
+                    "help_text": "When supplied, startup preflight verifies that the installed wheel matches the recorded version and digest.",
+                    "fa_icon": "fas fa-shield-alt"
+                },
+                "identity_resume_envelope": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Optional persisted submission envelope for resume.",
+                    "help_text": "When supplied, a matching logical request reuses its UUIDv4 submission_id; a changed request fails loudly and requires a new submission.",
+                    "fa_icon": "fas fa-history"
+                },
+                "identity_root": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "Existing persistent root for Phase 3 identity objects and atomic attempt counters.",
+                    "help_text": "Required when adapters are enabled; ARCHEAFLOW_IDENTITY_ROOT is an equivalent alias. The pipeline fails before child execution if the root is missing, cannot be locked exclusively, or overlaps the Nextflow work directory or resolved pipeline output directory. It never creates a fallback root.",
+                    "fa_icon": "fas fa-database"
+                },
+                "phase3_additional_args_stages": {
+                    "type": "string",
+                    "description": "JSON object assigning each additional_args key to one or more identity stages.",
+                    "help_text": "Any additional_args override must be explicitly assigned to assembly, binning, qc, or taxonomy before its digest is computed; non-identity overrides are rejected.",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "mag_assembler": {
+                    "type": "string",
+                    "default": "megahit",
+                    "description": "Assembler MAG05 requests select for raw-read rows.",
+                    "help_text": "Parent-owned choice carried verbatim in MAG05 request parameters. The MAG adapter owns interpretation and validation: out-of-vocabulary values are rejected as a request error by its contract.",
+                    "fa_icon": "fas fa-dna"
+                },
+                "mag_binning_tools": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "default": ["metabat2"],
+                    "description": "Binners MAG05 requests select for raw-read rows.",
+                    "help_text": "Parent-owned choice carried verbatim in MAG05 request parameters; validated against the adapter binner vocabulary at the boundary.",
+                    "fa_icon": "fas fa-filter"
+                },
+                "mag_read_platform": {
+                    "type": "string",
+                    "default": "ILLUMINA",
+                    "description": "Sequencing platform declared for short reads in MAG05 requests.",
+                    "help_text": "Explicit per-request input metadata (not inferred from filenames); the adapter passes it through to the MAG05 samplesheet.",
+                    "fa_icon": "fas fa-microchip"
+                },
+                "mag_assembly_assembler": {
+                    "type": "string",
+                    "enum": ["megahit", "spades", "spadeshybrid", "flye", "metamdbg"],
+                    "default": "spades",
+                    "description": "Assembler identity of a caller-supplied precomputed assembly in MAG05 requests.",
+                    "help_text": "nf-core/mag 5.5.0 assembly_input requires an assembler identity for every precomputed assembly. Parent-owned and carried verbatim in MAG05 request inputs for raw_reads_plus_assembly rows; the adapter normalizes it to the external vocabulary and rejects unknown values as a request error.",
+                    "fa_icon": "fas fa-tools"
+                },
+                "mag_skip_steps": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "default": [],
+                    "description": "nf-core/mag steps the parent asks the MAG05 adapter to skip.",
+                    "help_text": "Carried verbatim as `parameters.skip_steps` in the MAG05 request; the adapter maps each entry to the matching nf-core/mag --skip_<step> flag and plans that stage as SKIPPED. Empty (the default) requests nothing skipped. Entries must be in the adapter's skip-step vocabulary or the dispatch is rejected as a request error. `gtdbtk` skips the ~90 GB GTDB-Tk reference download; a skipped taxonomy stage is recorded as explicitly unavailable, never fabricated.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "mag_run_checkm2": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Run CheckM2 to produce MAG completeness and contamination evidence.",
+                    "help_text": "Explicit opt-in (default `false`, which leaves the step set unchanged) that makes the MAG05 adapter plan the binqc stage as REQUIRED. This is the only switch that produces a completeness/contamination pair, and therefore the only way a MAG can be published as ASSESSED instead of UNASSESSED. Rejected together with a skipped binqc step, which nf-core/mag 5.5.0 refuses to run. Contamination is read from CheckM2 itself, so no GUNC step is introduced.",
+                    "fa_icon": "fas fa-microscope"
+                },
+                "mag_checkm2_db": {
+                    "type": ["string", "null"],
+                    "default": null,
+                    "description": "Path to a local CheckM2 .dmnd reference file (already downloaded and uncompressed).",
+                    "help_text": "Carried verbatim as `parameters.checkm2_db`; when set, nf-core/mag 5.5.0 uses this database instead of resolving its own. Point it at the `.dmnd` FILE inside the CheckM2 database directory (e.g. `.../CheckM2_database/uniref100.KO.1.dmnd`) — nf-core/mag declares this parameter as `format: file-path` and rejects a directory. This locates the database only and is NOT an enable switch — a path supplied without `mag_run_checkm2` is rejected as a request error rather than silently enabling the tool, because a staged database alone produces no assessment. Leave `null` to let nf-core/mag download its own default database.",
+                    "fa_icon": "fas fa-database"
+                },
+                "mag_busco_db": {
+                    "type": ["string", "null"],
+                    "default": null,
+                    "description": "Path to a local BUSCO database root containing lineages/<lineage>.",
+                    "help_text": "Carried verbatim as `parameters.busco_db` and mapped to nf-core/mag --busco_db. When null, BUSCO downloads lineages and placement files itself, and auto-lineage explores every domain for every bin. Set it together with mag_busco_db_lineage to keep bin QC local and bounded.",
+                    "fa_icon": "fas fa-database"
+                },
+                "mag_busco_db_lineage": {
+                    "type": ["string", "null"],
+                    "default": null,
+                    "description": "BUSCO lineage name (e.g. archaea_odb12.2) or auto_prok/auto/auto_euk.",
+                    "help_text": "Carried verbatim as `parameters.busco_db_lineage` and mapped to --busco_db_lineage. `auto_prok` restricts automatic selection to bacteria/archaea; the other auto values can explore every domain.",
+                    "fa_icon": "fas fa-sitemap"
+                },
+                "funcscan_screening": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": ["amp", "arg", "bgc", "cazyme", "substrate", "sulfatase", "cgc"]
+                    },
+                    "default": ["amp", "arg", "bgc"],
+                    "description": "Functional-screening capabilities the parent asks FUNCScan to perform for assembled-FASTA rows.",
+                    "help_text": "Selects entire FUNCScan capabilities. Only FUNCScan-owned capabilities (amp, arg, bgc) are requestable: CAZyme and its derived substrate / cgc / sulfatase products are produced authoritatively by ArcheaFlow (dbCAN + canonical data), so requesting any ArcheaFlow-owned capability from FUNCScan fails loud at the request producer instead of creating a duplicate execution path.",
+                    "fa_icon": "fas fa-search"
+                },
+                "funcscan_annotation_tool": {
+                    "type": "string",
+                    "enum": ["prodigal", "pyrodigal", "prokka", "bakta"],
+                    "default": "pyrodigal",
+                    "description": "Tool FUNCScan uses to annotate the assembled FASTA it screens.",
+                    "help_text": "Parent-owned choice carried verbatim in FUNCScan request parameters; the adapter owns interpretation and rejects out-of-vocabulary values as a request error.",
+                    "fa_icon": "fas fa-align-left"
+                },
+                "funcscan_amp_skip_macrel": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip the MACREL sub-search within AMP screening.",
+                    "help_text": "Carried verbatim as `amp_skip_macrel`. nf-core/funcscan 4.0.0 defaults this to `false`; set it to `true` where MACREL's reference download is not wanted. This is an execution knob for an environment, not a change to what AMP means — the remaining AMP sub-searches (ampir, amplify, ampicombi2) still run and the adapter still records the missing macrel probability as empty rather than fabricating it.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "funcscan_amp_run_hmmsearch": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Run HMMER over predicted peptides against custom AMP models.",
+                    "help_text": "Carried verbatim as `amp_run_hmmsearch`. Requires `funcscan_amp_hmmsearch_models`; the adapter rejects the combination of `true` with no models rather than running an empty search.",
+                    "fa_icon": "fas fa-search"
+                },
+                "funcscan_amp_hmmsearch_models": {
+                    "type": ["string", "null"],
+                    "default": null,
+                    "description": "Directory or file of custom AMP HMM models for HMMER.",
+                    "help_text": "Carried verbatim as `amp_hmmsearch_models`. Only consulted when `funcscan_amp_run_hmmsearch` is true; left null otherwise, in which case the key is omitted from the request entirely.",
+                    "fa_icon": "fas fa-folder"
+                },
+                "funcscan_amp_ampcombi_db_id": {
+                    "type": ["string", "null"],
+                    "default": null,
+                    "description": "AMPCOMBI2 reference database identifier for AMP screening.",
+                    "help_text": "Carried verbatim as `amp_ampcombi_db_id` (e.g. `APD`). This locates a reference for the AMP track; it is not an enable switch, and screening itself stays under `funcscan_screening`.",
+                    "fa_icon": "fas fa-database"
+                },
+                "funcscan_arg_fargene_hmmmodel": {
+                    "type": ["string", "null"],
+                    "default": null,
+                    "description": "FARGENE HMM model selection for ARG screening.",
+                    "help_text": "Carried verbatim as `arg_fargene_hmmmodel` (e.g. `class_a,class_b_1_2`). Comma-separated model names, not a path: FARGENE ships its models inside the container.",
+                    "fa_icon": "fas fa-database"
+                },
+                "funcscan_arg_deeparg_db": {
+                    "type": ["string", "null"],
+                    "default": null,
+                    "description": "Path to an already-downloaded DeepARG database for ARG screening.",
+                    "help_text": "Carried verbatim as `arg_deeparg_db`. Point it at a directory already produced by DeepARG's `download_data` (the `db/` directory with `deeparg.gz`, `database/`, `gg13/`, `model/` inside). When set, nf-core/funcscan's ARG subworkflow skips the DEEPARG_DOWNLOADDATA download step entirely and streams the supplied directory into DEEPARG_PREDICT, avoiding a large, flaky network fetch. Leave null to let the child download and stage its own default database.",
+                    "fa_icon": "fas fa-database"
+                },
+                "funcscan_bgc_run_hmmsearch": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Run HMMER over BGC regions against custom cluster models.",
+                    "help_text": "Carried verbatim as `bgc_run_hmmsearch`. Requires `funcscan_bgc_hmmsearch_models`; the adapter rejects `true` with no models.",
+                    "fa_icon": "fas fa-search"
+                },
+                "funcscan_bgc_hmmsearch_models": {
+                    "type": ["string", "null"],
+                    "default": null,
+                    "description": "Directory or file of custom BGC HMM models for HMMER.",
+                    "help_text": "Carried verbatim as `bgc_hmmsearch_models`. Only consulted when `funcscan_bgc_run_hmmsearch` is true; left null otherwise, in which case the key is omitted from the request entirely.",
+                    "fa_icon": "fas fa-folder"
+                },
+                "funcscan_bgc_antismash_db": {
+                    "type": ["string", "null"],
+                    "default": null,
+                    "description": "Path to an already-downloaded antiSMASH database for BGC screening.",
+                    "help_text": "Carried verbatim as `bgc_antismash_db`. Point it at a local antiSMASH database to stop nf-core/funcscan fetching one into the work directory on every run; this is the single largest staging cost in the BGC track. Leave null to let the child resolve its own.",
+                    "fa_icon": "fas fa-database"
+                },
+                "funcscan_amp_skip_amplify": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip the AMPLIFY sub-search within AMP screening.",
+                    "help_text": "Rides additional_args as `--amp_skip_amplify`. nf-core/funcscan runs AMPLIFY unless skipped; set true to run an offline AMP track of hmmsearch+ampcombi only.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "funcscan_amp_skip_ampir": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip the AMPIR sub-search within AMP screening.",
+                    "help_text": "Rides additional_args as `--amp_skip_ampir`. nf-core/funcscan runs AMPIR unless skipped; set true to run an offline AMP track of hmmsearch+ampcombi only.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "funcscan_arg_skip_amrfinderplus": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip AMRFinderPlus within ARG screening.",
+                    "help_text": "Rides additional_args as `--arg_skip_amrfinderplus`. Without this (or an offline `--arg_amrfinderplus_db`) the child runs AMRFINDERPLUS_UPDATE, which downloads the NCBI AMRFinder database on every run and fails on flaky networks (CURL 56). Set true to run an offline ARG track of fargene+deeparg only.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "funcscan_arg_skip_rgi": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip RGI/CARD within ARG screening.",
+                    "help_text": "Rides additional_args as `--arg_skip_rgi`. Without this the child stages the CARD database over the network. Set true for an offline ARG track.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "funcscan_arg_skip_abricate": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip ABRicate within ARG screening.",
+                    "help_text": "Rides additional_args as `--arg_skip_abricate`. Set true for an offline ARG track of fargene+deeparg only.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "funcscan_bgc_skip_deepbgc": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip DeepBGC within BGC screening.",
+                    "help_text": "Rides additional_args as `--bgc_skip_deepbgc`. Without this the child runs DEEPBGC_DOWNLOAD, which fetches model files plus Pfam over the network and fails on flaky TLS (SSLError EOF). Set true to run an offline BGC track of antiSMASH only.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "funcscan_bgc_skip_gecco": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip GECCO within BGC screening.",
+                    "help_text": "Rides additional_args as `--bgc_skip_gecco`. Set true to run an offline BGC track of antiSMASH only.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "taxprofiler_profiling": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": ["taxonomic_profiling"]
+                    },
+                    "default": [],
+                    "description": "Read-level taxonomic-profiling capabilities the parent asks TaxProfiler to perform for raw-read rows.",
+                    "help_text": "Selects entire TaxProfiler capabilities. Only 'taxonomic_profiling' (Kraken2 classification + Bracken abundance + Taxpasta standardisation via nf-core/taxprofiler 2.0.1) is requestable. Dispatched rows must declare an explicit `instrument_platform` samplesheet column (the native schema requires it; never inferred from filenames); `run_accession` is accepted where supplied and otherwise falls back deterministically to `sample_id` inside the adapter, with the assignment source recorded. Empty (the default) requests nothing, so a lifted adapter boundary behaves exactly as before this stage existed.",
+                    "fa_icon": "fas fa-search"
+                },
+                "taxprofiler_kraken2_db": {
+                    "type": ["string", "null"],
+                    "default": null,
+                    "description": "Path to a local Kraken2 database (required when taxonomic_profiling is requested).",
+                    "help_text": "Carried verbatim in the TaxProfiler request's databases; the adapter validates existence/readability and never downloads, modifies, or commits a database.",
+                    "fa_icon": "fas fa-database"
+                },
+                "taxprofiler_bracken_db": {
+                    "type": ["string", "null"],
+                    "default": null,
+                    "description": "Path to a local Bracken database matching the Kraken2 database (required when taxonomic_profiling is requested).",
+                    "help_text": "Carried verbatim in the TaxProfiler request's databases. The MVP tool set is Kraken2 + Bracken sharing one db_name (the join key Bracken uses to re-estimate the matching Kraken2 report).",
+                    "fa_icon": "fas fa-database"
+                },
+                "taxprofiler_db_name": {
+                    "type": "string",
+                    "default": "kraken2_bracken_db",
+                    "description": "Database name shared by the Kraken2/Bracken pair in TaxProfiler requests.",
+                    "help_text": "Carried verbatim as `db_name` for both database rows; unique per (tool, db_name) and the pair is structurally matched by sharing this name.",
+                    "fa_icon": "fas fa-tag"
+                },
+                "taxprofiler_kraken2_db_params": {
+                    "type": "string",
+                    "default": "",
+                    "description": "Native db_params for the Kraken2 database row (quote-free).",
+                    "help_text": "Carried verbatim into the native databases.csv; the native schema forbids quotes.",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "taxprofiler_bracken_db_params": {
+                    "type": "string",
+                    "default": "",
+                    "description": "Native db_params for the Bracken database row (quote-free).",
+                    "help_text": "Carried verbatim into the native databases.csv; at most two ';'-separated parts (kraken2 args;bracken args) are accepted.",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "taxprofiler_db_type": {
+                    "type": "string",
+                    "enum": ["short", "long", "short;long"],
+                    "default": "short",
+                    "description": "Native db_type for both database rows in TaxProfiler requests.",
+                    "help_text": "MVP scope is Illumina paired-end short reads; 'short' is the coherent default.",
+                    "fa_icon": "fas fa-filter"
+                }
+            }
+        },
+        "generic_options": {
+            "title": "Generic options",
+            "type": "object",
+            "fa_icon": "fas fa-file-import",
+            "description": "Less common options for the pipeline, typically set in a config file.",
+            "properties": {
+                "multiqc_config": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Custom config file to supply to MultiQC.",
+                    "fa_icon": "fas fa-cog",
+                    "hidden": true
+                },
+                "multiqc_title": {
+                    "type": "string",
+                    "description": "MultiQC report title. Printed as page header, used for filename if not otherwise specified.",
+                    "fa_icon": "fas fa-file-signature"
+                },
+                "multiqc_logo": {
+                    "type": "string",
+                    "description": "Custom logo file to supply to MultiQC.",
+                    "fa_icon": "fas fa-image",
+                    "hidden": true
+                },
+                "publish_dir_mode": {
+                    "type": "string",
+                    "default": "copy",
+                    "description": "Method used to save pipeline results to output directory.",
+                    "enum": ["symlink", "rellink", "link", "copy", "copyNoFollow", "move"],
+                    "fa_icon": "fas fa-copy",
+                    "hidden": true
+                },
+                "monochrome_logs": {
+                    "type": "boolean",
+                    "description": "Do not use coloured log outputs.",
+                    "fa_icon": "fas fa-palette",
+                    "hidden": true
+                },
+                "validate_params": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Boolean whether to validate parameters against the schema at runtime.",
+                    "fa_icon": "fas fa-check-square",
+                    "hidden": true
+                },
+                "help": {
+                    "type": "boolean",
+                    "description": "Display help text.",
+                    "fa_icon": "fas fa-question-circle",
+                    "hidden": true
+                },
+                "version": {
+                    "type": "boolean",
+                    "description": "Display version and exit.",
+                    "fa_icon": "fas fa-question-circle",
+                    "hidden": true
+                },
+                "trace_report_suffix": {
+                    "type": "string",
+                    "description": "Suffix to add to the trace report filename. Defaults to a timestamp.",
+                    "fa_icon": "far fa-clock",
+                    "hidden": true
+                }
+            }
+        },
+        "reporting_options": {
+            "title": "Reporting options",
+            "type": "object",
+            "fa_icon": "fas fa-chart-bar",
+            "description": "End-of-run reports beyond the QC-stage MultiQC.",
+            "properties": {
+                "skip_atlas": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip the end-of-run Genomic Atlas report.",
+                    "help_text": "The Atlas aggregates genome, MAG, quality, taxonomy, gene/protein, comparative and FUNCScan-summary evidence into a genome-resolution HTML report rendered directly from the canonical tables. Skipping it leaves the QC-stage MultiQC and the CAZyme report unaffected.",
+                    "fa_icon": "fas fa-fast-forward"
+                }
+            }
+        },
+        "max_job_request_options": {
+            "title": "Max job request options",
+            "type": "object",
+            "fa_icon": "fab fa-acquisitions-incorporated",
+            "description": "Set the top limit for requested resources for any single job.",
+            "help_text": "Resource requests are capped at these values. Note that GTDB-Tk alone typically needs 64-128 GB of memory; setting max_memory below that will cause it to fail.",
+            "properties": {
+                "max_cpus": {
+                    "type": "integer",
+                    "description": "Maximum number of CPUs that can be requested for any single job.",
+                    "fa_icon": "fas fa-microchip",
+                    "hidden": true
+                },
+                "max_memory": {
+                    "type": "string",
+                    "description": "Maximum amount of memory that can be requested for any single job.",
+                    "pattern": "^\\d+(\\.\\d+)?\\.?\\s*(K|M|G|T)?B$",
+                    "fa_icon": "fas fa-memory",
+                    "hidden": true
+                },
+                "max_time": {
+                    "type": "string",
+                    "description": "Maximum amount of time that can be requested for any single job.",
+                    "pattern": "^(\\d+\\.?\\s*(s|m|h|d|day)\\s*)+$",
+                    "fa_icon": "far fa-clock",
+                    "hidden": true
+                }
+            }
+        }
+    },
+    "allOf": [
+        { "$ref": "#/$defs/input_output_options" },
+        { "$ref": "#/$defs/reference_databases" },
+        { "$ref": "#/$defs/quality_control" },
+        { "$ref": "#/$defs/process_skipping_options" },
+        { "$ref": "#/$defs/generic_options" },
+        { "$ref": "#/$defs/reporting_options" },
+        { "$ref": "#/$defs/max_job_request_options" },
+        { "$ref": "#/$defs/adapter_options" }
+    ]
+}

@@ -1,0 +1,52 @@
+nextflow_process {
+
+    name "Test ATLAS_TABLES"
+    script "modules/local/multiqc_genomic/main.nf"
+    process "ATLAS_TABLES"
+
+    test("stages the full atlas input set and resolves one provenance identity") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/mag_table.tsv"),
+                    file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/gene_table.tsv"),
+                    file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/protein_table.tsv"),
+                    file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/proteome_table.tsv"),
+                    file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/proteome_pi_profile.tsv"),
+                    file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/amp_table.tsv"),
+                    file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/arg_table.tsv"),
+                    file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/bgc_table.tsv"),
+                    file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/mash_table.tsv"),
+                    file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/fastani_table.tsv"),
+                    file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/genome_ids.tsv")
+                ]
+                input[1] = file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/comparative_summary.json")
+                input[2] = file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/validation_passed.txt")
+                input[3] = file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/canonical/provenance.yml")
+                input[4] = file("\${projectDir}/tests/modules/local/multiqc_genomic/test_data/companion/cazyme_report.html")
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.report
+            assert process.out.manifest
+
+            def html = path(process.out.report.get(0)).text
+            def manifest = new groovy.json.JsonSlurper().parseText(
+                path(process.out.manifest.get(0)).text)
+
+            assert html.contains("14 of 18 atlas-owned canonical files are present")
+            assert html.contains("Run 12345678")
+            assert !html.contains("Run atlas")
+            assert manifest.run_id == "12345678"
+            assert manifest.sources.size() == 14
+            assert manifest.sources.containsKey("provenance.yml")
+            assert manifest.sources.containsKey("validation_passed.txt")
+            assert html.contains('href="../report/cazyme_report.html"')
+        }
+    }
+}

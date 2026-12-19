@@ -1,0 +1,39 @@
+MIT License
+
+Copyright (c) 2026 Mohammed Tayyib Benaissa
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---------------------------------------------------------------------------
+NOTE ON THIRD-PARTY TOOLS AND DATABASES
+
+This licence covers the ArcheaFlow pipeline code only. The bioinformatics
+tools ArcheaFlow orchestrates, and the reference databases it consumes, are
+distributed under their own separate licences, some of which are more
+restrictive than this one and some of which restrict commercial use. Notably:
+
+  - InterProScan member databases carry heterogeneous individual licences.
+  - SignalP 6.0 (referenced in docs, not currently wired into the pipeline)
+    is DTU Health Tech-licensed and is not redistributable via bioconda or
+    biocontainers.
+
+Check each tool's and each database's own licence terms before use,
+particularly for commercial or clinical work. See CITATIONS.md for the tools
+and databases involved, and docs/DATABASE_SETUP.md for the databases you must
+obtain yourself.

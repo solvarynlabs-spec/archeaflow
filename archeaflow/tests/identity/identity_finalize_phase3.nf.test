@@ -1,0 +1,77 @@
+nextflow_process {
+
+    name "Test Process IDENTITY_FINALIZE_PHASE3 — additive TSVs and attempt lifecycle"
+    script "modules/local/identity_finalize_phase3/main.nf"
+    process "IDENTITY_FINALIZE_PHASE3"
+
+    def parentPython = System.getenv("IDENTITY_PARENT_PYTHON") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/runtime/parent-py312/bin/python"
+    def parentProvenance = System.getenv("IDENTITY_PARENT_PROVENANCE") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/identity/1.1.0/parent.provenance.json"
+    // Keep projectDir literal: it is resolved by Nextflow inside the process script,
+    // not by the nf-test suite context.
+    def fixtures = '${projectDir}/tests/identity/test_data/phase3'
+
+    test("namespaced adapter evidence produces validated assembly and binning attempts") {
+
+        setup {
+            new File("${outputDir}/identity_root").mkdirs()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [
+                    "${fixtures}/adapter_result.yml",
+                    "${fixtures}/adapter_result_zero.yml"
+                ]
+                input[1] = [
+                    "${fixtures}/envelope.json",
+                    "${fixtures}/envelope_zero.json"
+                ]
+                input[2] = file("${fixtures}/submission_summary.json")
+                input[3] = [
+                    "${fixtures}/sample1.mag",
+                    "${fixtures}/sample1_zero.mag"
+                ]
+                input[4] = "${parentPython}"
+                input[5] = "${parentProvenance}"
+                input[6] = "${outputDir}/identity_root"
+                input[7] = ""
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def slurper = new groovy.json.JsonSlurper()
+            def summaries = process.out.summaries.flatten()
+            def summaryFiles = summaries.findAll { new File(it.toString()).name != 'phase3_run_summary.json' }
+            assert summaryFiles.size() == 2
+            summaryFiles.each {
+                def summary = slurper.parseText(path(it).text)
+                assert summary.validated == true
+                assert summary.submission_id == "bdaff49d-0e5e-49f7-b71d-c58a58ba76ab"
+            }
+            def zeroSummary = summaryFiles.collect { slurper.parseText(path(it).text) }.find {
+                it.binning.status == "ZERO_BINS"
+            }
+            assert zeroSummary != null
+            assert zeroSummary.binning.recovered_bin_count == 0
+
+            def artifacts = process.out.artifacts.flatten()
+            assert artifacts.size() == 5
+            def byName = artifacts.collectEntries { [(new File(it.toString()).name): it] }
+            assert path(byName['assembly_attempt.tsv']).text.readLines().size() == 3
+            assert path(byName['binning_attempt.tsv']).text.readLines().size() == 3
+            assert path(byName['assembly_table.tsv']).text.readLines().size() == 2
+            assert path(byName['binning_context.tsv']).text.readLines().size() == 2
+            assert path(byName['sequence_object.tsv']).text.readLines().size() == 2
+
+            def objectLine = path(byName['sequence_object.tsv']).text.readLines()[1]
+            def digest = objectLine.split('\t')[1]
+            assert new File("${outputDir}/identity_root/v1/objects/AF-FASTA-1/${digest}.fasta").isFile()
+            assert path(process.out.versions[0]).text.contains("archeaflow_identity: 1.1.0")
+        }
+    }
+}

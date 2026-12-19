@@ -1,0 +1,10 @@
+name: reproducibility_preflight
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  # The preflight imports the accepted database_manifest.py and
+  # pin_container_images.py modules. Its only third-party dependency is the
+  # YAML parser both the lock and the trust file require.
+  - python=3.11
+  - pyyaml=6.0

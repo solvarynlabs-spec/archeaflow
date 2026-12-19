@@ -1,0 +1,1159 @@
+// Top-level, whole-pipeline test — the gap flagged in
+// docs/AUDIT_REPORT.md ("no tests/workflow/main.nf.test exists").
+//
+// Deliberately `-stub-run`, not real execution, and that's a stated
+// design choice, not a workaround: this test's job is to prove the
+// full DAG actually connects end-to-end (main.nf -> workflows/
+// archeaflow.nf -> every subworkflow -> every module, per
+// docs/ARCHITECTURE.md §3) across all 3 major branches (QC,
+// functional_annotation, comparative_genomics) at once — channel
+// shapes, tuple structures, and parameter propagation — using the
+// same tiny fixtures and dummy DB directories conf/test.config
+// already points at. It does NOT and CANNOT validate real tool
+// behavior (see tests/subworkflows/local/*/main.nf.test for that —
+// those run real script: blocks and require real tool installs this
+// environment doesn't have). Keep it that way: this file complements
+// the subworkflow-level tests, it doesn't replace what they check.
+nextflow_pipeline {
+
+    name "Test ArcheaFlow — full pipeline wiring (stub-run)"
+    script "main.nf"
+
+    def adapterDevRoot = System.getenv("ADAPTER_DEV_ROOT")
+    def fakeRunner = System.getenv("ADAPTER_FAKE_RUNNER") ?: (adapterDevRoot ? "${adapterDevRoot}/tests/integration/fake_parent_runner.py" : null)
+    def parentPython = System.getenv("IDENTITY_PARENT_PYTHON") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/runtime/parent-py312/bin/python"
+    def adapterPython = System.getenv("IDENTITY_ADAPTER_PYTHON") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/runtime/adapter-py312/bin/python"
+    def parentProvenance = System.getenv("IDENTITY_PARENT_PROVENANCE") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/identity/1.1.0/parent.provenance.json"
+
+    test("2-genome test profile — every stage should wire together and complete") {
+
+        options "-stub-run"
+
+        setup {
+            // Generate the samplesheet at test-run time with
+            // projectDir-anchored absolute paths, rather than pointing
+            // at the static tests/workflow/test_data/samplesheet.csv
+            // (which uses paths relative to the repo root). Found by
+            // actually running this test: nf-test executes Nextflow
+            // from its own isolated `.nf-test/tests/<hash>/` directory,
+            // not the repo root, so a samplesheet with relative paths
+            // that resolves correctly under a plain `nextflow run .`
+            // from the repo root doesn't resolve here — the relative
+            // path gets appended to nf-test's work directory instead.
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                sample2,${projectDir}/tests/workflow/test_data/sample2.fasta
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input            = "${outputDir}/samplesheet.csv"
+                outdir           = "${outputDir}/results"
+                checkm2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/checkm2"
+                gtdbtk_db        = "${projectDir}/tests/workflow/test_data/dummy_db/gtdbtk"
+                kraken2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/kraken2"
+                busco_lineage    = "${projectDir}/tests/workflow/test_data/dummy_db/archaea_odb12.2"
+                dbcan_db         = "${projectDir}/tests/workflow/test_data/dummy_db/dbcan"
+                eggnog_db        = "${projectDir}/tests/workflow/test_data/dummy_db/eggnog"
+                interproscan_db  = null
+                skip_interproscan = true
+            }
+        }
+
+        then {
+            assert workflow.success
+            // One task per genome per module across QC + annotation,
+            // plus the whole-collection comparative-genomics tasks —
+            // confirms every branch actually ran, not just main.nf
+            // parsing without error.
+            assert workflow.trace.tasks().size() > 20
+            assert workflow.trace.succeeded().size() == workflow.trace.tasks().size()
+        }
+    }
+
+    test("qc_gate_mode=hard_gate — pipeline still completes when 0 genomes pass") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                sample2,${projectDir}/tests/workflow/test_data/sample2.fasta
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input            = "${outputDir}/samplesheet.csv"
+                outdir           = "${outputDir}/results"
+                checkm2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/checkm2"
+                gtdbtk_db        = "${projectDir}/tests/workflow/test_data/dummy_db/gtdbtk"
+                kraken2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/kraken2"
+                busco_lineage    = "${projectDir}/tests/workflow/test_data/dummy_db/archaea_odb12.2"
+                dbcan_db         = "${projectDir}/tests/workflow/test_data/dummy_db/dbcan"
+                eggnog_db        = "${projectDir}/tests/workflow/test_data/dummy_db/eggnog"
+                interproscan_db  = null
+                skip_interproscan = true
+                qc_gate_mode     = 'hard_gate'
+            }
+        }
+
+        then {
+            // Regression test for a real bug found while building this
+            // mode: passed_genomes.tsv is genuinely empty under
+            // -stub-run (MERGE_QC's stub: block doesn't write a header),
+            // and an earlier version crashed on it
+            // (IllegalStateException: Missing 'header' in CSV file)
+            // instead of correctly treating "no genomes passed" as a
+            // valid, non-crashing outcome.
+            assert workflow.success
+            // QC itself still ran for every genome regardless of gating.
+            assert workflow.trace.tasks().findAll { it.name.contains('QC:') }.size() > 10
+            // With an empty stub passed_genomes.tsv, nothing should have
+            // reached functional_annotation or comparative_genomics.
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('FUNCTIONAL_ANNOTATION:') || it.name.contains('COMPARATIVE_GENOMICS:')
+            }.size() == 0
+        }
+    }
+
+    test("skip_annotation: comparative genome and phylogeny tracks still run") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                sample2,${projectDir}/tests/workflow/test_data/sample2.fasta
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input               = "${outputDir}/samplesheet.csv"
+                outdir              = "${outputDir}/results"
+
+                checkm2_db          = "${projectDir}/tests/workflow/test_data/dummy_db/checkm2"
+                gtdbtk_db           = "${projectDir}/tests/workflow/test_data/dummy_db/gtdbtk"
+                kraken2_db          = "${projectDir}/tests/workflow/test_data/dummy_db/kraken2"
+                busco_lineage       = "${projectDir}/tests/workflow/test_data/dummy_db/archaea_odb12.2"
+                dbcan_db            = "${projectDir}/tests/workflow/test_data/dummy_db/dbcan"
+                eggnog_db           = "${projectDir}/tests/workflow/test_data/dummy_db/eggnog"
+                interproscan_db     = null
+
+                skip_annotation    = true
+                skip_comparative   = false
+                skip_gtdbtk        = true
+                skip_interproscan  = true
+                skip_network       = true
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def tasks = workflow.trace.tasks()
+
+            // Annotation is explicitly skipped.
+            assert tasks.findAll {
+                it.name.contains('FUNCTIONAL_ANNOTATION:')
+            }.size() == 0
+
+            // Comparative genome-distance track remains active.
+            assert tasks.findAll {
+                it.name.contains('COMPARATIVE_GENOMICS:MASH_SKETCH')
+            }.size() > 0
+
+            assert tasks.findAll {
+                it.name.contains('COMPARATIVE_GENOMICS:MASH_PASTE')
+            }.size() > 0
+
+            assert tasks.findAll {
+                it.name.contains('COMPARATIVE_GENOMICS:MASH_DIST')
+            }.size() > 0
+
+            assert tasks.findAll {
+                it.name.contains('COMPARATIVE_GENOMICS:FASTANI')
+            }.size() > 0
+
+            // QC-derived 16S phylogeny remains available.
+            assert tasks.findAll {
+                it.name.contains('SELECT_REPRESENTATIVE_16S')
+            }.size() > 0
+
+            assert tasks.findAll {
+                it.name.contains('COMPARATIVE_GENOMICS:MAFFT')
+            }.size() > 0
+
+            assert tasks.findAll {
+                it.name.contains('COMPARATIVE_GENOMICS:TRIMAL')
+            }.size() > 0
+
+            assert tasks.findAll {
+                it.name.contains('COMPARATIVE_GENOMICS:IQTREE')
+            }.size() > 0
+
+            // Canonicalization still completes.
+            assert tasks.findAll {
+                it.name.contains('CANONICAL_DATA:CANONICAL_TABLES')
+            }.size() > 0
+        }
+    }
+
+    test("skip_gtdbtk: QC completes without a GTDB-Tk database") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                sample2,${projectDir}/tests/workflow/test_data/sample2.fasta
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input            = "${outputDir}/samplesheet.csv"
+                outdir           = "${outputDir}/results"
+
+                checkm2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/checkm2"
+
+                // Deliberately nonexistent.
+                // The test proves this is not required when GTDB-Tk is skipped.
+                gtdbtk_db       = "${outputDir}/NO_GTDBTK_DATABASE"
+
+                kraken2_db      = "${projectDir}/tests/workflow/test_data/dummy_db/kraken2"
+                busco_lineage   = "${projectDir}/tests/workflow/test_data/dummy_db/archaea_odb12.2"
+
+                dbcan_db        = "${projectDir}/tests/workflow/test_data/dummy_db/dbcan"
+                eggnog_db       = "${projectDir}/tests/workflow/test_data/dummy_db/eggnog"
+                interproscan_db = "${projectDir}/tests/workflow/test_data/dummy_db/interproscan"
+
+                skip_gtdbtk     = true
+                skip_interproscan = true
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def gtdb_tasks = workflow.trace.tasks().findAll {
+                it.name.contains('GTDBTK')
+            }
+
+            assert gtdb_tasks.size() == 0
+
+            // Other QC work must still execute.
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('CHECKM2')
+            }.size() > 0
+
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('KRAKEN2')
+            }.size() > 0
+        }
+    }
+
+    test("skip_qc: comparative genome track still runs without 16S marker input") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                sample2,${projectDir}/tests/workflow/test_data/sample2.fasta
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input              = "${outputDir}/samplesheet.csv"
+                outdir             = "${outputDir}/results"
+
+                checkm2_db         = "${projectDir}/tests/workflow/test_data/dummy_db/checkm2"
+                gtdbtk_db          = "${projectDir}/tests/workflow/test_data/dummy_db/gtdbtk"
+                kraken2_db         = "${projectDir}/tests/workflow/test_data/dummy_db/kraken2"
+                busco_lineage      = "${projectDir}/tests/workflow/test_data/dummy_db/archaea_odb12.2"
+
+                dbcan_db           = "${projectDir}/tests/workflow/test_data/dummy_db/dbcan"
+                eggnog_db          = "${projectDir}/tests/workflow/test_data/dummy_db/eggnog"
+                interproscan_db    = null
+
+                skip_qc            = true
+                skip_comparative   = false
+                skip_network       = true
+                skip_gtdbtk        = true
+                skip_interproscan  = true
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def tasks = workflow.trace.tasks()
+
+            // QC is intentionally skipped.
+            assert tasks.findAll {
+                it.name.contains('QC:')
+            }.size() == 0
+
+            // Functional annotation remains active.
+            assert tasks.findAll {
+                it.name.contains('FUNCTIONAL_ANNOTATION:PRODIGAL')
+            }.size() > 0
+
+            assert tasks.findAll {
+                it.name.contains('FUNCTIONAL_ANNOTATION:DBCAN')
+            }.size() > 0
+
+            assert tasks.findAll {
+                it.name.contains('FUNCTIONAL_ANNOTATION:EGGNOGMAPPER')
+            }.size() > 0
+
+            // Genome-level comparative analysis MUST remain independent
+            // of the unavailable QC-derived 16S marker track.
+            assert tasks.findAll {
+                it.name.contains('COMPARATIVE_GENOMICS:MASH_SKETCH')
+            }.size() > 0
+
+            assert tasks.findAll {
+                it.name.contains('COMPARATIVE_GENOMICS:MASH_PASTE')
+            }.size() > 0
+
+            assert tasks.findAll {
+                it.name.contains('COMPARATIVE_GENOMICS:MASH_DIST')
+            }.size() > 0
+
+            assert tasks.findAll {
+                it.name.contains('COMPARATIVE_GENOMICS:FASTANI')
+            }.size() > 0
+
+            // No QC means no 16S marker source, so phylogeny should not
+            // fabricate or force a marker track.
+            assert tasks.findAll {
+                it.name.contains('COMPARATIVE_GENOMICS:MAFFT')
+            }.size() == 0
+
+            assert tasks.findAll {
+                it.name.contains('COMPARATIVE_GENOMICS:TRIMAL')
+            }.size() == 0
+
+            assert tasks.findAll {
+                it.name.contains('COMPARATIVE_GENOMICS:IQTREE')
+            }.size() == 0
+
+            // Canonicalization and provenance still complete.
+            assert tasks.findAll {
+                it.name.contains('CANONICAL_DATA:CANONICAL_TABLES')
+            }.size() > 0
+
+            assert tasks.findAll {
+                it.name.contains('SOFTWARE_VERSIONS')
+            }.size() > 0
+        }
+    }
+
+    test("kraken2_db without hash.k2d/opts.k2d/taxo.k2d is rejected before any compute runs") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                sample2,${projectDir}/tests/workflow/test_data/sample2.fasta
+                """.stripIndent()
+            // A directory that exists (passes checkIfExists) but has none
+            // of Kraken2's expected files — the case validateDatabase()
+            // was written to catch (see workflows/archeaflow.nf).
+            new File("${outputDir}/bad_kraken2_db").mkdirs()
+        }
+
+        when {
+            params {
+                input            = "${outputDir}/samplesheet.csv"
+                outdir           = "${outputDir}/results"
+                checkm2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/checkm2"
+                gtdbtk_db        = "${projectDir}/tests/workflow/test_data/dummy_db/gtdbtk"
+                kraken2_db       = "${outputDir}/bad_kraken2_db"
+                busco_lineage    = "${projectDir}/tests/workflow/test_data/dummy_db/archaea_odb12.2"
+                dbcan_db         = "${projectDir}/tests/workflow/test_data/dummy_db/dbcan"
+                eggnog_db        = "${projectDir}/tests/workflow/test_data/dummy_db/eggnog"
+                interproscan_db  = null
+                skip_interproscan = true
+            }
+        }
+
+        then {
+            assert !workflow.success
+            assert workflow.stdout.join("\n").contains("Kraken2's database is not present there")
+            // Fails during DAG setup, not after burning compute on a
+            // task — nothing should have been submitted at all.
+            assert workflow.trace.tasks().size() == 0
+        }
+    }
+
+    test("adapter_docker_dns with a malformed value is rejected before any task runs") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input                     = "${outputDir}/samplesheet.csv"
+                outdir                    = "${outputDir}/results"
+                skip_adapters             = false
+                identity_python        = "${parentPython}"
+                identity_root          = "${outputDir}/identity_root"
+                adapter_python         = "${adapterPython}"
+                identity_provenance    = "${parentProvenance}"
+                adapter_docker_dns        = 'not-an-ip-address'
+            }
+        }
+
+        then {
+            assert !workflow.success
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("adapter_docker_dns entry 'not-an-ip-address' is not")
+            assert log.contains("Expected comma-separated IPv4 addresses")
+            // Fails during DAG setup — the adapter gate validates the
+            // parameter before CAPABILITY_PLANNING or any dispatch exists.
+            assert workflow.trace.tasks().size() == 0
+        }
+    }
+
+    test("identity root overlapping resolved outdir fails in preflight before any child workflow") {
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/results").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input            = "${outputDir}/samplesheet.csv"
+                outdir           = "${outputDir}/results"
+                skip_adapters    = false
+                identity_python  = "${parentPython}"
+                identity_root    = "${outputDir}/results"
+                adapter_python   = "${adapterPython}"
+                identity_provenance = "${parentProvenance}"
+                // Keep the real preflight task (no -stub-run) but skip all
+                // biological stages so only the gate and setup tasks exist.
+                skip_qc          = true
+                skip_gtdbtk      = true
+                skip_annotation  = true
+                skip_phylogeny   = true
+                skip_comparative = true
+                skip_network     = true
+                skip_report      = true
+                skip_atlas       = true
+            }
+        }
+
+        then {
+            assert !workflow.success
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("identity root")
+            assert log.contains("same directory as resolved pipeline output directory")
+
+            def tasks = workflow.trace.tasks()
+            assert tasks.find {
+                it.name.contains("IDENTITY_PHASE3_PREFLIGHT")
+            } != null
+            def forbidden = [
+                "IDENTITY_REQUEST_DIGEST",
+                "IDENTITY_FINALIZE_SUBMISSION",
+                "IDENTITY_FINALIZE_PHASE3",
+                "MAG05_REQUEST",
+                "FUNCSCAN_REQUEST",
+                "TAXPROFILER_REQUEST",
+                "ADAPTER_INTEGRATION:ADAPTER_DISPATCH",
+                "ADAPTER_INTEGRATION_MAG:ADAPTER_DISPATCH",
+            ]
+            assert tasks.findAll { task ->
+                forbidden.any { name -> task.name.contains(name) }
+            }.isEmpty()
+        }
+    }
+
+    test("adapters: skip_adapters=true keeps the default DAG adapter-free") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                sample2,${projectDir}/tests/workflow/test_data/sample2.fasta
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input            = "${outputDir}/samplesheet.csv"
+                outdir           = "${outputDir}/results"
+                checkm2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/checkm2"
+                gtdbtk_db        = "${projectDir}/tests/workflow/test_data/dummy_db/gtdbtk"
+                kraken2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/kraken2"
+                busco_lineage    = "${projectDir}/tests/workflow/test_data/dummy_db/archaea_odb12.2"
+                dbcan_db         = "${projectDir}/tests/workflow/test_data/dummy_db/dbcan"
+                eggnog_db        = "${projectDir}/tests/workflow/test_data/dummy_db/eggnog"
+                interproscan_db  = null
+                skip_interproscan = true
+                // Explicitly restated: the default gate must keep the seam
+                // out of the DAG even when a launch forgets to set it.
+                skip_adapters    = true
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.tasks().size() > 20
+            assert workflow.trace.succeeded().size() == workflow.trace.tasks().size()
+            // skip_adapters=true must not instantiate the adapter seam:
+            // the guarded call is skipped, so no ADAPTER_DISPATCH task can
+            // exist in this trace.
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('ADAPTER_INTEGRATION:ADAPTER_DISPATCH')
+            }.size() == 0
+        }
+    }
+
+    test("adapters: skip_adapters=false dispatches FUNCScan for assembled FASTA rows, CAZyme path intact") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                sample2,${projectDir}/tests/workflow/test_data/sample2.fasta
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input            = "${outputDir}/samplesheet.csv"
+                outdir           = "${outputDir}/results"
+                checkm2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/checkm2"
+                gtdbtk_db        = "${projectDir}/tests/workflow/test_data/dummy_db/gtdbtk"
+                kraken2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/kraken2"
+                busco_lineage    = "${projectDir}/tests/workflow/test_data/dummy_db/archaea_odb12.2"
+                dbcan_db         = "${projectDir}/tests/workflow/test_data/dummy_db/dbcan"
+                eggnog_db        = "${projectDir}/tests/workflow/test_data/dummy_db/eggnog"
+                interproscan_db  = null
+                skip_interproscan = true
+                // Off-default: the guarded ADAPTER_INTEGRATION call runs.
+                skip_adapters    = false
+                identity_python        = "${parentPython}"
+                identity_root          = "${outputDir}/identity_root"
+                adapter_python         = "${adapterPython}"
+                identity_provenance    = "${parentProvenance}"
+            }
+        }
+
+        then {
+            assert workflow.success
+            // Both assembled-FASTA rows are grouped by FUNCSCAN_REQUEST into
+            // ONE run-scoped request (amp/arg/bgc OR-ed across the rows), so
+            // the seam dispatches a single funcscan task for the whole run
+            // while the rest of the DAG (e.g. QC) runs unchanged. The two
+            // rows are not two dispatches: identity for each genome travels
+            // inside the single envelope. See FUNCSCAN_REQUEST "THE REQUEST
+            // IS RUN-SCOPED, NOT SAMPLE-SCOPED".
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('ADAPTER_INTEGRATION:ADAPTER_DISPATCH')
+            }.size() == 1
+            // Stage 7C.2-C: the single reproducibility preflight ran and
+            // published a receipt. Its stub status is explicit: a -stub-run
+            // must never present unperformed database/container checks as
+            // verified.
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('REPRODUCIBILITY_PREFLIGHT')
+            }.size() == 1
+            def reproducibilityReport = new groovy.json.JsonSlurper().parse(
+                new File("${outputDir}/results/pipeline_info/reproducibility_preflight.json"))
+            assert reproducibilityReport.status == 'STUB'
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('CHECKM2')
+            }.size() > 0
+            // The ArcheaFlow-owned CAZyme track still runs: FUNCScan never
+            // replaces the authoritative parent dbCAN stage.
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('FUNCTIONAL_ANNOTATION:DBCAN')
+            }.size() > 0
+            // Stage 7A: legacy sample labels are classified at preflight and
+            // intentionally bypass Phase 4 without changing legacy dispatch.
+            def preflight = new groovy.json.JsonSlurper().parse(
+                new File("${outputDir}/results/pipeline_info/identity_phase3_preflight.json"))
+            assert preflight.submission_mode == 'legacy'
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('IDENTITY_PUBLISH_PHASE4')
+            }.isEmpty()
+        }
+    }
+
+    test("adapters: skip_adapters=false reaches the fake boundary for a raw-reads row, FASTA path intact") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path,short_reads_1,short_reads_2,assembly
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta,,
+                sample2,${projectDir}/tests/workflow/test_data/sample2.fasta,,
+                sampleA,,${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq,${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq,
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input            = "${outputDir}/samplesheet.csv"
+                outdir           = "${outputDir}/results"
+                checkm2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/checkm2"
+                gtdbtk_db        = "${projectDir}/tests/workflow/test_data/dummy_db/gtdbtk"
+                kraken2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/kraken2"
+                busco_lineage    = "${projectDir}/tests/workflow/test_data/dummy_db/archaea_odb12.2"
+                dbcan_db         = "${projectDir}/tests/workflow/test_data/dummy_db/dbcan"
+                eggnog_db        = "${projectDir}/tests/workflow/test_data/dummy_db/eggnog"
+                interproscan_db  = null
+                skip_interproscan = true
+                skip_adapters    = false
+                identity_python        = "${parentPython}"
+                identity_root          = "${outputDir}/identity_root"
+                adapter_python         = "${adapterPython}"
+                identity_provenance    = "${parentProvenance}"
+                adapter_root     = adapterDevRoot
+                adapter_dispatch_runner = "fake"
+                adapter_fake_runner_module = fakeRunner
+            }
+        }
+
+        then {
+            assert workflow.success
+            // The raw-reads row produces one MAG05 request (MAG05_REQUEST is
+            // per sample) and the two FASTA-only rows are grouped into ONE
+            // run-scoped FUNCScan request (FUNCSCAN_REQUEST), so the initial
+            // boundary dispatches twice. The validated MAG handoff then feeds
+            // the separate MAG-derived FUNCScan integration.
+            def dispatches = workflow.trace.tasks().findAll {
+                it.name.contains('ADAPTER_INTEGRATION:ADAPTER_DISPATCH')
+            }
+            assert dispatches.size() == 2
+            assert dispatches.findAll { it.name.contains('mag|sampleA') }.size() == 1
+            assert dispatches.findAll { it.name.contains('funcscan|funcscan') }.size() == 1
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('ADAPTER_INTEGRATION_MAG:ADAPTER_DISPATCH')
+            }.size() == 1
+            // The assembled-FASTA path is independent of the adapter path.
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('FUNCTIONAL_ANNOTATION:PRODIGAL')
+            }.size() > 0
+        }
+    }
+
+    test("adapters: skip_adapters=false carries a raw-reads+assembly row to the boundary") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path,short_reads_1,short_reads_2,assembly
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta,,
+                sampleB,,${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq,${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq,${projectDir}/tests/workflow/test_data/sample1.fasta
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input            = "${outputDir}/samplesheet.csv"
+                outdir           = "${outputDir}/results"
+                checkm2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/checkm2"
+                gtdbtk_db        = "${projectDir}/tests/workflow/test_data/dummy_db/gtdbtk"
+                kraken2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/kraken2"
+                busco_lineage    = "${projectDir}/tests/workflow/test_data/dummy_db/archaea_odb12.2"
+                dbcan_db         = "${projectDir}/tests/workflow/test_data/dummy_db/dbcan"
+                eggnog_db        = "${projectDir}/tests/workflow/test_data/dummy_db/eggnog"
+                interproscan_db  = null
+                skip_interproscan = true
+                skip_adapters    = false
+                identity_python        = "${parentPython}"
+                identity_root          = "${outputDir}/identity_root"
+                adapter_python         = "${adapterPython}"
+                identity_provenance    = "${parentProvenance}"
+                adapter_root     = adapterDevRoot
+                adapter_dispatch_runner = "fake"
+                adapter_fake_runner_module = fakeRunner
+            }
+        }
+
+        then {
+            assert workflow.success
+            // The single raw-reads+assembly row produces one MAG05 request
+            // and the single FASTA row one FUNCScan request at the initial
+            // boundary. The validated MAG handoff then feeds the separate
+            // MAG-derived FUNCScan integration.
+            def dispatches = workflow.trace.tasks().findAll {
+                it.name.contains('ADAPTER_INTEGRATION:ADAPTER_DISPATCH')
+            }
+            assert dispatches.size() == 2
+            assert dispatches.findAll { it.name.contains('mag|sampleB') }.size() == 1
+            assert dispatches.findAll { it.name.contains('funcscan|funcscan') }.size() == 1
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('ADAPTER_INTEGRATION_MAG:ADAPTER_DISPATCH')
+            }.size() == 1
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('FUNCTIONAL_ANNOTATION:PRODIGAL')
+            }.size() > 0
+        }
+    }
+
+    test("adapters: requesting an ArcheaFlow-owned capability (cazyme) plans REUSE_PARENT, never dispatched") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input            = "${outputDir}/samplesheet.csv"
+                outdir           = "${outputDir}/results"
+                checkm2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/checkm2"
+                gtdbtk_db        = "${projectDir}/tests/workflow/test_data/dummy_db/gtdbtk"
+                kraken2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/kraken2"
+                busco_lineage    = "${projectDir}/tests/workflow/test_data/dummy_db/archaea_odb12.2"
+                dbcan_db         = "${projectDir}/tests/workflow/test_data/dummy_db/dbcan"
+                eggnog_db        = "${projectDir}/tests/workflow/test_data/dummy_db/eggnog"
+                interproscan_db  = null
+                skip_interproscan = true
+                skip_adapters    = false
+                identity_python        = "${parentPython}"
+                identity_root          = "${outputDir}/identity_root"
+                adapter_python         = "${adapterPython}"
+                identity_provenance    = "${parentProvenance}"
+                // CAZyme is ArcheaFlow-owned (dbCAN stage). The capability
+                // planner (Stage 2D) plans REUSE_PARENT for it, so the request
+                // producers build no FUNCScan request and the authoritative
+                // parent dbCAN stage still runs — never a duplicate path.
+                funcscan_screening = ['cazyme']
+            }
+        }
+
+        then {
+            assert workflow.success
+            // The plan assigns cazyme to the parent; the producers emit no
+            // request, so the adapter seam dispatches nothing.
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('ADAPTER_INTEGRATION:ADAPTER_DISPATCH')
+            }.size() == 0
+            // Parent authority preserved: the canonical dbCAN stage runs.
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('FUNCTIONAL_ANNOTATION:DBCAN')
+            }.size() > 0
+        }
+    }
+
+    test("adapters: skip_adapters=true ignores raw-reads columns entirely") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path,short_reads_1,short_reads_2,assembly
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta,,
+                sample2,${projectDir}/tests/workflow/test_data/sample2.fasta,,
+                sampleA,,${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq,${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq,
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input            = "${outputDir}/samplesheet.csv"
+                outdir           = "${outputDir}/results"
+                checkm2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/checkm2"
+                gtdbtk_db        = "${projectDir}/tests/workflow/test_data/dummy_db/gtdbtk"
+                kraken2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/kraken2"
+                busco_lineage    = "${projectDir}/tests/workflow/test_data/dummy_db/archaea_odb12.2"
+                dbcan_db         = "${projectDir}/tests/workflow/test_data/dummy_db/dbcan"
+                eggnog_db        = "${projectDir}/tests/workflow/test_data/dummy_db/eggnog"
+                interproscan_db  = null
+                skip_interproscan = true
+                skip_adapters    = true
+            }
+        }
+
+        then {
+            assert workflow.success
+            // The raw-reads columns declare no adapter execution at the
+            // default gate: no producer, no seam, no dispatch task.
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('ADAPTER_INTEGRATION:ADAPTER_DISPATCH')
+            }.size() == 0
+            // The two FASTA rows still drive the full assembled pipeline.
+            assert workflow.trace.tasks().size() > 20
+            assert workflow.trace.succeeded().size() == workflow.trace.tasks().size()
+        }
+    }
+
+    test("adapters: skip_adapters='false' (CLI strict-parser String form) still lifts the gate") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                sample2,${projectDir}/tests/workflow/test_data/sample2.fasta
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input            = "${outputDir}/samplesheet.csv"
+                outdir           = "${outputDir}/results"
+                checkm2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/checkm2"
+                gtdbtk_db        = "${projectDir}/tests/workflow/test_data/dummy_db/gtdbtk"
+                kraken2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/kraken2"
+                busco_lineage    = "${projectDir}/tests/workflow/test_data/dummy_db/archaea_odb12.2"
+                dbcan_db         = "${projectDir}/tests/workflow/test_data/dummy_db/dbcan"
+                eggnog_db        = "${projectDir}/tests/workflow/test_data/dummy_db/eggnog"
+                interproscan_db  = null
+                skip_interproscan = true
+                // Regression for the strict-parser CLI trap: Nextflow 26.x
+                // with the v2 script parser delivers `--skip_adapters false`
+                // to params as the String "false", which is truthy in Groovy.
+                // The gate must normalize the value, or the seam silently
+                // stays disabled exactly like every real run until the fix.
+                skip_adapters    = "false"
+                identity_python        = "${parentPython}"
+                identity_root          = "${outputDir}/identity_root"
+                adapter_python         = "${adapterPython}"
+                identity_provenance    = "${parentProvenance}"
+            }
+        }
+
+        then {
+            assert workflow.success
+            // The String form must be treated as a Boolean false: the two
+            // FASTA rows are grouped into ONE run-scoped FUNCScan request
+            // (FUNCSCAN_REQUEST), so the seam dispatches a single funcscan
+            // task — proof the gate was lifted rather than left disabled.
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('ADAPTER_INTEGRATION:ADAPTER_DISPATCH')
+            }.size() == 1
+        }
+    }
+
+    test("adapters: multi-dispatch outputs stay isolated and MAG handoffs reach FUNCScan") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path,short_reads_1,short_reads_2,assembly
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta,,
+                sample2,${projectDir}/tests/workflow/test_data/sample2.fasta,,
+                sampleA,,${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq,${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq,
+                sampleB,,${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq,${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq,
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input            = "${outputDir}/samplesheet.csv"
+                outdir           = "${outputDir}/results"
+                checkm2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/checkm2"
+                gtdbtk_db        = "${projectDir}/tests/workflow/test_data/dummy_db/gtdbtk"
+                kraken2_db       = "${projectDir}/tests/workflow/test_data/dummy_db/kraken2"
+                busco_lineage    = "${projectDir}/tests/workflow/test_data/dummy_db/archaea_odb12.2"
+                dbcan_db         = "${projectDir}/tests/workflow/test_data/dummy_db/dbcan"
+                eggnog_db        = "${projectDir}/tests/workflow/test_data/dummy_db/eggnog"
+                interproscan_db  = null
+                skip_interproscan = true
+                skip_adapters    = false
+                identity_python        = "${parentPython}"
+                identity_root          = "${outputDir}/identity_root"
+                adapter_python         = "${adapterPython}"
+                identity_provenance    = "${parentProvenance}"
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def initialDispatches = workflow.trace.tasks().findAll {
+                it.name.contains('ADAPTER_INTEGRATION:ADAPTER_DISPATCH')
+            }
+            def magDerivedDispatches = workflow.trace.tasks().findAll {
+                it.name.contains('ADAPTER_INTEGRATION_MAG:ADAPTER_DISPATCH')
+            }
+            assert initialDispatches.size() == 3
+            assert magDerivedDispatches.size() == 1
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('ADAPTER_DISPATCH')
+            }.size() == 4
+
+            def adapterRoot = new File("${outputDir}/results/adapter")
+            assert adapterRoot.isDirectory()
+            def dispatchDirs = adapterRoot.listFiles()
+                .findAll { it.isDirectory() }
+                .collectMany { adapterDir ->
+                    adapterDir.listFiles()
+                        .findAll { it.isDirectory() }
+                        .collect { it }
+                }
+            assert dispatchDirs.size() == 4
+            assert dispatchDirs.collect { it.name }.unique().size() == 4
+
+            dispatchDirs.each { dir ->
+                assert new File(dir, "execution_request.yml").isFile()
+                assert new File(dir, "adapter_result.yml").isFile()
+                assert new File(dir, "artifacts.yml").isFile()
+                assert new File(dir, "normalized_identity.tsv").isFile()
+                assert new File(dir, "normalized_identity.tsv").text.trim()
+                assert new File(dir, "execution_request.yml").text.contains("run_id:")
+                assert new File(dir, "adapter_result.yml").text.contains("adapter_status: OK")
+                assert new File(dir, "artifacts.yml").text.contains("validated_status: SUCCESS")
+            }
+
+            def allIdentity = dispatchDirs
+                .collect { new File(it, "normalized_identity.tsv").text }
+                .join("\n")
+            ['sample1', 'sample2', 'sampleA', 'sampleB'].each { sample ->
+                assert allIdentity.contains("${sample}\t")
+            }
+
+            def funcscanDirs = dispatchDirs.findAll { it.parentFile.name == 'funcscan' }
+            def magDirs = dispatchDirs.findAll { it.parentFile.name == 'mag' }
+            assert funcscanDirs.size() == 2
+            assert magDirs.size() == 2
+
+            def initialFuncscan = funcscanDirs.find { dir ->
+                def text = new File(dir, "normalized_identity.tsv").text
+                text.contains("sample1\t") && text.contains("sample2\t")
+            }
+            assert initialFuncscan != null
+
+            assert magDirs.collect {
+                new File(it, "normalized_identity.tsv").text.trim().split('\t')[0]
+            }.sort() == ['sampleA', 'sampleB']
+
+            def magDerivedFuncscan = funcscanDirs.find { dir ->
+                def text = new File(dir, "normalized_identity.tsv").text
+                text.contains("stub-sampleA-MAG1\t") &&
+                    text.contains("stub-sampleB-MAG1\t")
+            }
+            assert magDerivedFuncscan != null
+            assert initialFuncscan.name.startsWith("funcscan-")
+            assert !initialFuncscan.name.startsWith("funcscan-mag-")
+            assert magDerivedFuncscan.name.startsWith("funcscan-mag-")
+            assert initialFuncscan != magDerivedFuncscan
+        }
+    }
+
+    test("submission gate: mixed canonical/legacy rows fail before child work or Phase 3 registration") {
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path,project_id,project_sample_key
+                canonical-1,${projectDir}/tests/workflow/test_data/sample1.fasta,project-A,sample-1
+                legacy-1,${projectDir}/tests/workflow/test_data/sample2.fasta,,
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input            = "${outputDir}/samplesheet.csv"
+                outdir           = "${outputDir}/results"
+                skip_adapters    = false
+                identity_python  = "${parentPython}"
+                identity_root    = "${outputDir}/identity_root"
+                adapter_python   = "${adapterPython}"
+                identity_provenance = "${parentProvenance}"
+                // Keep the real preflight task but skip biological stages so
+                // the trace isolates the submission-gate boundary.
+                skip_qc          = true
+                skip_gtdbtk      = true
+                skip_annotation  = true
+                skip_phylogeny   = true
+                skip_comparative = true
+                skip_network     = true
+                skip_report      = true
+                skip_atlas       = true
+            }
+        }
+
+        then {
+            assert !workflow.success
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("consistently canonical or legacy-only")
+
+            def tasks = workflow.trace.tasks()
+            def forbidden = [
+                "IDENTITY_REQUEST_DIGEST",
+                "IDENTITY_FINALIZE_SUBMISSION",
+                "IDENTITY_FINALIZE_PHASE3",
+                "IDENTITY_PUBLISH_PHASE4",
+                "MAG05_REQUEST",
+                "FUNCSCAN_REQUEST",
+                "TAXPROFILER_REQUEST",
+                "ADAPTER_INTEGRATION:ADAPTER_DISPATCH",
+                "ADAPTER_INTEGRATION_MAG:ADAPTER_DISPATCH",
+            ]
+            assert tasks.findAll { task ->
+                forbidden.any { name -> task.name.contains(name) }
+            }.isEmpty()
+            assert !new File("${outputDir}/identity_root/v1").exists()
+        }
+    }
+
+    test("submission gate: canonical mode enables one submission-level Phase 4 publication") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path,project_id,project_sample_key
+                0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef,${projectDir}/tests/workflow/test_data/sample1.fasta,project-A,sample-1
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input                 = "${outputDir}/samplesheet.csv"
+                outdir                = "${outputDir}/results"
+                skip_adapters         = false
+                identity_python       = "${parentPython}"
+                identity_root         = "${outputDir}/identity_root"
+                adapter_python        = "${adapterPython}"
+                identity_provenance   = "${parentProvenance}"
+                skip_qc               = true
+                skip_gtdbtk           = true
+                skip_annotation       = true
+                skip_phylogeny        = true
+                skip_comparative      = true
+                skip_network          = true
+                skip_report           = true
+                skip_atlas            = true
+            }
+        }
+
+        then {
+            def preflight = new groovy.json.JsonSlurper().parse(
+                new File("${outputDir}/results/pipeline_info/identity_phase3_preflight.json"))
+            assert preflight.submission_mode == 'canonical'
+            def phase4 = workflow.trace.tasks().findAll {
+                it.name.contains('IDENTITY_PUBLISH_PHASE4')
+            }
+            assert phase4.size() == 1
+            assert workflow.success
+            assert new File("${outputDir}/results/pipeline_info/identity_phase4_publication.json").isFile()
+        }
+    }
+
+    test("legacy root compatibility is preserved when a preexisting isolated identity root is reused") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            def root = "${outputDir}/identity_root"
+            new File(root).mkdirs()
+            new File("${root}/v1").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                legacy-1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input               = "${outputDir}/samplesheet.csv"
+                outdir              = "${outputDir}/results"
+                skip_adapters       = false
+                identity_python     = "${parentPython}"
+                identity_root       = "${outputDir}/identity_root"
+                adapter_python      = "${adapterPython}"
+                identity_provenance = "${parentProvenance}"
+                skip_qc             = true
+                skip_gtdbtk         = true
+                skip_annotation     = true
+                skip_phylogeny      = true
+                skip_comparative    = true
+                skip_network        = true
+                skip_report         = true
+                skip_atlas          = true
+            }
+        }
+
+        then {
+            def preflight = new groovy.json.JsonSlurper().parse(
+                new File("${outputDir}/results/pipeline_info/identity_phase3_preflight.json"))
+            assert preflight.submission_mode == 'legacy'
+            assert workflow.success
+            assert new File("${outputDir}/identity_root/v1").isDirectory()
+            assert workflow.trace.tasks().findAll {
+                it.name.contains('IDENTITY_PUBLISH_PHASE4')
+            }.isEmpty()
+        }
+    }
+}

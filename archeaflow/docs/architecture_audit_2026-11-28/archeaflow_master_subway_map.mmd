@@ -1,0 +1,298 @@
+%% Generated from architecture_inventory.json — ArcheaFlow master subway map
+%%{init: {"flowchart":{"htmlLabels":false,"nodeSpacing":34,"rankSpacing":52,"curve":"basis","padding":12},"theme":"base","themeVariables":{"fontFamily":"Helvetica Neue, Arial, sans-serif","fontSize":"13px","primaryTextColor":"#101820","lineColor":"#37474f","background":"#ffffff"}}}%%
+flowchart TB
+  subgraph c_configuration["Configuration and control"]
+    direction TB
+    n_C_MAIN(("main.nf DSL2 entry point"))
+    n_C_NEXTFLOW_CONFIG(["nextflow.config"])
+    n_C_BASE_CONFIG(["conf/base.config"])
+    n_C_MODULES_CONFIG(["conf/modules.config"])
+    n_C_TEST_CONFIG(["conf/test.config"])
+    n_C_ARCHEAFLOW_WORKFLOW(("workflows/archeaflow.nf"))
+    n_SW_UTILS_INIT(["PIPELINE_INITIALISATION"])
+    n_SW_UTILS_COMPLETION(["PIPELINE_COMPLETION"])
+    n_COND_ADAPTER_GATE(["skip_adapters=false gate"])
+    n_COND_IDENTITY_PREFLIGHT(["identity root preflight gate"])
+    n_COND_LEGACY_GATE(["ch_phase4_enabled legacy-only gate"])
+    n_COND_QC_GATE(["qc_gate_mode gate"])
+    n_COND_GTDBTK_SKIP(["skip_gtdbtk gate"])
+    n_COND_ANNOTATION_TOGGLES(["annotation skip flags"])
+    n_COND_COMPARATIVE_SKIP(["skip_comparative gate"])
+    n_COND_REPORT_TOGGLES(["skip_report / skip_atlas gates"])
+  end
+  subgraph c_input_validation["Input and validation"]
+    direction TB
+    n_SW_INPUT_VALIDATION(("INPUT_VALIDATION"))
+  end
+  subgraph c_assembly_mag["Assembly and MAG generation"]
+    direction TB
+    n_SW_MAG05_REQUEST(["MAG05_REQUEST"])
+    n_SW_MAG_ASSEMBLY_FEEDBACK(["MAG_ASSEMBLY_FEEDBACK"])
+    n_A_MAG_ADAPTER(["MAG adapter implementation"])
+  end
+  subgraph c_quality_control["Quality control"]
+    direction TB
+    n_SW_ASSEMBLY_QC(["ASSEMBLY_QC"])
+    n_SW_GENOME_QC(["GENOME_QC"])
+    n_SW_QC(("QC"))
+    n_P_SEQKIT_STATS(["SEQKIT_STATS"])
+    n_P_QUAST(["QUAST"])
+    n_P_CHECKM2(["CHECKM2"])
+    n_P_GTDBTK(["GTDBTK"])
+    n_P_KRAKEN2(["KRAKEN2"])
+    n_P_BUSCO(["BUSCO"])
+    n_P_BARRNAP(["BARRNAP"])
+    n_P_TRNASCAN(["TRNASCAN"])
+    n_P_EXTRACT_16S(["EXTRACT_16S"])
+    n_P_MULTIQC_RNA_QC(["MULTIQC_RNA_QC"])
+    n_P_MERGE_QC(["MERGE_QC"])
+    n_P_MULTIQC(["MULTIQC"])
+  end
+  subgraph c_functional_annotation["Functional annotation"]
+    direction TB
+    n_SW_FUNCTIONAL_ANNOTATION(("FUNCTIONAL_ANNOTATION"))
+    n_P_PRODIGAL(["PRODIGAL"])
+    n_P_DBCAN_GFF_NORMALIZE(["DBCAN_GFF_NORMALIZE"])
+    n_P_DBCAN(["DBCAN"])
+    n_P_EGGNOGMAPPER(["EGGNOGMAPPER"])
+    n_P_INTERPROSCAN(["INTERPROSCAN"])
+  end
+  subgraph c_comparative_genomics["Comparative genomics"]
+    direction TB
+    n_C_NETWORK_STAGE(["Network analysis stage"])
+    n_SW_COMPARATIVE_GENOMICS(("COMPARATIVE_GENOMICS"))
+    n_P_SELECT_REPRESENTATIVE_16S(["SELECT_REPRESENTATIVE_16S"])
+    n_P_MASH_SKETCH(["MASH_SKETCH"])
+    n_P_MASH_PASTE(["MASH_PASTE"])
+    n_P_MASH_DIST(["MASH_DIST"])
+    n_P_FASTANI(["FASTANI"])
+    n_P_MAFFT(["MAFFT"])
+    n_P_TRIMAL(["TRIMAL"])
+    n_P_IQTREE(["IQTREE"])
+  end
+  subgraph c_adapter_integration["Adapter integration"]
+    direction TB
+    n_SW_CAPABILITY_PLANNING(["CAPABILITY_PLANNING"])
+    n_SW_FUNCSCAN_REQUEST(["FUNCSCAN_REQUEST"])
+    n_SW_TAXPROFILER_REQUEST(["TAXPROFILER_REQUEST"])
+    n_SW_ADAPTER_INTEGRATION(("ADAPTER_INTEGRATION"))
+    n_SW_MAG_FUNCSCAN_PLAN(["MAG_FUNCSCAN_PLAN"])
+    n_P_CAPABILITY_PLANNER(["CAPABILITY_PLANNER"])
+    n_P_ADAPTER_DISPATCH(("ADAPTER_DISPATCH"))
+    n_P_ADAPTER_RESULT_CONSUMER(("ADAPTER_RESULT_CONSUMER"))
+    n_A_FUNCSCAN_ADAPTER(["FUNCScan adapter implementation"])
+    n_A_TAXPROFILER_ADAPTER(["TaxProfiler adapter implementation"])
+  end
+  subgraph c_identity_lifecycle["Identity lifecycle"]
+    direction TB
+    n_P_IDENTITY_REQUEST_DIGEST(["IDENTITY_REQUEST_DIGEST"])
+    n_P_IDENTITY_FINALIZE_SUBMISSION(["IDENTITY_FINALIZE_SUBMISSION"])
+    n_P_IDENTITY_PHASE3_PREFLIGHT(["IDENTITY_PHASE3_PREFLIGHT"])
+    n_P_IDENTITY_FINALIZE_PHASE3(["IDENTITY_FINALIZE_PHASE3"])
+    n_P_IDENTITY_PUBLISH_PHASE4(("IDENTITY_PUBLISH_PHASE4"))
+  end
+  subgraph c_canonical_reporting["Canonical data and reporting"]
+    direction TB
+    n_SW_CANONICAL_DATA(("CANONICAL_DATA"))
+    n_SW_REPORTING(("REPORTING"))
+    n_P_CANONICAL_TABLES(("CANONICAL_TABLES"))
+    n_P_CAZYME_REPORT(["CAZYME_REPORT"])
+    n_P_ATLAS_TABLES(["ATLAS_TABLES"])
+    n_P_PROVENANCE(["PROVENANCE"])
+    n_P_SOFTWARE_VERSIONS(["SOFTWARE_VERSIONS"])
+    n_H_VALIDATE_CANONICAL(["validate_canonical.py"])
+    n_ART_CANONICAL_TABLES(["canonical TSV family"])
+    n_ART_REPORTS(["CAZyme/Atlas/MultiQC reports"])
+    n_ART_PIPELINE_INFO(["pipeline_info execution and identity receipts"])
+  end
+  subgraph c_legend["Legend"]
+    direction TB
+    n_legend_configuration("Configuration and control")
+    class n_legend_configuration c_configuration
+    n_legend_input_validation("Input and validation")
+    class n_legend_input_validation c_input_validation
+    n_legend_assembly_mag("Assembly and MAG generation")
+    class n_legend_assembly_mag c_assembly_mag
+    n_legend_quality_control("Quality control")
+    class n_legend_quality_control c_quality_control
+    n_legend_functional_annotation("Functional annotation")
+    class n_legend_functional_annotation c_functional_annotation
+    n_legend_comparative_genomics("Comparative genomics")
+    class n_legend_comparative_genomics c_comparative_genomics
+    n_legend_adapter_integration("Adapter integration")
+    class n_legend_adapter_integration c_adapter_integration
+    n_legend_identity_lifecycle("Identity lifecycle")
+    class n_legend_identity_lifecycle c_identity_lifecycle
+    n_legend_canonical_reporting("Canonical data and reporting")
+    class n_legend_canonical_reporting c_canonical_reporting
+    n_legend_conditional("dashed node = optional / planned / development-only")
+    n_legend_caution("red dashed = unresolved / legacy")
+    n_legend_double((double ring = interchange))
+    class n_legend_conditional conditional
+    class n_legend_caution caution
+    class n_legend_double interchange
+  end
+  n_C_MAIN -->|"E001 calls · verified"| n_SW_UTILS_INIT
+  n_C_MAIN -->|"E002 calls · verified"| n_P_PROVENANCE
+  n_SW_UTILS_INIT -->|"E003 data_channel · verified"| n_C_ARCHEAFLOW_WORKFLOW
+  n_P_PROVENANCE -->|"E004 handoff · verified"| n_C_ARCHEAFLOW_WORKFLOW
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E005 data_channel · verified"| n_P_SOFTWARE_VERSIONS
+  n_C_MAIN -->|"E006 calls · verified"| n_SW_UTILS_COMPLETION
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E007 calls · verified"| n_SW_INPUT_VALIDATION
+  n_SW_INPUT_VALIDATION -->|"E008 data_channel · verified"| n_C_ARCHEAFLOW_WORKFLOW
+  n_COND_ADAPTER_GATE -->|"E009 validates · verified"| n_SW_CAPABILITY_PLANNING
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E010 calls · verified"| n_SW_CAPABILITY_PLANNING
+  n_SW_CAPABILITY_PLANNING -->|"E011 data_channel · verified"| n_SW_MAG05_REQUEST
+  n_SW_CAPABILITY_PLANNING -->|"E012 data_channel · verified"| n_SW_FUNCSCAN_REQUEST
+  n_SW_CAPABILITY_PLANNING -->|"E013 data_channel · verified"| n_SW_TAXPROFILER_REQUEST
+  n_COND_IDENTITY_PREFLIGHT -->|"E015 validates · verified"| n_P_IDENTITY_REQUEST_DIGEST
+  n_COND_IDENTITY_PREFLIGHT -->|"E016 validates · verified"| n_P_ADAPTER_DISPATCH
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E017 calls · verified"| n_P_IDENTITY_REQUEST_DIGEST
+  n_P_IDENTITY_REQUEST_DIGEST -->|"E018 data_channel · verified"| n_P_IDENTITY_FINALIZE_SUBMISSION
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E019 calls · verified"| n_P_IDENTITY_FINALIZE_SUBMISSION
+  n_SW_MAG05_REQUEST -->|"E022 handoff · verified"| n_SW_ADAPTER_INTEGRATION
+  n_SW_FUNCSCAN_REQUEST -->|"E023 handoff · verified"| n_SW_ADAPTER_INTEGRATION
+  n_SW_TAXPROFILER_REQUEST -->|"E024 handoff · verified"| n_SW_ADAPTER_INTEGRATION
+  n_SW_ADAPTER_INTEGRATION -->|"E025 calls · verified"| n_P_ADAPTER_DISPATCH
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E049 calls · verified"| n_P_IDENTITY_FINALIZE_PHASE3
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E054 data_channel · verified"| n_C_ARCHEAFLOW_WORKFLOW
+  n_COND_LEGACY_GATE -->|"E055 validates · verified"| n_P_IDENTITY_PUBLISH_PHASE4
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E056 calls · verified"| n_P_IDENTITY_PUBLISH_PHASE4
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E070 calls · verified"| n_SW_ASSEMBLY_QC
+  n_C_ARCHEAFLOW_WORKFLOW -->|"E071 calls · verified"| n_SW_GENOME_QC
+  n_COND_GTDBTK_SKIP -->|"E072 validates · verified"| n_P_GTDBTK
+  n_SW_ASSEMBLY_QC -->|"E073 calls · verified"| n_P_SEQKIT_STATS
+  n_SW_ASSEMBLY_QC -->|"E074 calls · verified"| n_P_QUAST
+  n_SW_GENOME_QC -->|"E075 calls · verified"| n_P_CHECKM2
+  n_SW_GENOME_QC -->|"E076 calls · verified"| n_P_KRAKEN2
+  n_SW_GENOME_QC -->|"E077 calls · verified"| n_P_GTDBTK
+  n_SW_QC -->|"E078 calls · verified"| n_P_BUSCO
+  n_SW_QC -->|"E079 calls · verified"| n_P_BARRNAP
+  n_P_BARRNAP -->|"E080 data_channel · verified"| n_P_EXTRACT_16S
+  n_SW_QC -->|"E081 calls · verified"| n_P_TRNASCAN
+  n_SW_QC -->|"E082 calls · verified"| n_P_MULTIQC_RNA_QC
+  n_SW_QC -->|"E083 calls · verified"| n_P_MERGE_QC
+  n_SW_QC -->|"E084 calls · verified"| n_P_MULTIQC
+  n_COND_QC_GATE -->|"E085 validates · verified"| n_C_ARCHEAFLOW_WORKFLOW
+  n_COND_ANNOTATION_TOGGLES -->|"E086 validates · verified"| n_SW_FUNCTIONAL_ANNOTATION
+  n_SW_FUNCTIONAL_ANNOTATION -->|"E087 calls · verified"| n_P_PRODIGAL
+  n_P_PRODIGAL -->|"E088 data_channel · verified"| n_P_DBCAN_GFF_NORMALIZE
+  n_P_DBCAN_GFF_NORMALIZE -->|"E089 data_channel · verified"| n_P_DBCAN
+  n_SW_FUNCTIONAL_ANNOTATION -->|"E090 calls · verified"| n_P_EGGNOGMAPPER
+  n_SW_FUNCTIONAL_ANNOTATION -->|"E091 calls · verified"| n_P_INTERPROSCAN
+  n_COND_COMPARATIVE_SKIP -->|"E092 validates · verified"| n_SW_COMPARATIVE_GENOMICS
+  n_P_EXTRACT_16S -->|"E093 data_channel · verified"| n_P_SELECT_REPRESENTATIVE_16S
+  n_P_SELECT_REPRESENTATIVE_16S -->|"E094 data_channel · verified"| n_SW_COMPARATIVE_GENOMICS
+  n_SW_COMPARATIVE_GENOMICS -->|"E095 calls · verified"| n_P_MASH_SKETCH
+  n_P_MASH_SKETCH -->|"E096 data_channel · verified"| n_P_MASH_PASTE
+  n_P_MASH_PASTE -->|"E097 data_channel · verified"| n_P_MASH_DIST
+  n_SW_COMPARATIVE_GENOMICS -->|"E098 calls · verified"| n_P_FASTANI
+  n_P_MAFFT -->|"E099 data_channel · verified"| n_P_TRIMAL
+  n_P_TRIMAL -->|"E100 data_channel · verified"| n_P_IQTREE
+  n_C_ARCHEAFLOW_WORKFLOW -.->|"E101 calls · planned"| n_C_NETWORK_STAGE
+  n_SW_CANONICAL_DATA -->|"E102 calls · verified"| n_P_CANONICAL_TABLES
+  n_P_CANONICAL_TABLES -->|"E104 validates · verified"| n_H_VALIDATE_CANONICAL
+  n_P_CANONICAL_TABLES -->|"E105 publishes · verified"| n_ART_CANONICAL_TABLES
+  n_ART_CANONICAL_TABLES -->|"E108 data_channel · verified"| n_P_CAZYME_REPORT
+  n_COND_REPORT_TOGGLES -->|"E109 validates · verified"| n_P_CAZYME_REPORT
+  n_ART_CANONICAL_TABLES -->|"E110 data_channel · verified"| n_SW_REPORTING
+  n_SW_REPORTING -->|"E111 calls · verified"| n_P_ATLAS_TABLES
+  n_P_ATLAS_TABLES -->|"E112 publishes · verified"| n_ART_REPORTS
+  n_SW_MAG_ASSEMBLY_FEEDBACK -->|"E114 data_channel · verified"| n_SW_MAG_FUNCSCAN_PLAN
+  n_SW_MAG_FUNCSCAN_PLAN -->|"E115 data_channel · verified"| n_SW_FUNCSCAN_REQUEST
+  n_C_NEXTFLOW_CONFIG -.->|"E117 validates · unresolved"| n_C_ARCHEAFLOW_WORKFLOW
+  n_C_NEXTFLOW_CONFIG -.->|"E118 calls · unresolved"| n_P_SOFTWARE_VERSIONS
+  n_P_CAPABILITY_PLANNER -.->|"E119 data_channel · unresolved"| n_C_ARCHEAFLOW_WORKFLOW
+  n_P_IDENTITY_REQUEST_DIGEST -.->|"E120 data_channel · unresolved"| n_P_SOFTWARE_VERSIONS
+  n_P_IDENTITY_FINALIZE_SUBMISSION -.->|"E121 data_channel · unresolved"| n_P_SOFTWARE_VERSIONS
+  n_C_MODULES_CONFIG -->|"E124 publishes · verified"| n_ART_PIPELINE_INFO
+  n_C_NEXTFLOW_CONFIG -->|"E125 publishes · verified"| n_ART_PIPELINE_INFO
+  classDef c_configuration fill:#455a64,stroke:#263238,color:#101820
+  classDef c_input_validation fill:#ffcdd2,stroke:#d32f2f,color:#b71c1c
+  classDef c_assembly_mag fill:#c8e6c9,stroke:#2e7d32,color:#1b5e20
+  classDef c_quality_control fill:#bbdefb,stroke:#1565c0,color:#0d47a1
+  classDef c_functional_annotation fill:#e1bee7,stroke:#6a1b9a,color:#4a148c
+  classDef c_comparative_genomics fill:#ffe0b2,stroke:#ef6c00,color:#e65100
+  classDef c_adapter_integration fill:#d7ccc8,stroke:#5d4037,color:#3e2723
+  classDef c_identity_lifecycle fill:#b2ebf2,stroke:#00838f,color:#006064
+  classDef c_canonical_reporting fill:#f8bbd0,stroke:#c2185b,color:#880e4f
+  class n_C_MAIN c_configuration,interchange
+  class n_C_NEXTFLOW_CONFIG c_configuration
+  class n_C_BASE_CONFIG c_configuration
+  class n_C_MODULES_CONFIG c_configuration
+  class n_C_TEST_CONFIG c_configuration,conditional
+  class n_C_ARCHEAFLOW_WORKFLOW c_configuration,interchange
+  class n_C_NETWORK_STAGE c_comparative_genomics,conditional
+  class n_SW_UTILS_INIT c_configuration
+  class n_SW_UTILS_COMPLETION c_configuration
+  class n_SW_INPUT_VALIDATION c_input_validation,interchange
+  class n_SW_ASSEMBLY_QC c_quality_control
+  class n_SW_GENOME_QC c_quality_control,conditional
+  class n_SW_QC c_quality_control,interchange
+  class n_SW_FUNCTIONAL_ANNOTATION c_functional_annotation,conditional,interchange
+  class n_SW_COMPARATIVE_GENOMICS c_comparative_genomics,conditional,interchange
+  class n_SW_CANONICAL_DATA c_canonical_reporting,interchange
+  class n_SW_CAPABILITY_PLANNING c_adapter_integration,conditional
+  class n_SW_MAG05_REQUEST c_assembly_mag,conditional
+  class n_SW_FUNCSCAN_REQUEST c_adapter_integration,conditional
+  class n_SW_TAXPROFILER_REQUEST c_adapter_integration,conditional
+  class n_SW_ADAPTER_INTEGRATION c_adapter_integration,conditional,interchange
+  class n_SW_MAG_ASSEMBLY_FEEDBACK c_assembly_mag,conditional
+  class n_SW_MAG_FUNCSCAN_PLAN c_adapter_integration,conditional
+  class n_SW_REPORTING c_canonical_reporting,conditional,interchange
+  class n_P_PRODIGAL c_functional_annotation
+  class n_P_SEQKIT_STATS c_quality_control
+  class n_P_QUAST c_quality_control
+  class n_P_CHECKM2 c_quality_control
+  class n_P_GTDBTK c_quality_control,conditional
+  class n_P_KRAKEN2 c_quality_control
+  class n_P_BUSCO c_quality_control
+  class n_P_BARRNAP c_quality_control
+  class n_P_TRNASCAN c_quality_control
+  class n_P_EXTRACT_16S c_quality_control
+  class n_P_SELECT_REPRESENTATIVE_16S c_comparative_genomics,conditional
+  class n_P_MULTIQC_RNA_QC c_quality_control
+  class n_P_MERGE_QC c_quality_control
+  class n_P_MULTIQC c_quality_control
+  class n_P_DBCAN_GFF_NORMALIZE c_functional_annotation,conditional
+  class n_P_DBCAN c_functional_annotation,conditional
+  class n_P_EGGNOGMAPPER c_functional_annotation,conditional
+  class n_P_INTERPROSCAN c_functional_annotation,conditional
+  class n_P_MASH_SKETCH c_comparative_genomics,conditional
+  class n_P_MASH_PASTE c_comparative_genomics,conditional
+  class n_P_MASH_DIST c_comparative_genomics,conditional
+  class n_P_FASTANI c_comparative_genomics,conditional
+  class n_P_MAFFT c_comparative_genomics,conditional
+  class n_P_TRIMAL c_comparative_genomics,conditional
+  class n_P_IQTREE c_comparative_genomics,conditional
+  class n_P_CANONICAL_TABLES c_canonical_reporting,interchange
+  class n_P_CAZYME_REPORT c_canonical_reporting,conditional
+  class n_P_ATLAS_TABLES c_canonical_reporting,conditional
+  class n_P_CAPABILITY_PLANNER c_adapter_integration,conditional
+  class n_P_IDENTITY_REQUEST_DIGEST c_identity_lifecycle,conditional
+  class n_P_IDENTITY_FINALIZE_SUBMISSION c_identity_lifecycle,conditional
+  class n_P_IDENTITY_PHASE3_PREFLIGHT c_identity_lifecycle,conditional
+  class n_P_IDENTITY_FINALIZE_PHASE3 c_identity_lifecycle,conditional
+  class n_P_IDENTITY_PUBLISH_PHASE4 c_identity_lifecycle,interchange
+  class n_P_ADAPTER_DISPATCH c_adapter_integration,conditional,interchange
+  class n_P_ADAPTER_RESULT_CONSUMER c_adapter_integration,conditional,interchange
+  class n_P_PROVENANCE c_canonical_reporting
+  class n_P_SOFTWARE_VERSIONS c_canonical_reporting
+  class n_H_VALIDATE_CANONICAL c_canonical_reporting
+  class n_A_MAG_ADAPTER c_assembly_mag
+  class n_A_FUNCSCAN_ADAPTER c_adapter_integration
+  class n_A_TAXPROFILER_ADAPTER c_adapter_integration
+  class n_COND_ADAPTER_GATE c_configuration,conditional
+  class n_COND_IDENTITY_PREFLIGHT c_configuration,conditional
+  class n_COND_LEGACY_GATE c_configuration,conditional
+  class n_COND_QC_GATE c_configuration,conditional
+  class n_COND_GTDBTK_SKIP c_configuration,conditional
+  class n_COND_ANNOTATION_TOGGLES c_configuration,conditional
+  class n_COND_COMPARATIVE_SKIP c_configuration,conditional
+  class n_COND_REPORT_TOGGLES c_configuration,conditional
+  class n_ART_CANONICAL_TABLES c_canonical_reporting
+  class n_ART_REPORTS c_canonical_reporting
+  class n_ART_PIPELINE_INFO c_canonical_reporting
+  classDef conditional stroke-dasharray:6 4
+  classDef caution stroke:#b71c1c,stroke-width:2px,stroke-dasharray:3 3
+  classDef interchange stroke-width:4px

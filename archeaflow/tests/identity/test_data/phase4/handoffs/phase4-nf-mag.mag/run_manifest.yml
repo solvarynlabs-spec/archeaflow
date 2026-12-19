@@ -1,0 +1,20 @@
+{
+  "manifest_version": "1.1",
+  "pipeline": "nf-core/mag",
+  "pipeline_version": "5.5.0",
+  "run_id": "phase4-nf-mag",
+  "samples": [
+    {
+      "sample_id": "sampleA"
+    }
+  ],
+  "mags": [
+    {
+      "mag_id": "MAG-A",
+      "sample_id": "sampleA",
+      "binner": "metabat2",
+      "native_bin_id": "native-1",
+      "fasta": "bins/sampleA/MAG-A.fa"
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+Gene ID	EC#	dbCAN_hmm	dbCAN_sub	DIAMOND	#ofTools	Recommend Results	esm2_substrat_propose	esm2_meilleur_candidat	esm2_score	esm2_references_cazy_max	esm2_statut
+NZ_CP054707.1_1079	-	AA2(66-169)	AA2_e1(68-169)	AA0	3	AA2_e1					hors_perimetre_cazy
+NZ_CP054707.1_1167	-	GT81(101-283)	GT81_e16(103-284)	GT81	3	GT81_e16					hors_perimetre_cazy
+NZ_CP054707.1_1181	-	GT2(4-149)	GT2(5-126)	GT2	3	GT2					hors_perimetre_cazy
+NZ_CP054707.1_1193	-	GT2(9-178)	GT2(10-178)	GT2	3	GT2					hors_perimetre_cazy
+NZ_CP054707.1_129	-	-	-	GH101	1	-		pectin	0.5723	0	score_faible
+NZ_CP054707.1_1299	-	-	GT4_e1615(184-312)	GT4	2	GT4_e1615					hors_perimetre_cazy
+NZ_CP054707.1_1331	-	-	-	GT2	1	-					hors_perimetre_cazy
+NZ_CP054707.1_1359	-	-	-	GH1	1	-		cellulose	0.4066	0	score_faible
+NZ_CP054707.1_1375	-	GT83(10-406)	-	-	1	-					hors_perimetre_cazy
+NZ_CP054707.1_1404	-	GH179(32-355)	GH109_e7(10-157)	-	2	GH109_e7		pectin	0.7190	0	couple_famille_substrat_non_observe
+NZ_CP054707.1_1442	-	GT4(197-333)	GT4_e3592(197-334)	GT4	3	GT4_e3592					hors_perimetre_cazy
+NZ_CP054707.1_1443	-	GT4(175-320)	GT4_e303(179-320)	GT4	3	GT4_e303					hors_perimetre_cazy
+NZ_CP054707.1_15	-	-	-	GH9	1	-		starch	0.8566	0	couple_famille_substrat_non_observe
+NZ_CP054707.1_1563	-	-	-	GT1+201643+Melli1_GeneCatalog_proteins_20150227.aa.fasta	1	-					hors_perimetre_cazy
+NZ_CP054707.1_1610	-	GH179(24-244)	-	-	1	-		pectin	0.6878	0	couple_famille_substrat_non_observe
+NZ_CP054707.1_176	-	-	-	GH13_22+GH13_22+GT5+2304+Uncre1_GeneCatalog_proteins_20131024.aa.fasta	1	-		cellulose	0.5300	0	score_faible
+NZ_CP054707.1_1798	-	GH154(11-354)	GH154_e14(12-353)	GH154	3	GH154_e14		starch	0.6445	0	couple_famille_substrat_non_observe
+NZ_CP054707.1_1799	-	GH88(68-389)	GH88_e17(71-390)	GH88	3	GH88_e17		cellulose	0.9655	0	couple_famille_substrat_non_observe
+NZ_CP054707.1_1831	-	GT81(4-184)	GT2(9-135)	GT2	3	GT2					hors_perimetre_cazy
+NZ_CP054707.1_1841	-	GT4(212-354)	GT4_e1648(212-353)	GT4	3	GT4_e1648					hors_perimetre_cazy
+NZ_CP054707.1_1843	-	GT2(8-132)	GT2(8-250)	GT2	3	GT2					hors_perimetre_cazy
+NZ_CP054707.1_1844	-	GT4(196-318)	GT4_e2(197-331)	GT4	3	GT4_e2					hors_perimetre_cazy
+NZ_CP054707.1_1845	-|-	GT2(20-140)	GT2(20-144)+GT2(148-252)	GT2	3	GT2|GT2					hors_perimetre_cazy
+NZ_CP054707.1_1848	-	GT2(4-170)	GT2(5-168)	GT2	3	GT2					hors_perimetre_cazy
+NZ_CP054707.1_1849	2.4.99.18:1	GT66(35-738)	GT66_e28(36-768)	GT66	3	GT66_e28					hors_perimetre_cazy
+NZ_CP054707.1_1855	-	-	-	GH47+510492+Cyapal1_GeneCatalog_proteins_20220714.aa.fasta	1	-		pectin	0.8580	0	couple_famille_substrat_non_observe
+NZ_CP054707.1_1963	-	GH179(60-338)	-	-	1	-		pectin	0.7093	0	couple_famille_substrat_non_observe
+NZ_CP054707.1_1964	-	GH188(7-272)	GH109_e7(35-182)	-	2	GH109_e7		pectin	0.9142	0	couple_famille_substrat_non_observe
+NZ_CP054707.1_1968	-	GH3(38-246)	GH3_e103(40-247)	GH3	3	GH3_e103		starch	0.9431	0	couple_famille_substrat_non_observe
+NZ_CP054707.1_248	-	-	-	CBM13+15876+Rhich1_GeneCatalog_proteins_20131210.aa.fasta	1	-					hors_perimetre_cazy
+NZ_CP054707.1_254	-	-	-	GT0	1	-					hors_perimetre_cazy
+NZ_CP054707.1_255	-	-	-	GH0	1	-					hors_perimetre_cazy
+NZ_CP054707.1_340	-	-	-	GT33+391379+Krezon1_GeneCatalog_proteins_20220127.aa.fasta	1	-					hors_perimetre_cazy
+NZ_CP054707.1_346	-	-	-	GH28	1	-		starch	0.9223	0	couple_famille_substrat_non_observe
+NZ_CP054707.1_35	-	-	GT2(141-333)	GT2	2	GT2					hors_perimetre_cazy
+NZ_CP054707.1_378	-	AA18(7-107)	-	-	1	-					hors_perimetre_cazy
+NZ_CP054707.1_397	-	-	-	GH0	1	-					hors_perimetre_cazy
+NZ_CP054707.1_463	-	-	-	GT2+2943+Stely1_GeneCatalog_proteins_20170711.aa.fasta	1	-					hors_perimetre_cazy
+NZ_CP054707.1_470	-	-	-	CBM50	1	-					hors_perimetre_cazy
+NZ_CP054707.1_548	-	GH43_22(48-254)	GH43_e295(49-255)	GH43_22	3	GH43_22		xylan	0.8007	0	couple_famille_substrat_non_observe
+NZ_CP054707.1_569	-	-	-	GH130_3	1	-		starch	0.6198	0	couple_famille_substrat_non_observe
+NZ_CP054707.1_611	-	-	-	GT1+3824+Marbr1_GeneCatalog_proteins_20141203.aa.fasta	1	-					hors_perimetre_cazy
+NZ_CP054707.1_62	-	-	-	GH13_11	1	-		xylan	0.6195	0	couple_famille_substrat_non_observe
+NZ_CP054707.1_976	-	-	-	GT31+6526+Neodi1_GeneCatalog_proteins_20170711.aa.fasta	1	-					hors_perimetre_cazy
+NZ_CP054708.1_100	3.2.1.185:2	GH127(18-550)	GH127_e0(20-551)	GH127	3	GH127_e0		starch	0.5022	0	score_faible
+NZ_CP054708.1_108	-	GH51_1(250-708)	GH51_e48(245-710)	GH51_1	3	GH51_1		starch	0.9870	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_109	-	GH51_1(278-769)	GH51_e44(275-770)	GH51_1	3	GH51_1		starch	0.9689	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_116	-	AA3(14-536)	-	AA3	2	AA3					hors_perimetre_cazy
+NZ_CP054708.1_117	-	GH2_19(8-582)	GH2_e86(11-673)	GH2_19	3	GH2_19		starch	0.9773	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_118	-	GH188(23-278)	-	-	1	-		pectin	0.7401	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_136	-	GT2(13-182)	GT2(14-262)	GT2	3	GT2					hors_perimetre_cazy
+NZ_CP054708.1_147	-	CE4(84-207)	CE4_e233(87-207)	-	2	CE4_e233					hors_perimetre_cazy
+NZ_CP054708.1_148	-	GT4(221-371)	GT4_e2059(224-373)	GT4	3	GT4_e2059					hors_perimetre_cazy
+NZ_CP054708.1_149	-	GT2(16-130)	GT2(16-279)	GT2	3	GT2					hors_perimetre_cazy
+NZ_CP054708.1_15	-	CE19(48-373)	CE19_e1(39-275)	-	2	CE19_e1					hors_perimetre_cazy
+NZ_CP054708.1_150	-	-	-	GT2	1	-					hors_perimetre_cazy
+NZ_CP054708.1_16	3.2.1.67:6	GH4(19-197)	GH4_e30(19-197)	GH4	3	GH4_e30		starch	0.8970	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_17	-	GH177(53-312)	-	-	1	-		pectin	0.7162	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_206	-	GH179(24-354)	GH109_e7(5-153)	-	2	GH109_e7		pectin	0.7746	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_208	-	GT2(314-430)	GT2(315-435)	GT2	3	GT2					hors_perimetre_cazy
+NZ_CP054708.1_222	-	-	-	CBM50	1	-					hors_perimetre_cazy
+NZ_CP054708.1_234	-	-	GT2(162-354)	GT2	2	GT2					hors_perimetre_cazy
+NZ_CP054708.1_238	-	GH10(86-389)	GH10_e16(85-388)	GH10	3	GH10_e16		starch	0.8716	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_275	-|3.2.1.3:6	GH15(295-671)+GH15(1006-1395)	GH15_e46(294-668)+GH15_e11(1008-1395)	GH15	3	GH15_e46|GH15_e11					sequence_absente_ou_longueur_hors_limites
+NZ_CP054708.1_276	-	GH13_49(250-526)	GH13_e101(251-531)	GH13_49	3	GH13_49	starch	starch	0.9994	134	hypothese_a_verifier
+NZ_CP054708.1_279	-	GT4(185-321)	GT4_e1175(187-320)	GT4	3	GT4_e1175					hors_perimetre_cazy
+NZ_CP054708.1_28	-	CBM9(24-220)	-	-	1	-					hors_perimetre_cazy
+NZ_CP054708.1_280	-	GH77(12-492)	GH77_e12(12-492)	GH77	3	GH77_e12		starch	0.9999	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_296	-	-	-	GT2	1	-					hors_perimetre_cazy
+NZ_CP054708.1_30	-	PL1_2(390-573)	PL1_e72(391-572)	PL1	3	PL1_2	pectin	pectin	0.6961	51	hypothese_a_verifier
+NZ_CP054708.1_312	-	GH188(5-199)	-	-	1	-		pectin	0.8273	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_35	-	GH179(36-178)	-	-	1	-		pectin	0.9407	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_372	-|-	GH43_3(45-330)+CBM13(357-495)	GH43_e110(46-331)+CBM13_e196(358-494)	CBM13+GH43_3	3	GH43_3|CBM13_e196		xylan	0.9599	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_375	3.2.1.185:2	GH127(13-551)	GH127_e0(15-552)	GH127	3	GH127_e0		cellulose	0.4882	0	score_faible
+NZ_CP054708.1_381	3.2.1.185:2	GH127(13-559)	GH127_e0(15-560)	GH127	3	GH127_e0		starch	0.7410	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_39	-	AA18(8-107)	-	-	1	-					hors_perimetre_cazy
+NZ_CP054708.1_421	-	-	GT4_e3847(238-300)	GT4	2	GT4_e3847					hors_perimetre_cazy
+NZ_CP054708.1_425	-	GT2(44-160)	GT2(46-241)	GT2	3	GT2					hors_perimetre_cazy
+NZ_CP054708.1_426	-	GT4(186-335)	GT4_e900(186-337)	GT4	3	GT4_e900					hors_perimetre_cazy
+NZ_CP054708.1_427	-	GT4(226-356)	GT4_e1759(230-356)	GT4	3	GT4_e1759					hors_perimetre_cazy
+NZ_CP054708.1_432	-	GT4(206-340)	GT4_e3052(207-342)	GT4	3	GT4_e3052					hors_perimetre_cazy
+NZ_CP054708.1_455	-	GT2(37-198)	GT2(38-197)	GT2	3	GT2					hors_perimetre_cazy
+NZ_CP054708.1_529	-	CE4(3-124)	CE4_e119(4-117)	-	2	CE4_e119					hors_perimetre_cazy
+NZ_CP054708.1_531	-	GH13_49(288-576)	GH13_e49(291-577)	GH13_49	3	GH13_49	starch	starch	0.9998	134	hypothese_a_verifier
+NZ_CP054708.1_69	3.2.1.37:4	GH3(92-316)	GH3_e50(93-316)	GH3	3	GH3_e50		starch	0.8004	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_7	-	-	-	GH0+676+Rhiso1_GeneCatalog_proteins_20131028.aa.fasta	1	-					hors_perimetre_cazy
+NZ_CP054708.1_70	3.2.1.139:12|3.2.1.131:10	GH67(8-688)	GH67_e1(9-688)	GH67	3	GH67_e1		starch	0.9981	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_79	-	GH188(27-281)	-	-	1	-		pectin	0.7392	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_80	-	GH10(9-316)	GH10_e102(15-317)	GH10	3	GH10_e102	xylan	xylan	0.9718	97	hypothese_a_verifier
+NZ_CP054708.1_86	3.2.1.67:6	GH4(20-197)	GH4_e30(20-197)	GH4	3	GH4_e30		starch	0.9834	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_87	-	GH179(32-354)	-	-	1	-		pectin	0.8337	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_98	3.2.1.55:27	GH51_1(6-499)	GH51_e19(6-500)	GH51_1	3	GH51_1		starch	0.7584	0	couple_famille_substrat_non_observe
+NZ_CP054708.1_99	-	GH4(4-180)	GH4_e21(4-181)	GH4	3	GH4_e21		starch	0.8936	0	couple_famille_substrat_non_observe
+NZ_CP054709.1_139	-	-	-	GH13_11	1	-		pectin	0.5508	0	score_faible
+NZ_CP054709.1_144	-	-	CE4_e234(36-122)	-	1	-					hors_perimetre_cazy
+NZ_CP054709.1_192	-	-	-	CBM50	1	-					hors_perimetre_cazy
+NZ_CP054709.1_273	1.10.3.2:77	AA1(86-477)	AA1_e33(83-477)	-	2	AA1_e33					hors_perimetre_cazy
+NZ_CP054709.1_322	-	GT2(173-364)	GT2(174-364)	GT2	3	GT2					hors_perimetre_cazy

@@ -1,0 +1,40 @@
+name: prodigal
+description: Prokaryotic gene calling — protein FASTA, nucleotide CDS FASTA, and GFF, feeding dbCAN/eggNOG-mapper/InterProScan
+keywords:
+  - gene calling
+  - annotation
+  - cds
+tools:
+  - prodigal:
+      description: Prokaryotic Dynamic Programming Genefinding Algorithm
+      homepage: https://github.com/hyattpd/Prodigal
+      documentation: https://github.com/hyattpd/prodigal/wiki
+      tool_dev_url: https://github.com/hyattpd/Prodigal
+      licence: ["GPL v3"]
+input:
+  - meta:
+      type: map
+      description: Groovy Map containing sample information, e.g. [ id:'sample1' ]
+  - fasta:
+      type: file
+      description: Assembly FASTA file
+      pattern: "*.{fa,fasta,fna}"
+output:
+  - faa:
+      type: file
+      description: Predicted protein sequences
+      pattern: "*.prodigal.faa"
+  - cds:
+      type: file
+      description: Predicted nucleotide CDS sequences
+      pattern: "*.prodigal.fna"
+  - gff:
+      type: file
+      description: Gene coordinates in GFF format — required by dbCAN's CGC-Finder alongside the .faa
+      pattern: "*.prodigal.gff"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

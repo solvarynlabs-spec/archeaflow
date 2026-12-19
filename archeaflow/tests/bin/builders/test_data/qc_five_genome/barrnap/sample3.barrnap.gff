@@ -1,0 +1,4 @@
+##gff-version 3
+NZ_CP038631.1	barrnap:0.9	rRNA	70823	72295	0	+	.	Name=16S_rRNA;product=16S ribosomal RNA
+NZ_CP038631.1	barrnap:0.9	rRNA	72826	75722	0	+	.	Name=23S_rRNA;product=23S ribosomal RNA
+NZ_CP038631.1	barrnap:0.9	rRNA	75843	75959	1.9e-15	+	.	Name=5S_rRNA;product=5S ribosomal RNA

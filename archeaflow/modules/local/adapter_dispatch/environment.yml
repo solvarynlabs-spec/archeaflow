@@ -1,0 +1,6 @@
+name: dsh-adapter-dispatch
+channels:
+    - conda-forge
+dependencies:
+    - python=3.10
+    - pyyaml

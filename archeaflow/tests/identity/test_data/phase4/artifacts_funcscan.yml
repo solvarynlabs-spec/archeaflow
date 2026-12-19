@@ -1,0 +1,17 @@
+adapter: funcscan
+pipeline: nf-core/test
+pipeline_version: 1.0.0
+run_id: phase4-nf-fasta
+validated_status: SUCCESS
+provenance:
+  status: NOT_APPLICABLE
+  declared_status: null
+  declared_path: null
+  published_path: ''
+  filename: ''
+  size_bytes: null
+  sha256: null
+  adapter_run_id: phase4-nf-fasta
+  pipeline: nf-core/test
+  identity: copied_verbatim
+  reason: adapter declares no provenance artifact

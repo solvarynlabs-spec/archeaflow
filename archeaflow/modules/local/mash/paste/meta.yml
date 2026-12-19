@@ -1,0 +1,30 @@
+name: mash_paste
+description: Combine multiple MinHash sketches into a single multi-sketch file for all-vs-all distance estimation
+keywords:
+  - minhash
+  - distance
+  - comparative genomics
+tools:
+  - mash:
+      description: Fast sequence distance estimator that uses MinHash
+      homepage: https://mash.readthedocs.io
+      documentation: https://mash.readthedocs.io
+      tool_dev_url: https://github.com/marbl/Mash
+      doi: "10.1186/s13059-016-0997-x"
+      licence: ["BSD-3-Clause"]
+input:
+  - sketches:
+      type: file
+      description: Collection of per-genome MinHash sketches (from MASH_SKETCH) to combine
+      pattern: "*.msh"
+output:
+  - sketch:
+      type: file
+      description: Single combined multi-genome MinHash sketch
+      pattern: "*.msh"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

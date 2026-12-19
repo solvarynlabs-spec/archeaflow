@@ -1,0 +1,109 @@
+nextflow_process {
+
+    name "Test Process MERGE_QC"
+    script "modules/local/merge_qc/main.nf"
+    process "MERGE_QC"
+
+    test("stub: emits all MERGE_QC outputs") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/seqkit/*"
+                )
+                input[1] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/quast/*"
+                )
+                input[2] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/checkm2/*"
+                )
+                input[3] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/busco/*"
+                )
+                input[4] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/barrnap/*"
+                )
+                input[5] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/trnascan/*"
+                )
+                input[6] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/kraken2/*"
+                )
+                input[7] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/gtdbtk/*"
+                )
+                input[8] = file(
+                    "\${projectDir}/assets/qc_thresholds.yml"
+                )
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.tsv
+            assert process.out.xlsx
+            assert process.out.json
+            assert process.out.passed
+            assert process.out.failed
+            assert process.out.versions
+        }
+    }
+
+    test("real MERGE_QC run against synthetic 8-tool QC outputs") {
+
+        tag "real_qc"
+
+        when {
+            process {
+                """
+                input[0] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/seqkit/*"
+                )
+                input[1] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/quast/*"
+                )
+                input[2] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/checkm2/*"
+                )
+                input[3] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/busco/*"
+                )
+                input[4] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/barrnap/*"
+                )
+                input[5] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/trnascan/*"
+                )
+                input[6] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/kraken2/*"
+                )
+                input[7] = file(
+                    "\${projectDir}/tests/modules/local/merge_qc/test_data/gtdbtk/*"
+                )
+                input[8] = file(
+                    "\${projectDir}/assets/qc_thresholds.yml"
+                )
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            assert process.out.tsv
+            assert process.out.xlsx
+            assert process.out.json
+            assert process.out.passed
+            assert process.out.failed
+            assert process.out.versions
+
+            def qc = path(process.out.tsv[0]).text
+
+            assert qc.contains("GCA_900110615")
+        }
+    }
+}

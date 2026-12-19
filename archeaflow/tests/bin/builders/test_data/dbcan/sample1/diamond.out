@@ -1,0 +1,5 @@
+Gene ID	CAZy ID	% Identical	Length	E Value	Bit Score	Gene Start	Gene End
+contig_1_1	GH13	72.4	300	1e-95	320	1	300
+contig_1_2	GT2	65.1	200	1e-48	190	1	200
+contig_1_3	GH1	70.2	300	1e-90	300	1	300
+contig_1_4	GH3	68.5	250	1e-68	260	1	250

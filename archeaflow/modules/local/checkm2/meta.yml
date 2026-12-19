@@ -1,0 +1,40 @@
+name: checkm2
+description: Genome completeness and contamination estimation using machine learning (feeds the MIMAG quality gate in qc_thresholds.yml)
+keywords:
+  - completeness
+  - contamination
+  - genome quality
+  - mag
+tools:
+  - checkm2:
+      description: Rapid, scalable and accurate assessment of genome quality using machine learning, taxonomy-independent
+      homepage: https://github.com/chklovski/CheckM2
+      documentation: https://github.com/chklovski/CheckM2
+      tool_dev_url: https://github.com/chklovski/CheckM2
+      doi: "10.1038/s41592-023-01940-w"
+      licence: ["GPL v3"]
+input:
+  - meta:
+      type: map
+      description: Groovy Map containing sample information, e.g. [ id:'sample1' ]
+  - fasta:
+      type: file
+      description: Assembly FASTA file
+      pattern: "*.{fa,fasta,fna}"
+  - db:
+      type: file
+      description: CheckM2 DIAMOND database (uniref100.KO.1.dmnd), from `checkm2 database --download`
+output:
+  - quality_report:
+      type: file
+      description: Completeness/contamination TSV (Completeness, Contamination columns)
+      pattern: "*/quality_report.tsv"
+  - results:
+      type: directory
+      description: Full CheckM2 output directory (includes diamond_output/, protein_files/)
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

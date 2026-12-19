@@ -1,0 +1,6 @@
+sample_id,fasta_path
+sample1,/Users/mohammedtayyib/Desktop/archeaFlow/test_results/annotation/prodigal/sample1.fna
+sample2,/Users/mohammedtayyib/Desktop/archeaFlow/test_results/annotation/prodigal/sample2.fna
+sample3,/Users/mohammedtayyib/Desktop/archeaFlow/test_results/annotation/prodigal/sample3.fna
+sample4,/Users/mohammedtayyib/Desktop/archeaFlow/test_results/annotation/prodigal/sample4.fna
+sample5,/Users/mohammedtayyib/Desktop/archeaFlow/test_results/annotation/prodigal/sample5.fna

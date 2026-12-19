@@ -1,0 +1,2 @@
+HMM Name	HMM Length	Target Name	Target Length	i-Evalue	HMM From	HMM To	Target From	Target To	Coverage
+GH13.hmm	300	contig_1_1	300	1e-98	1	300	1	300	1.0

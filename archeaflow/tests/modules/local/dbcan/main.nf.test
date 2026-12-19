@@ -1,0 +1,120 @@
+nextflow_process {
+
+    name "Test Process DBCAN"
+    script "modules/local/dbcan/main.nf"
+    process "DBCAN"
+
+    // NOTE ON SCOPE.
+    // The stub tests below validate WIRING only: channel shapes, output
+    // declarations, metadata preservation. They do not run dbCAN and prove
+    // nothing biological.
+    //
+    // The real-tool test at the bottom is tagged and skipped by default
+    // because it needs the ~4.9 GB dbCAN database. Run it explicitly with
+    //     nf-test test tests/modules/local/dbcan --tag real_db
+    // and only after --dbcan_db points at a prepared database.
+
+    test("stub: emits the dbCAN 5.x output files with metadata intact") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'GCA_900110615', sample_id: 'GCA_900110615', genome_id: 'GCA_900110615' ],
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample1.faa"),
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample1.prodigal.gff")
+                ]
+                input[1] = file("\${projectDir}/tests/workflow/test_data/dummy_db/dbcan", type: 'dir')
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            // dbCAN 5.x names, not 4.x's overview.txt.
+            assert process.out.overview
+            assert path(process.out.overview[0][1]).getFileName().toString() == "overview.tsv"
+
+            // Identity comes from meta, never from the staged filename.
+            assert process.out.overview[0][0].genome_id == "GCA_900110615"
+            assert process.out.overview[0][0].id == "GCA_900110615"
+
+            assert process.out.versions
+        }
+    }
+
+    test("stub: optional CGC and substrate outputs are declared") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'GCA_900110615', sample_id: 'GCA_900110615', genome_id: 'GCA_900110615' ],
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample1.faa"),
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample1.prodigal.gff")
+                ]
+                input[1] = file("\${projectDir}/tests/workflow/test_data/dummy_db/dbcan", type: 'dir')
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.cgc
+            assert process.out.substrate
+        }
+    }
+
+    test("real dbCAN run against a prepared database") {
+
+        tag "real_db"
+
+        // REQUIRES: --dbcan_db pointing at a real dbCAN 5.x database
+        // (run_dbcan database --db_dir <dir>), and the conda environment
+        // built from modules/local/dbcan/environment.yml.
+        //
+        // The fixture FAA is 3 short proteins and is expected to yield FEW OR
+        // NO CAZyme hits. That is a valid biological result, so this test
+        // asserts the RUN COMPLETED and the file exists -- it deliberately
+        // does NOT assert that annotations were found. Asserting hits here
+        // would make a correct zero-hit result look like a failure.
+
+        when {
+            params {
+                dbcan_db = System.getenv("ARCHEAFLOW_DBCAN_DB") ?: "tests/workflow/test_data/dummy_db/dbcan"
+            }
+            process {
+                """
+                input[0] = [
+                    [ id: 'GCA_900110615', sample_id: 'GCA_900110615', genome_id: 'GCA_900110615' ],
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample1.faa"),
+                    file("\${projectDir}/tests/bin/builders/test_data/prodigal/sample1.prodigal.gff")
+                ]
+                input[1] = file(params.dbcan_db, type: 'dir')
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            // The file must EXIST (dbCAN completed); it may legitimately have
+            // no data rows for this tiny input.
+            assert process.out.overview
+            assert path(process.out.overview[0][1]).exists()
+
+            // The regression this whole fix exists for: the dbCAN-sub HMM
+            // stage must not die on the pyhmmer bytes/str API change.
+            assert !process.errorReport?.contains("has no attribute 'decode'")
+
+            // The version must be the executed one, captured from the tool.
+            def versions = path(process.out.versions[0]).text
+            assert versions.contains("dbcan")
+        }
+    }
+}

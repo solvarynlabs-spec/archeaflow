@@ -1,0 +1,40 @@
+name: kraken2
+description: Taxonomic classification of assembly contigs against a k-mer database, used here as a contamination screen
+keywords:
+  - taxonomy
+  - contamination
+  - classification
+tools:
+  - kraken2:
+      description: Taxonomic classification system using exact k-mer matches
+      homepage: https://ccb.jhu.edu/software/kraken2/
+      documentation: https://github.com/DerrickWood/kraken2/wiki
+      tool_dev_url: https://github.com/DerrickWood/kraken2
+      doi: "10.1186/s13059-019-1891-0"
+      licence: ["MIT"]
+input:
+  - meta:
+      type: map
+      description: Groovy Map containing sample information, e.g. [ id:'sample1' ]
+  - fasta:
+      type: file
+      description: Assembly FASTA file (contigs classified individually, not as paired reads)
+      pattern: "*.{fa,fasta,fna}"
+  - db:
+      type: directory
+      description: Kraken2 database directory
+output:
+  - report:
+      type: file
+      description: Kraken2 report (per-taxon read/contig counts and percentages)
+      pattern: "*.kraken2.report.txt"
+  - classifications:
+      type: file
+      description: Per-contig classification output
+      pattern: "*.kraken2.out.txt"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

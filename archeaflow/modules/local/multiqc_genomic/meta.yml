@@ -1,0 +1,49 @@
+name: genomic_atlas
+description: End-of-run Genomic Atlas rendered from the canonical tables (genome, MAG, quality, taxonomy, gene/protein, comparative, FUNCScan summaries)
+keywords:
+  - atlas
+  - report
+  - canonical
+tools:
+  - genomic_atlas:
+      description: Repository-owned builder that renders a self-contained HTML report from the canonical tables
+      homepage: https://github.com/<org>/archeaflow
+      documentation: docs/GENOMIC_ATLAS.md
+      tool_dev_url: bin/builders/build_genomic_atlas.py
+      licence: ["MIT"]
+input:
+  - canonical_files:
+      type: file
+      description: Canonical table set (canonical/*.tsv) built by CANONICAL_TABLES
+      pattern: "*.tsv"
+  - comparative_summary:
+      type: file
+      description: comparative_summary.json from the comparative stage, when present
+      pattern: "comparative_summary.json"
+  - validation_gate:
+      type: file
+      description: validation_passed.txt from the canonical contract gate, when present
+      pattern: "validation_passed.txt"
+  - provenance:
+      type: file
+      description: Run provenance.yml from PROVENANCE
+      pattern: "provenance.yml"
+  - cazyme_report:
+      type: file
+      description: Published CAZyme report staged for the companion cross-link, when present
+      pattern: "cazyme_report.html"
+output:
+  - report:
+      type: file
+      description: The end-of-run Genomic Atlas HTML report
+      pattern: "atlas_report.html"
+  - manifest:
+      type: file
+      description: Content-hashed source manifest binding the report to its canonical inputs
+      pattern: "atlas_source_manifest.json"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

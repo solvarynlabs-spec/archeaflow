@@ -1,0 +1,447 @@
+nextflow_process {
+
+    name "Test Process ADAPTER_DISPATCH"
+    script "modules/local/adapter_dispatch/main.nf"
+    process "ADAPTER_DISPATCH"
+
+    def adapterDevRoot = System.getenv("ADAPTER_DEV_ROOT")
+    def fakeRunner = System.getenv("ADAPTER_FAKE_RUNNER") ?: (adapterDevRoot ? "${adapterDevRoot}/tests/integration/fake_parent_runner.py" : null)
+
+    // NOTE ON SCOPE. The stub test validates WIRING only (channel shapes,
+    // output declarations, metadata). The fake-runner test below exercises
+    // the REAL boundary: Nextflow runs the process script, which writes the
+    // execution request, invokes `python3 -m core.cli run` on adapter-dev,
+    // and reads the canonical adapter_result.yml back. It needs the real
+    // adapter-dev checkout and its fake-runner fixture, so it is skipped
+    // when ADAPTER_DEV_ROOT is not set.
+
+    test("stub: declares the wire-contract outputs with metadata") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'GCA_900110615', genome_id: 'GCA_900110615' ],
+                    'funcscan',
+                    [
+                        run_id: 'nf-test-dispatch-000',
+                        pipeline: 'nf-core/funcscan',
+                        pipeline_version: '4.0.0',
+                        inputs: [ sample_id: 'sample1', input_mode: 'genome', fasta: 'sample1.fasta' ],
+                        parameters: [ annotation_tool: 'pyrodigal', run_arg_screening: true ],
+                        execution: [
+                            profile: 'host',
+                            work_dir: '/tmp',
+                            outdir: '/tmp',
+                            resume: false,
+                            container_engine: 'host'
+                        ]
+                    ],
+                    file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/sample1.fasta")
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.result
+            assert process.out.request
+            assert process.out.versions
+            assert path(process.out.result[0]).exists()
+            assert path(process.out.request[0]).exists()
+        }
+    }
+
+    if (adapterDevRoot) {
+
+    test("fake-runner: dispatches the registry CLI and returns the envelope") {
+
+        // Carries the exact request tuple FUNCSCAN_REQUEST now emits: all
+        // three FUNCScan-owned capabilities requested by default and the
+        // ArcheaFlow-owned CAZyme track never requested.
+
+        when {
+            params {
+                adapter_root = adapterDevRoot
+                adapter_dispatch_runner = "fake"
+                adapter_fake_runner_module = fakeRunner
+                max_cpus = 8
+                max_memory = '12.GB'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id: 'GCA_900110615', genome_id: 'GCA_900110615' ],
+                    'funcscan',
+                    [
+                        run_id: 'nf-test-dispatch-001',
+                        pipeline: 'nf-core/funcscan',
+                        pipeline_version: '4.0.0',
+                        inputs: [ sample_id: 'sample1', input_mode: 'genome', fasta: 'sample1.fasta' ],
+                        parameters: [
+                            annotation_tool: 'pyrodigal',
+                            run_amp_screening: true,
+                            run_arg_screening: true,
+                            run_bgc_screening: true,
+                            run_cazyme_screening: false
+                        ]
+                    ],
+                    file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/sample1.fasta")
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            // Regression: the producer requests carry no execution block, so
+            // the dispatch must default it to a profile the child nf-core
+            // pipelines actually define (docker), never an invented 'host'
+            // that makes `nextflow run ... -profile host` fail at launch.
+            def wrote = new groovy.yaml.YamlSlurper().parseText(path(process.out.request[0]).text)
+            assert wrote.execution.profile == "docker"
+            assert wrote.execution.container_engine == "docker"
+
+            // The child inherits the parent run's resource ceiling via a
+            // cap config handed to nf-core with `-c` (static label requests
+            // like funcscan's 36 GB pyrodigal exceed the local Docker VM,
+            // and --max_memory is never read by these pipelines). The cap
+            // lives in the dispatch task's own work dir.
+            assert wrote.execution.extra_nextflow_args == ["-c", "${wrote.execution.work_dir}/child_cap.config"]
+            assert new java.io.File("${wrote.execution.work_dir}/child_cap.config").exists()
+            assert new java.io.File("${wrote.execution.work_dir}/child_cap.config").text.contains("resourceLimits")
+            assert new java.io.File("${wrote.execution.work_dir}/child_cap.config").text.contains("memory")
+
+            def result = new groovy.yaml.YamlSlurper().parseText(path(process.out.result[0]).text)
+            assert result.adapter == "funcscan"
+            assert result.adapter_status == "OK"
+            assert result.execution_status == "SUCCESS"
+
+            // The registry normalized all three FUNCScan-owned capabilities
+            // (AMP/ARG/BGC) through its normalize_outputs bridge; the
+            // ArcheaFlow-owned CAZyme track is never part of that set.
+            assert result.lifecycle.normalize_outputs == "SUCCESS"
+            assert result.outputs.samples == [ "sample1" ]
+            // Requested stages ran (fake runner writes their artifacts);
+            // the never-requested CAZyme stage reports SKIPPED.
+            assert result.outputs.functional_feature.amp.state == "SUCCESS"
+            assert result.outputs.functional_feature.arg.state == "SUCCESS"
+            assert result.outputs.functional_feature.bgc.state == "SUCCESS"
+            assert result.outputs.functional_feature.cazyme.state == "SKIPPED"
+            // The normalized handoff carries one validated record per
+            // requested capability and never references CAZyme.
+            assert result.outputs.normalized_root
+            assert result.outputs.normalized_records.amp.state == "SUCCESS"
+            assert result.outputs.normalized_records.arg.state == "SUCCESS"
+            assert result.outputs.normalized_records.bgc.state == "SUCCESS"
+            assert !result.outputs.normalized_records.containsKey("cazyme")
+        }
+    }
+
+    test("fake-runner: MAG05 dispatches paired R1+R2 through the boundary") {
+
+        when {
+            params {
+                adapter_root = adapterDevRoot
+                adapter_dispatch_runner = "fake"
+                adapter_fake_runner_module = fakeRunner
+            }
+            process {
+                """
+                input[0] = [
+                    [ id: 'GCA_900110615', genome_id: 'GCA_900110615' ],
+                    'mag',
+                    [
+                        run_id: 'nf-test-dispatch-mag-r1r2-001',
+                        pipeline: 'nf-core/mag',
+                        pipeline_version: '5.5.0',
+                        inputs: [
+                            sample_id: 'sampleA',
+                            input_mode: 'raw_reads',
+                            short_reads_1: 'sampleA_R1.fastq',
+                            short_reads_2: 'sampleA_R2.fastq',
+                            short_read_platform: 'ILLUMINA'
+                        ],
+                        parameters: [ assembler: 'spades', binning_tools: ['metabat2'] ]
+                    ],
+                    [
+                        file("\${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq"),
+                        file("\${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq")
+                    ]
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            // The wire request must carry both raw-read paths, rewritten to
+            // their staged workdir copies (not the original test_data paths).
+            def req = new groovy.yaml.YamlSlurper().parseText(path(process.out.request[0]).text)
+            assert req.inputs.sample_id == "sampleA"
+            assert req.inputs.short_reads_1.endsWith("/sampleA_R1.fastq")
+            assert req.inputs.short_reads_2.endsWith("/sampleA_R2.fastq")
+            assert !req.inputs.short_reads_1.contains("test_data")
+            assert !req.inputs.short_reads_2.contains("test_data")
+
+            // The registry dispatched MAG05 and produced the canonical envelope.
+            def result = new groovy.yaml.YamlSlurper().parseText(path(process.out.result[0]).text)
+            assert result.adapter == "mag"
+            assert result.adapter_status == "OK"
+            assert result.execution_status == "SUCCESS"
+            assert result.lifecycle.stage_inputs == "SUCCESS"
+            assert result.outputs.results[0].mag.mag_id == "SPAdes-MetaBAT2-sampleA.1"
+        }
+    }
+
+    // -------------------------------------------------------------------
+    // Docker DNS override (params.adapter_docker_dns, opt-in).
+    //
+    // The child pipelines' containers inherit the Docker VM's default DNS,
+    // which failed for DeepBGC's download task on 2026-10-13
+    // (socket.gaierror: Name or service not known). When the override is
+    // set, the generated child_cap.config must gain a docker.runOptions
+    // block — applied via `-c`, which loads after the child's own config —
+    // while KEEPING the resourceLimits block and re-applying the
+    // '-u $(id -u):$(id -g)' user mapping that a runOptions assignment
+    // would otherwise replace.
+    // -------------------------------------------------------------------
+
+    test("fake-runner: DNS override reaches the child cap config with limits intact") {
+
+        when {
+            params {
+                adapter_root = adapterDevRoot
+                adapter_dispatch_runner = "fake"
+                adapter_fake_runner_module = fakeRunner
+                max_cpus = 8
+                max_memory = '12.GB'
+                adapter_docker_dns = '1.1.1.1,1.0.0.1'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id: 'GCA_900110615', genome_id: 'GCA_900110615' ],
+                    'funcscan',
+                    [
+                        run_id: 'nf-test-dispatch-dns-001',
+                        pipeline: 'nf-core/funcscan',
+                        pipeline_version: '4.0.0',
+                        inputs: [ sample_id: 'sample1', input_mode: 'genome', fasta: 'sample1.fasta' ],
+                        parameters: [ annotation_tool: 'pyrodigal', run_arg_screening: true ]
+                    ],
+                    file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/sample1.fasta")
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def wrote = new groovy.yaml.YamlSlurper().parseText(path(process.out.request[0]).text)
+            def capFile = new java.io.File("${wrote.execution.work_dir}/child_cap.config")
+            assert capFile.exists()
+            def capText = capFile.text
+
+            // The existing child configuration is preserved verbatim.
+            assert wrote.execution.extra_nextflow_args == ["-c", "${wrote.execution.work_dir}/child_cap.config"]
+            assert capText.contains("resourceLimits")
+            assert capText.contains("cpus: 8")
+            assert capText.contains("memory: '12.GB'")
+
+            // The DNS servers are applied through the supported Docker
+            // run-options mechanism, in order, one --dns flag per server.
+            assert capText.contains("docker {")
+            assert capText.contains(
+                "runOptions = '-u \$(id -u):\$(id -g) --dns 1.1.1.1 --dns 1.0.0.1'"
+            )
+        }
+    }
+
+    test("fake-runner: multiple DNS addresses are normalized (whitespace, duplicates)") {
+
+        when {
+            params {
+                adapter_root = adapterDevRoot
+                adapter_dispatch_runner = "fake"
+                adapter_fake_runner_module = fakeRunner
+                adapter_docker_dns = '9.9.9.9, 1.0.0.1 1.1.1.1,9.9.9.9'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id: 'GCA_900110615', genome_id: 'GCA_900110615' ],
+                    'funcscan',
+                    [
+                        run_id: 'nf-test-dispatch-dns-002',
+                        pipeline: 'nf-core/funcscan',
+                        pipeline_version: '4.0.0',
+                        inputs: [ sample_id: 'sample1', input_mode: 'genome', fasta: 'sample1.fasta' ],
+                        parameters: [ annotation_tool: 'pyrodigal', run_arg_screening: true ]
+                    ],
+                    file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/sample1.fasta")
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def wrote = new groovy.yaml.YamlSlurper().parseText(path(process.out.request[0]).text)
+            def capFile = new java.io.File("${wrote.execution.work_dir}/child_cap.config")
+            assert capFile.exists()
+            def capText = capFile.text
+            // Duplicates collapse preserving first-seen order; commas and
+            // whitespace are both accepted separators.
+            assert capText.contains(
+                "runOptions = '-u \$(id -u):\$(id -g) --dns 9.9.9.9 --dns 1.0.0.1 --dns 1.1.1.1'"
+            )
+        }
+    }
+
+    test("fake-runner: MAG dispatch path applies the DNS override too") {
+
+        when {
+            params {
+                adapter_root = adapterDevRoot
+                adapter_dispatch_runner = "fake"
+                adapter_fake_runner_module = fakeRunner
+                adapter_docker_dns = '1.1.1.1,1.0.0.1'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id: 'GCA_900110615', genome_id: 'GCA_900110615' ],
+                    'mag',
+                    [
+                        run_id: 'nf-test-dispatch-dns-mag-001',
+                        pipeline: 'nf-core/mag',
+                        pipeline_version: '5.5.0',
+                        inputs: [
+                            sample_id: 'sampleA',
+                            input_mode: 'raw_reads',
+                            short_reads_1: 'sampleA_R1.fastq',
+                            short_reads_2: 'sampleA_R2.fastq',
+                            short_read_platform: 'ILLUMINA'
+                        ],
+                        parameters: [ assembler: 'spades', binning_tools: ['metabat2'] ]
+                    ],
+                    [
+                        file("\${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq"),
+                        file("\${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq")
+                    ]
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def wrote = new groovy.yaml.YamlSlurper().parseText(path(process.out.request[0]).text)
+            def capFile = new java.io.File("${wrote.execution.work_dir}/child_cap.config")
+            assert capFile.exists()
+            def capText = capFile.text
+            assert capText.contains(
+                "runOptions = '-u \$(id -u):\$(id -g) --dns 1.1.1.1 --dns 1.0.0.1'"
+            )
+        }
+    }
+
+    test("fake-runner: no adapter_docker_dns leaves the child config unchanged") {
+
+        when {
+            params {
+                adapter_root = adapterDevRoot
+                adapter_dispatch_runner = "fake"
+                adapter_fake_runner_module = fakeRunner
+                max_cpus = 8
+                max_memory = '12.GB'
+                adapter_docker_dns = null
+            }
+            process {
+                """
+                input[0] = [
+                    [ id: 'GCA_900110615', genome_id: 'GCA_900110615' ],
+                    'funcscan',
+                    [
+                        run_id: 'nf-test-dispatch-dns-003',
+                        pipeline: 'nf-core/funcscan',
+                        pipeline_version: '4.0.0',
+                        inputs: [ sample_id: 'sample1', input_mode: 'genome', fasta: 'sample1.fasta' ],
+                        parameters: [ annotation_tool: 'pyrodigal', run_arg_screening: true ]
+                    ],
+                    file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/sample1.fasta")
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def wrote = new groovy.yaml.YamlSlurper().parseText(path(process.out.request[0]).text)
+            def capFile = new java.io.File("${wrote.execution.work_dir}/child_cap.config")
+            assert capFile.exists()
+            def capText = capFile.text
+            // Resource limits still flow; no docker block, no DNS flags.
+            assert capText.contains("resourceLimits")
+            assert capText.contains("memory: '12.GB'")
+            assert !capText.contains("docker {")
+            assert !capText.contains("--dns")
+        }
+    }
+
+    test("fake-runner: invalid adapter_docker_dns fails the task before the child launches") {
+
+        when {
+            params {
+                adapter_root = adapterDevRoot
+                // The fake runner stands in for the real child pipeline: if
+                // the DNS validation failed to fire, the dispatch would
+                // succeed with exit 0. exitStatus 2 (the invalid-request
+                // code) plus the named-entry error message prove the task
+                // aborted before core.cli was ever invoked.
+                adapter_dispatch_runner = "fake"
+                adapter_fake_runner_module = fakeRunner
+                adapter_docker_dns = '999.1.1.1'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id: 'GCA_900110615', genome_id: 'GCA_900110615' ],
+                    'funcscan',
+                    [
+                        run_id: 'nf-test-dispatch-dns-004',
+                        pipeline: 'nf-core/funcscan',
+                        pipeline_version: '4.0.0',
+                        inputs: [ sample_id: 'sample1', input_mode: 'genome', fasta: 'sample1.fasta' ],
+                        parameters: [ annotation_tool: 'pyrodigal', run_arg_screening: true ]
+                    ],
+                    file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/sample1.fasta")
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.failed
+            assert !process.success
+
+            // No envelope left the task: the abort happens before
+            // execution_request.yml / adapter_result.yml are written, and
+            // with the fake runner configured any bypassed validation
+            // would have produced a SUCCESS envelope (exit 0) instead.
+            def emitted = process.out.request
+            assert emitted == null || emitted.size() == 0
+        }
+    }
+    }
+}

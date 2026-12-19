@@ -1,0 +1,7 @@
+manifest_version: "1.1"
+pipeline: nf-core/mag
+pipeline_version: "5.5.0"
+run_id: zero_bins-minigut
+samples:
+  - sample_id: zero_bins
+mags: []

@@ -1,0 +1,43 @@
+{
+  "identity_envelope_version": "identity_envelope_v1",
+  "package_version": "1.1.0",
+  "implementation_version": "archeaflow_identity==1.1.0",
+  "af_label_version": "AF-LABEL-1",
+  "submission_id": "bdaff49d-0e5e-49f7-b71d-c58a58ba76ab",
+  "submission_request_fingerprint": "cc3c5fac47db632d4b9b745618720072c3390aed1c67bc50500832ca11065fe5",
+  "params_digest": "b6bd30dbf66e71870bf810b28c2ba06f41cbdcf780be0c5054229e54c866de2c",
+  "submission": {
+    "submission_id": "bdaff49d-0e5e-49f7-b71d-c58a58ba76ab",
+    "creation_metadata": "{\"created_by\":\"archeaflow\",\"submitted_at\":\"2026-11-27T00:00:00+00:00\"}",
+    "submission_schema_version": "submission_v1",
+    "identity_implementation_version": "archeaflow_identity==1.1.0"
+  },
+  "adapter": "funcscan",
+  "pipeline": "nf-core/test",
+  "pipeline_version": "1.0.0",
+  "run_id": "phase4-nf-assembly",
+  "samples": [
+    {
+      "sample_id": "42c5d069aabaffaaf5022ee5c5f6547b89e90f3156a5361779424d0a795abeab",
+      "sample_role": "funcscan",
+      "request_digest": "8e8eadd0f1c9f4632626ba32501e0fa15b242f69ebcab03d184c5df1a744638b",
+      "params_digest": "b6bd30dbf66e71870bf810b28c2ba06f41cbdcf780be0c5054229e54c866de2c",
+      "source_sample_id": "sampleA",
+      "request_sample_ids": [
+        "sampleA"
+      ],
+      "inputs": [
+        {
+          "role": "ASSEMBLY",
+          "content_digest": "5e95ce454bdae278fca76459a5e9306b544fbf168243de6bb3e456ba80498d17",
+          "media_type": "text/plain",
+          "slot_token": "assembly",
+          "source_field": "assembly",
+          "request_sample_id": "sampleA",
+          "source_sample_id": "sampleA",
+          "entry_index": 1
+        }
+      ]
+    }
+  ]
+}

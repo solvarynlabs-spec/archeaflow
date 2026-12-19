@@ -1,0 +1,11 @@
+# BUSCO version is: 6.1.0
+# The lineage dataset is: archaea_odb10 (Creation date: 2024-01-08, number of genomes: 194, number of BUSCOs: 194)
+# Summarized benchmarking in BUSCO notation for file sample1.fasta
+# BUSCO was run in mode: genome
+C:97.4%[S:96.9%,D:0.5%],F:1.0%,M:1.6%,n:194
+	189	Complete BUSCOs (C)
+	188	Complete and single-copy BUSCOs (S)
+	1	Complete and duplicated BUSCOs (D)
+	2	Fragmented BUSCOs (F)
+	3	Missing BUSCOs (M)
+	194	Total BUSCO groups searched

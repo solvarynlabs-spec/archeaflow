@@ -1,0 +1,400 @@
+nextflow_workflow {
+
+    name "Test CAPABILITY_PLANNING"
+    script "subworkflows/local/capability_planning/main.nf"
+    workflow "CAPABILITY_PLANNING"
+
+    // Stage 2D: the subworkflow builds ONE plan-request per run from the
+    // collected validated rows and the parent-stage declarations, runs the
+    // capability planner exactly once, and decodes the plan into the
+    // per-producer decision channels. These tests assert the end-to-end
+    // boundary contract: what the plan file decides (decisions + samples view)
+    // and what the funcscan/mag channels carry per sample. Capability
+    // ownership semantics themselves belong to the planner's unit tests;
+    // here a decision's kind (DISPATCH_ADAPTER / REUSE_PARENT / BLOCKED /
+    // DEFER) is read straight out of the plan file this subworkflow emitted.
+
+    test("empty request plans no capabilities and emits empty decision channels") {
+
+        when {
+            params {
+                funcscan_screening = []
+            }
+            workflow {
+                """
+                input[0] = Channel.empty()
+                input[1] = Channel.empty()
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.plan.size() == 0
+            assert workflow.out.funcscan.size() == 0
+            assert workflow.out.mag.size() == 0
+        }
+    }
+
+    test("single sample with FASTA and reads dispatches FUNCScan and MAG once") {
+
+        when {
+            params {
+                funcscan_screening = ['amp', 'arg', 'bgc']
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 's1', sample_id: 's1', genome_id: 's1' ],
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of(
+                    [
+                        [ id: 's1', sample_id: 's1', genome_id: 's1' ],
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sampleA_R1.fastq"),
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sampleA_R2.fastq"),
+                        ''
+                    ]
+                )
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.plan.size() == 1
+            def plan = new groovy.json.JsonSlurper().parse(new File(workflow.out.plan[0].toString()))
+            assert plan.version == 1
+            def decisions = plan.decisions as List
+            def decision = { cap -> decisions.find { it.capability == cap && it.sample_id == 's1' } }
+            assert decision('amp').action == 'DISPATCH_ADAPTER'
+            assert decision('amp').adapter == 'funcscan'
+            assert decision('amp').context.input_mode == 'genome'
+            assert decision('arg').action == 'DISPATCH_ADAPTER'
+            assert decision('arg').adapter == 'funcscan'
+            assert decision('arg').context.input_mode == 'genome'
+            assert decision('bgc').action == 'DISPATCH_ADAPTER'
+            assert decision('bgc').adapter == 'funcscan'
+            assert decision('bgc').context.input_mode == 'genome'
+
+            assert decision('mag').action == 'DISPATCH_ADAPTER'
+            assert decision('mag').adapter == 'mag'
+            assert decision('mag').context.input_mode == 'raw_reads'
+
+            assert plan.samples[0].sample_id == 's1'
+            assert plan.samples[0].funcscan == ['amp', 'arg', 'bgc']
+            assert plan.samples[0].mag.dispatch == true
+            assert plan.samples[0].mag.input_mode == 'raw_reads'
+
+            assert workflow.out.funcscan.size() == 1
+            assert workflow.out.funcscan[0][0] == 's1'
+            assert workflow.out.funcscan[0][1] == ['amp', 'arg', 'bgc']
+            assert workflow.out.mag.size() == 1
+            assert workflow.out.mag[0][0] == 's1'
+            assert workflow.out.mag[0][1] == 'raw_reads'
+        }
+    }
+
+    test("parent-owned cazyme plans REUSE_PARENT and never joins the FUNCScan channel") {
+
+        when {
+            params {
+                funcscan_screening = ['cazyme']
+                skip_dbcan        = false
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 's1', sample_id: 's1', genome_id: 's1' ],
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.empty()
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.plan.size() == 1
+            def plan = new groovy.json.JsonSlurper().parse(new File(workflow.out.plan[0].toString()))
+            def cazyme = plan.decisions.find { it.capability == 'cazyme' && it.sample_id == 's1' }
+            assert cazyme.action == 'REUSE_PARENT'
+            assert cazyme.adapter == null
+            assert plan.samples[0].funcscan == []
+            assert plan.samples[0].mag == null
+
+            assert workflow.out.funcscan.size() == 1
+            assert workflow.out.funcscan[0][0] == 's1'
+            assert workflow.out.funcscan[0][1] == []
+            assert workflow.out.mag.size() == 1
+            assert workflow.out.mag[0][1] == null
+        }
+    }
+
+    test("unknown requested capability fails the run loudly") {
+
+        when {
+            params {
+                funcscan_screening = ['nope']
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 's1', sample_id: 's1', genome_id: 's1' ],
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.empty()
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("unknown capability")
+        }
+    }
+
+    test("no requested functional capability still plans the automatic MAG dispatch") {
+
+        when {
+            params {
+                funcscan_screening = []
+            }
+            workflow {
+                """
+                input[0] = Channel.empty()
+                input[1] = Channel.of(
+                    [
+                        [ id: 's1', sample_id: 's1', genome_id: 's1' ],
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sampleA_R1.fastq"),
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sampleA_R2.fastq"),
+                        ''
+                    ]
+                )
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.plan.size() == 1
+            def plan = new groovy.json.JsonSlurper().parse(new File(workflow.out.plan[0].toString()))
+            def mag = plan.decisions.find { it.capability == 'mag' && it.sample_id == 's1' }
+            assert mag.action == 'DISPATCH_ADAPTER'
+            assert mag.adapter == 'mag'
+            assert mag.context.input_mode == 'raw_reads'
+            assert plan.samples[0].funcscan == []
+            assert plan.samples[0].mag.dispatch == true
+            assert plan.samples[0].mag.input_mode == 'raw_reads'
+
+            assert workflow.out.funcscan.size() == 1
+            assert workflow.out.funcscan[0][0] == 's1'
+            assert workflow.out.funcscan[0][1] == []
+            assert workflow.out.mag.size() == 1
+            assert workflow.out.mag[0][0] == 's1'
+            assert workflow.out.mag[0][1] == 'raw_reads'
+        }
+    }
+
+    test("reads-only sample defers functional dispatch yet still plans MAG") {
+
+        when {
+            params {
+                funcscan_screening = ['amp']
+            }
+            workflow {
+                """
+                input[0] = Channel.empty()
+                input[1] = Channel.of(
+                    [
+                        [ id: 's1', sample_id: 's1', genome_id: 's1' ],
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sampleA_R1.fastq"),
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sampleA_R2.fastq"),
+                        ''
+                    ]
+                )
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.plan.size() == 1
+            def plan = new groovy.json.JsonSlurper().parse(new File(workflow.out.plan[0].toString()))
+            def amp = plan.decisions.find { it.capability == 'amp' && it.sample_id == 's1' }
+            assert amp.action == 'DEFER'
+            assert amp.adapter == null
+            assert plan.samples[0].funcscan == []
+            assert plan.samples[0].mag.dispatch == true
+            assert plan.samples[0].mag.input_mode == 'raw_reads'
+
+            assert workflow.out.funcscan.size() == 1
+            assert workflow.out.funcscan[0][0] == 's1'
+            assert workflow.out.funcscan[0][1] == []
+            assert workflow.out.mag.size() == 1
+            assert workflow.out.mag[0][0] == 's1'
+            assert workflow.out.mag[0][1] == 'raw_reads'
+        }
+    }
+
+    test("supplied assembly plans raw_reads_plus_assembly MAG dispatch") {
+
+        when {
+            params {
+                funcscan_screening = []
+            }
+            workflow {
+                """
+                input[0] = Channel.empty()
+                input[1] = Channel.of(
+                    [
+                        [ id: 's1', sample_id: 's1', genome_id: 's1' ],
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sampleA_R1.fastq"),
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sampleA_R2.fastq"),
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sample2.fasta")
+                    ]
+                )
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.plan.size() == 1
+            def plan = new groovy.json.JsonSlurper().parse(new File(workflow.out.plan[0].toString()))
+            def mag = plan.decisions.find { it.capability == 'mag' && it.sample_id == 's1' }
+            assert mag.action == 'DISPATCH_ADAPTER'
+            assert mag.adapter == 'mag'
+            assert mag.context.input_mode == 'raw_reads_plus_assembly'
+            assert plan.samples[0].mag.dispatch == true
+            assert plan.samples[0].mag.input_mode == 'raw_reads_plus_assembly'
+
+            assert workflow.out.mag.size() == 1
+            assert workflow.out.mag[0][0] == 's1'
+            assert workflow.out.mag[0][1] == 'raw_reads_plus_assembly'
+        }
+    }
+
+    test("taxonomy plans REUSE_PARENT when the parent GTDB-Tk stage runs") {
+
+        when {
+            params {
+                funcscan_screening = ['taxonomy']
+                skip_gtdbtk        = false
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 's1', sample_id: 's1', genome_id: 's1' ],
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.empty()
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.plan.size() == 1
+            def plan = new groovy.json.JsonSlurper().parse(new File(workflow.out.plan[0].toString()))
+            def taxonomy = plan.decisions.find { it.capability == 'taxonomy' && it.sample_id == 's1' }
+            assert taxonomy.action == 'REUSE_PARENT'
+            assert taxonomy.adapter == null
+            assert plan.samples[0].funcscan == []
+            assert plan.samples[0].mag == null
+
+            assert workflow.out.funcscan.size() == 1
+            assert workflow.out.funcscan[0][0] == 's1'
+            assert workflow.out.funcscan[0][1] == []
+        }
+    }
+
+    test("taxonomy plans BLOCKED when the parent GTDB-Tk stage is skipped") {
+
+        when {
+            params {
+                funcscan_screening = ['taxonomy']
+                skip_gtdbtk        = true
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 's1', sample_id: 's1', genome_id: 's1' ],
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.empty()
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.plan.size() == 1
+            def plan = new groovy.json.JsonSlurper().parse(new File(workflow.out.plan[0].toString()))
+            def taxonomy = plan.decisions.find { it.capability == 'taxonomy' && it.sample_id == 's1' }
+            assert taxonomy.action == 'BLOCKED'
+            assert taxonomy.adapter == null
+            assert plan.samples[0].funcscan == []
+            assert plan.samples[0].mag == null
+
+            assert workflow.out.funcscan.size() == 1
+            assert workflow.out.funcscan[0][0] == 's1'
+            assert workflow.out.funcscan[0][1] == []
+        }
+    }
+
+    test("mixed samples decode into one decision channel entry per sample") {
+
+        when {
+            params {
+                funcscan_screening = ['amp', 'arg', 'bgc']
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 's1', sample_id: 's1', genome_id: 's1' ],
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sample1.fasta")
+                    ]
+                )
+                input[1] = Channel.of(
+                    [
+                        [ id: 's1', sample_id: 's1', genome_id: 's1' ],
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sampleA_R1.fastq"),
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sampleA_R2.fastq"),
+                        ''
+                    ],
+                    [
+                        [ id: 's2', sample_id: 's2', genome_id: 's2' ],
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sampleA_R1.fastq"),
+                        file("${projectDir}/tests/modules/local/capability_planner/test_data/sampleA_R2.fastq"),
+                        ''
+                    ]
+                )
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.plan.size() == 1
+            assert workflow.out.funcscan.size() == 2
+            def funcscanBySample = workflow.out.funcscan.collectEntries { [it[0], it[1]] }
+            assert funcscanBySample == [s1: ['amp', 'arg', 'bgc'], s2: []]
+            assert workflow.out.mag.size() == 2
+            def magBySample = workflow.out.mag.collectEntries { [it[0], it[1]] }
+            assert magBySample == [s1: 'raw_reads', s2: 'raw_reads']
+        }
+    }
+}

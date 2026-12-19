@@ -1,0 +1,8 @@
+name: software_versions
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  # PyYAML only — this process merges YAML written by other tasks.
+  - python=3.11
+  - pyyaml=6.0

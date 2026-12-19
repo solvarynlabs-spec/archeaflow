@@ -1,0 +1,2 @@
+sample_id,fasta_path
+test_sample,tests/subworkflows/local/assembly_qc/test_data/sample1.fasta

@@ -1,0 +1,4 @@
+##gff-version 3
+contig_1	barrnap:0.9	rRNA	1200	1320	1e-45	+	.	Name=5S_rRNA;product=5S ribosomal RNA
+contig_1	barrnap:0.9	rRNA	5000	6800	0	+	.	Name=16S_rRNA;product=16S ribosomal RNA
+contig_1	barrnap:0.9	rRNA	9000	11900	0	+	.	Name=23S_rRNA;product=23S ribosomal RNA

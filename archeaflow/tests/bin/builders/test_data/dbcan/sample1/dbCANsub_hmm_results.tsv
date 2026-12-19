@@ -1,0 +1,5 @@
+Subfam Name	Subfam Composition	Subfam EC	Substrate	HMM Length	Target Name	Target Length	i-Evalue	HMM From	HMM To	Target From	Target To	Coverage	HMM File Name
+GH13			starch/glycogen	300	contig_1_1	300	1e-100	1	300	1	300	1.0	dbCAN-sub
+GT2			-	200	contig_1_2	200	1e-50	1	200	1	200	1.0	dbCAN-sub
+GH1			cellulose	300	contig_1_3	300	1e-100	1	300	1	300	1.0	dbCAN-sub
+GH3			-	250	contig_1_4	250	1e-70	1	250	1	250	1.0	dbCAN-sub

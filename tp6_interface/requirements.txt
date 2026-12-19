@@ -1,0 +1,8 @@
+streamlit
+gensim
+tokenizers
+transformers
+torch
+numpy
+matplotlib
+scikit-learn

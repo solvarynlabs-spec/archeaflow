@@ -1,0 +1,13 @@
+GCA_900110615	sample1.faa
+GCA_900110615	sample1.prodigal.gff
+GCA_900110615	sample1
+GCA_900110615	sample1.kraken2.report.txt
+GCA_000025685	sample2.kraken2.report.txt
+GCA_900110615	sample1.barrnap.gff
+GCA_000025685	sample2.barrnap.gff
+GCA_900110615	sample1.trnascan.txt
+GCA_000025685	sample2.trnascan.txt
+GCA_000025685	sample2.faa
+GCA_000025685	sample2.prodigal.gff
+GCA_000025685	sample2
+GCA_900110615	GCA_900110615.funcscan

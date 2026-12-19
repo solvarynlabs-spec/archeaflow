@@ -1,0 +1,42 @@
+name: interproscan
+description: Protein domain and functional-site annotation (Pfam, GO terms, pathways) via InterProScan 5
+keywords:
+  - domain annotation
+  - functional annotation
+  - interpro
+tools:
+  - interproscan:
+      description: Genome-scale protein function classification via member-database signature matches
+      homepage: https://www.ebi.ac.uk/interpro/about/interproscan/
+      documentation: https://interproscan-docs.readthedocs.io
+      tool_dev_url: https://github.com/ebi-pf-team/interproscan
+      doi: "10.1093/bioinformatics/btu031"
+      licence: ["Apache 2.0"]
+input:
+  - meta:
+      type: map
+      description: Groovy Map containing sample information, e.g. [ id:'sample1' ]
+  - faa:
+      type: file
+      description: Predicted protein FASTA (from Prodigal)
+      pattern: "*.faa"
+  - db:
+      type: directory
+      description: >
+        InterProScan data directory, version-matched to the InterProScan
+        release in environment.yml/container (interproscan-<version>-data)
+output:
+  - tsv:
+      type: file
+      description: Domain/site matches in tabular format
+      pattern: "*.tsv"
+  - gff3:
+      type: file
+      description: Domain/site matches in GFF3
+      pattern: "*.gff3"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

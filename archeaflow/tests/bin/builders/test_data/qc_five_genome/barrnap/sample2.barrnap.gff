@@ -1,0 +1,7 @@
+##gff-version 3
+NC_013967.1	barrnap:0.9	rRNA	1598193	1599664	0	+	.	Name=16S_rRNA;product=16S ribosomal RNA
+NC_013967.1	barrnap:0.9	rRNA	1600057	1602956	0	+	.	Name=23S_rRNA;product=23S ribosomal RNA
+NC_013967.1	barrnap:0.9	rRNA	1603078	1603192	2.8e-15	+	.	Name=5S_rRNA;product=5S ribosomal RNA
+NC_013967.1	barrnap:0.9	rRNA	2766635	2766749	2.8e-15	-	.	Name=5S_rRNA;product=5S ribosomal RNA
+NC_013967.1	barrnap:0.9	rRNA	2766871	2769770	0	-	.	Name=23S_rRNA;product=23S ribosomal RNA
+NC_013967.1	barrnap:0.9	rRNA	2770163	2771634	0	-	.	Name=16S_rRNA;product=16S ribosomal RNA

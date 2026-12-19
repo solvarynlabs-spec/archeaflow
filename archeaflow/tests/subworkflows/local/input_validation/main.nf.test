@@ -1,0 +1,433 @@
+nextflow_workflow {
+
+    name "Test INPUT_VALIDATION"
+    script "subworkflows/local/input_validation.nf"
+    workflow "INPUT_VALIDATION"
+
+    // Stage 2E coverage: the FASTA-only samplesheet contract must be
+    // byte-identical to its pre-reads behaviour, the new optional raw-read
+    // columns must produce the `reads` channel, and structurally broken
+    // read declarations must fail with controlled messages (single-end and
+    // long-read modes are not supported by this samplesheet yet).
+
+    test("FASTA-only two-column samplesheet is unchanged") {
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                sample2,${projectDir}/tests/workflow/test_data/sample2.fasta
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.fromPath("${outputDir}/samplesheet.csv")
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.fasta.size() == 2
+            assert workflow.out.versions.size() == 0
+            assert workflow.out.reads.size() == 0
+
+            // Identity is explicit samplesheet metadata, never filename-derived.
+            def meta = workflow.out.fasta[0][0]
+            assert meta.id == "sample1"
+            assert meta.sample_id == "sample1"
+            assert meta.genome_id == "sample1"
+            assert path(workflow.out.fasta[0][1]).exists()
+        }
+    }
+
+    test("raw-reads rows emit the reads channel with explicit identity") {
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,fasta_path,short_reads_1,short_reads_2,assembly
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta,,
+                sampleA,,${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq,${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq,
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.fromPath("${outputDir}/samplesheet.csv")
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            // Only the row carrying fasta_path enters the assembled path.
+            assert workflow.out.fasta.size() == 1
+            assert workflow.out.fasta[0][0].id == "sample1"
+
+            def reads = workflow.out.reads
+            assert reads.size() == 1
+            assert reads[0][0].id == "sampleA"
+            assert reads[0][0].genome_id == "sampleA"
+            assert reads[0][1].toString().endsWith("sampleA_R1.fastq")
+            assert reads[0][2].toString().endsWith("sampleA_R2.fastq")
+            assert reads[0][3] == ""
+        }
+    }
+
+    test("reads row with assembly carries the assembly path through") {
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,fasta_path,short_reads_1,short_reads_2,assembly
+                sampleA,,${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq,${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq,${projectDir}/tests/workflow/test_data/sample1.fasta
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.fromPath("${outputDir}/samplesheet.csv")
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.fasta.size() == 0
+            def reads = workflow.out.reads
+            assert reads.size() == 1
+            assert reads[0][3] == path("${projectDir}/tests/workflow/test_data/sample1.fasta").toString()
+        }
+    }
+
+    test("short_reads_1 without short_reads_2 is a controlled validation error") {
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,fasta_path,short_reads_1,short_reads_2,assembly
+                sampleA,,${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq,,
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.fromPath("${outputDir}/samplesheet.csv")
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("short_reads_1 and short_reads_2 must be provided together")
+            assert log.contains("sampleA")
+        }
+    }
+
+    test("assembly without a read pair is a controlled validation error") {
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,fasta_path,short_reads_1,short_reads_2,assembly
+                sampleA,,,,${projectDir}/tests/workflow/test_data/sample1.fasta
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.fromPath("${outputDir}/samplesheet.csv")
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("provides 'assembly' without a raw-read pair")
+            assert log.contains("sampleA")
+        }
+    }
+
+    test("fasta_path pointing at a missing file fails explicitly") {
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${outputDir}/missing.fasta
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.fromPath("${outputDir}/samplesheet.csv")
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("No such file or directory")
+            assert log.contains("missing.fasta")
+        }
+    }
+
+    // -----------------------------------------------------------------
+    // v1.3.1 basename-collision protection
+    // -----------------------------------------------------------------
+
+    test("distinct FASTA files with the same basename in different directories are rejected") {
+
+        setup {
+            new File("${outputDir}/dirA").mkdirs()
+            new File("${outputDir}/dirB").mkdirs()
+            new File("${outputDir}/dirA/assembly.fna").text = ">a\nACGTACGT\n"
+            new File("${outputDir}/dirB/assembly.fna").text = ">b\nTGCATGCA\n"
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sampleA,${outputDir}/dirA/assembly.fna
+                sampleB,${outputDir}/dirB/assembly.fna
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.fromPath("${outputDir}/samplesheet.csv")
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("input basename collision")
+            assert log.contains("assembly.fna")
+            assert log.contains("sampleA")
+            assert log.contains("sampleB")
+            assert log.contains("dirA")
+            assert log.contains("dirB")
+        }
+    }
+
+    test("distinct FASTA basenames are accepted") {
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                sample2,${projectDir}/tests/workflow/test_data/sample2.fasta
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.fromPath("${outputDir}/samplesheet.csv")
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.fasta.size() == 2
+        }
+    }
+
+    test("different sample IDs referencing colliding files are rejected together") {
+
+        setup {
+            new File("${outputDir}/one").mkdirs()
+            new File("${outputDir}/two").mkdirs()
+            new File("${outputDir}/three").mkdirs()
+            new File("${outputDir}/one/genome.fna").text = ">one\nAAAA\n"
+            new File("${outputDir}/two/genome.fna").text = ">two\nCCCC\n"
+            new File("${outputDir}/three/other.fna").text = ">three\nGGGG\n"
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sampleA,${outputDir}/one/genome.fna
+                sampleB,${outputDir}/two/genome.fna
+                sampleC,${outputDir}/three/other.fna
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.fromPath("${outputDir}/samplesheet.csv")
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("input basename collision")
+            assert log.contains("genome.fna")
+            assert log.contains("sampleA")
+            assert log.contains("sampleB")
+            assert !log.contains("basename 'other.fna' resolves to 2 distinct files")
+        }
+    }
+
+    test("colliding short-read basenames are rejected") {
+
+        setup {
+            new File("${outputDir}/rA").mkdirs()
+            new File("${outputDir}/rB").mkdirs()
+            new File("${outputDir}/rA/R1.fastq").text = "@r1a\nACGT\n+\nIIII\n"
+            new File("${outputDir}/rA/R2.fastq").text = "@r2a\nACGT\n+\nIIII\n"
+            new File("${outputDir}/rB/R1.fastq").text = "@r1b\nTGCA\n+\nIIII\n"
+            new File("${outputDir}/rB/R2.fastq").text = "@r2b\nTGCA\n+\nIIII\n"
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,fasta_path,short_reads_1,short_reads_2,assembly
+                sampleA,,${outputDir}/rA/R1.fastq,${outputDir}/rA/R2.fastq,
+                sampleB,,${outputDir}/rB/R1.fastq,${outputDir}/rB/R2.fastq,
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.fromPath("${outputDir}/samplesheet.csv")
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("input basename collision")
+            assert log.contains("R1.fastq")
+            assert log.contains("sampleA")
+            assert log.contains("sampleB")
+        }
+    }
+
+    test("duplicate sample_id is still rejected") {
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                sample1,${projectDir}/tests/workflow/test_data/sample2.fasta
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.fromPath("${outputDir}/samplesheet.csv")
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("duplicate sample_id")
+            assert log.contains("sample1")
+        }
+    }
+
+    test("normalised equivalent paths to the same file are accepted") {
+
+        setup {
+            new File("${outputDir}/dirA").mkdirs()
+            new File("${outputDir}/dirA/assembly.fna").text = ">a\nACGTACGT\n"
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sampleA,${outputDir}/dirA/assembly.fna
+                sampleB,${outputDir}/dirA/./assembly.fna
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.fromPath("${outputDir}/samplesheet.csv")
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.fasta.size() == 2
+        }
+    }
+
+    test("symlink alias to the same file is not a collision") {
+
+        setup {
+            new File("${outputDir}/real").mkdirs()
+            new File("${outputDir}/link").mkdirs()
+            new File("${outputDir}/real/assembly.fna").text = ">a\nACGTACGT\n"
+            java.nio.file.Files.createSymbolicLink(
+                java.nio.file.Paths.get("${outputDir}/link/assembly.fna"),
+                java.nio.file.Paths.get("${outputDir}/real/assembly.fna")
+            )
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sampleA,${outputDir}/real/assembly.fna
+                sampleB,${outputDir}/link/assembly.fna
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.fromPath("${outputDir}/samplesheet.csv")
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.fasta.size() == 2
+        }
+    }
+
+    test("the same underlying file referenced by two samples is accepted") {
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sampleA,${projectDir}/tests/workflow/test_data/sample1.fasta
+                sampleB,${projectDir}/tests/workflow/test_data/sample1.fasta
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.fromPath("${outputDir}/samplesheet.csv")
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.fasta.size() == 2
+        }
+    }
+}

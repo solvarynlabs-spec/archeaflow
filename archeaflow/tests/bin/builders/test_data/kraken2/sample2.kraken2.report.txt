@@ -1,0 +1,6 @@
+100.00	3000	0	R	1	root
+100.00	3000	0	D	2157	  Archaea
+80.00	2400	20	P	28890	    Euryarchaeota
+60.00	1800	15	G	2261	      Natrialba
+55.00	1650	1650	S	32004	        Natrialba asiatica
+15.00	450	450	U	0	unclassified

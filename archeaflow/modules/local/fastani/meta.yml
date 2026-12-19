@@ -1,0 +1,31 @@
+name: fastani
+description: All-vs-all whole-genome Average Nucleotide Identity (ANI) across a genome collection
+keywords:
+  - ani
+  - fasta
+  - comparative genomics
+  - species delineation
+tools:
+  - fastani:
+      description: Fast alignment-free computation of whole-genome Average Nucleotide Identity (ANI)
+      homepage: https://github.com/ParBLiSS/FastANI
+      documentation: https://github.com/ParBLiSS/FastANI/blob/master/README.md
+      tool_dev_url: https://github.com/ParBLiSS/FastANI
+      doi: "10.1038/s41467-018-07641-9"
+      licence: ["Apache-2.0"]
+input:
+  - fastas:
+      type: file
+      description: Collection of genome assembly FASTA files to compare all-vs-all
+      pattern: "*.{fa,fasta,fna}"
+output:
+  - ani:
+      type: file
+      description: Native FastANI output — query, reference, ANI, bidirectional fragment mappings, total query fragments (no header)
+      pattern: "*.tsv"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

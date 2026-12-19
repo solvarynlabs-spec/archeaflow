@@ -1,0 +1,9 @@
+name: provenance
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  # build_provenance.py uses only the standard library — no PyYAML, because
+  # this process has no container and would otherwise depend on whatever the
+  # launching host happens to provide.
+  - python=3.11

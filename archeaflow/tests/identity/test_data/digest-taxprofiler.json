@@ -1,0 +1,27 @@
+{
+  "command": "digest-request",
+  "package_version": "1.1.0",
+  "runtime": {
+    "python_version": "3.12.4",
+    "cli_path": "fixture"
+  },
+  "adapter": "taxprofiler",
+  "pipeline": "nf-core/taxprofiler",
+  "pipeline_version": "2.0.1",
+  "run_id": "nf-test-finalize-taxprofiler",
+  "params_digest": "67eaf06d0b9a21dde1be5cac6c34a49ace4acb9cae47c2a8a6ca2d8db10d30e3",
+  "records": [
+    {
+      "sample_key": "S2",
+      "sample_id": "S2",
+      "source_sample_id": "S2",
+      "request_sample_ids": ["S2"],
+      "sample_role": "taxprofiler",
+      "params_digest": "67eaf06d0b9a21dde1be5cac6c34a49ace4acb9cae47c2a8a6ca2d8db10d30e3",
+      "request_digest": "cb654968f9cbd348af96a681978143738b51e342f6d5eb022f0538558c6003a9",
+      "sample_input_manifest": ["input_manifest_v1", []],
+      "inputs": [],
+      "envelope_name": "envelope_taxprofiler_nf-test-finalize-taxprofiler.json"
+    }
+  ]
+}

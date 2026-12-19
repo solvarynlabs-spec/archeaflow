@@ -1,0 +1,2 @@
+# Sequence Data: seqnum=1;seqlen=9000;seqhdr="contig_3 test contig"
+contig_3	Prodigal_v2.6.3	CDS	50	820	95.4	+	0	ID=1_1;partial=00;start_type=ATG;rbs_motif=AGGA;rbs_spacer=5-10bp;gc_cont=0.601;conscore=70.00;score=95.40;cscore=80.00;sscore=15.40;rscore=1.00;uscore=-1.00;tscore=1.50

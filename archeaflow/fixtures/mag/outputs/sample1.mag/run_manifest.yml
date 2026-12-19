@@ -1,0 +1,18 @@
+manifest_version: "1.1"
+pipeline: nf-core/mag
+pipeline_version: "5.5.0"
+run_id: sample1-minigut
+samples:
+  - sample_id: sample1
+mags:
+  - mag_id: MAG_001
+    sample_id: sample1
+    binner: semibin2
+    native_bin_id: SPAdes-SemiBin2-sample1.0.fa
+    fasta: bins/sample1/MAG_001.fa
+taxonomy:
+  framework: GTDB
+  tool: GTDB-Tk
+  database: GTDB
+  database_release: R232
+  marker_set: ar122

@@ -1,0 +1,889 @@
+{
+  "fichiers": [
+    {
+      "chemin": "archeaflow/Announecement/annotation/dbcan/sample1/cgc_standard_out.tsv",
+      "taille_octets": 9612
+    },
+    {
+      "chemin": "archeaflow/Announecement/annotation/dbcan/sample1/dbCAN_hmm_results.tsv",
+      "taille_octets": 6654
+    },
+    {
+      "chemin": "archeaflow/Announecement/annotation/dbcan/sample1/dbCANsub_hmm_results.tsv",
+      "taille_octets": 7060
+    },
+    {
+      "chemin": "archeaflow/Announecement/annotation/dbcan/sample1/overview.tsv",
+      "taille_octets": 5887
+    },
+    {
+      "chemin": "archeaflow/Announecement/annotation/dbcan/sample1/STP_hmm_results.tsv",
+      "taille_octets": 45805
+    },
+    {
+      "chemin": "archeaflow/Announecement/annotation/dbcan/sample1/substrate_prediction.tsv",
+      "taille_octets": 699
+    },
+    {
+      "chemin": "archeaflow/Announecement/annotation/dbcan/sample1/TF_hmm_results.tsv",
+      "taille_octets": 8236
+    },
+    {
+      "chemin": "archeaflow/Announecement/annotation/dbcan/sample1/total_cgc_info.tsv",
+      "taille_octets": 88909
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/cazyme_matrix.tsv",
+      "taille_octets": 274
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/cazyme_matrix_resolved.tsv",
+      "taille_octets": 424
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/cazyme_presence_absence.tsv",
+      "taille_octets": 283
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/cazyme_presence_absence_resolved.tsv",
+      "taille_octets": 433
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/cazyme_table.tsv",
+      "taille_octets": 25956
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/cgc_annotation_matrix.tsv",
+      "taille_octets": 1259
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/cgc_gene_table.tsv",
+      "taille_octets": 21936
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/cgc_summary_matrix.tsv",
+      "taille_octets": 350
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/gene_table.tsv",
+      "taille_octets": 420661
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/genome_table.tsv",
+      "taille_octets": 388
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/protein_table.tsv",
+      "taille_octets": 1436186
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/proteome_pi_profile.tsv",
+      "taille_octets": 1196
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/proteome_table.tsv",
+      "taille_octets": 280
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/qc_table.tsv",
+      "taille_octets": 485
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/ssu_heterogeneity_table.tsv",
+      "taille_octets": 455
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/substrate_matrix.tsv",
+      "taille_octets": 102
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/sulfatase_family_matrix.tsv",
+      "taille_octets": 94
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/sulfatase_family_presence_absence.tsv",
+      "taille_octets": 104
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/sulfatase_matrix.tsv",
+      "taille_octets": 249
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/sulfatase_presence_absence.tsv",
+      "taille_octets": 259
+    },
+    {
+      "chemin": "archeaflow/Announecement/canonical/sulfatase_table.tsv",
+      "taille_octets": 9937
+    },
+    {
+      "chemin": "archeaflow/Announecement/genome_qc/checkm2/sample1/diamond_output/DIAMOND_RESULTS.tsv",
+      "taille_octets": 146889
+    },
+    {
+      "chemin": "archeaflow/Announecement/genome_qc/checkm2/sample1/quality_report.tsv",
+      "taille_octets": 340
+    },
+    {
+      "chemin": "archeaflow/Announecement/qc/busco/sample1/run_archaea_odb12.2/full_table.tsv",
+      "taille_octets": 27904
+    },
+    {
+      "chemin": "archeaflow/Announecement/qc/busco/sample1/run_archaea_odb12.2/missing_busco_list.tsv",
+      "taille_octets": 178
+    },
+    {
+      "chemin": "archeaflow/Announecement/qc/quast/sample1/report.tsv",
+      "taille_octets": 512
+    },
+    {
+      "chemin": "archeaflow/Announecement/qc/quast/sample1/transposed_report.tsv",
+      "taille_octets": 512
+    },
+    {
+      "chemin": "archeaflow/Announecement/qc/seqkit/sample1.seqkit_stats.tsv",
+      "taille_octets": 227
+    },
+    {
+      "chemin": "archeaflow/Announecement/qc/summary/failed_genomes.tsv",
+      "taille_octets": 10
+    },
+    {
+      "chemin": "archeaflow/Announecement/qc/summary/passed_genomes.tsv",
+      "taille_octets": 18
+    },
+    {
+      "chemin": "archeaflow/Announecement/qc/summary/qc_summary.tsv",
+      "taille_octets": 451
+    },
+    {
+      "chemin": "archeaflow/Announecement/qc/summary/qc_summary.xlsx",
+      "taille_octets": 5327
+    },
+    {
+      "chemin": "archeaflow/fixtures/mag/outputs/sample1.mag/qc/sample1/MAG_001_qc.tsv",
+      "taille_octets": 50
+    },
+    {
+      "chemin": "archeaflow/fixtures/mag/outputs/sample1.mag/taxonomy/sample1/gtdbtk.ar122.summary.tsv",
+      "taille_octets": 79
+    },
+    {
+      "chemin": "archeaflow/fixtures/mag/outputs/sample2.mag/qc/sample2/MAG_002_qc.tsv",
+      "taille_octets": 50
+    },
+    {
+      "chemin": "archeaflow/fixtures/mag/outputs/sample2.mag/qc/sample2/MAG_003_qc.tsv",
+      "taille_octets": 50
+    },
+    {
+      "chemin": "archeaflow/fixtures/mag/outputs/sample3.mag/taxonomy/sample3/gtdbtk.ar122.summary.tsv",
+      "taille_octets": 85
+    },
+    {
+      "chemin": "archeaflow/null/spit/foo/a.tsv",
+      "taille_octets": 2
+    },
+    {
+      "chemin": "archeaflow/null/spit/foo/b.tsv",
+      "taille_octets": 2
+    },
+    {
+      "chemin": "archeaflow/null/spit/foo/c.tsv",
+      "taille_octets": 2
+    },
+    {
+      "chemin": "archeaflow/samplesheet.csv",
+      "taille_octets": 109
+    },
+    {
+      "chemin": "archeaflow/samplesheet_10M_guerrero.csv",
+      "taille_octets": 256
+    },
+    {
+      "chemin": "archeaflow/samplesheet_2genomes.csv",
+      "taille_octets": 151
+    },
+    {
+      "chemin": "archeaflow/samplesheet_sample1.csv",
+      "taille_octets": 82
+    },
+    {
+      "chemin": "archeaflow/test_results/annotation/dbcan/sample1/cgc_standard_out.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/annotation/dbcan/sample1/overview.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/annotation/dbcan/sample1/substrate_prediction.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/annotation/dbcan/sample2/cgc_standard_out.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/annotation/dbcan/sample2/overview.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/annotation/dbcan/sample2/substrate_prediction.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/annotation/interproscan/sample1.interproscan.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/annotation/interproscan/sample2.interproscan.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/cazyme_matrix.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/cazyme_matrix_resolved.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/cazyme_presence_absence.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/cazyme_presence_absence_resolved.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/cazyme_table.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/cgc_annotation_matrix.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/cgc_gene_table.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/cgc_summary_matrix.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/fastani_table.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/gene_table.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/genome_table.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/mash_table.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/protein_table.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/proteome_pi_profile.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/proteome_table.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/qc_table.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/ssu_heterogeneity_table.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/substrate_matrix.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/sulfatase_family_matrix.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/sulfatase_family_presence_absence.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/sulfatase_matrix.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/sulfatase_presence_absence.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/sulfatase_table.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/canonical/taxonomy_table.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/comparative_genomics/fastani/fastani_all_vs_all.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/comparative_genomics/mash/mash_distances.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/genome_qc/checkm2/sample1/quality_report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/genome_qc/checkm2/sample2/quality_report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/genome_qc/checkm2/sample3/quality_report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/genome_qc/checkm2/sample4/quality_report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/genome_qc/checkm2/sample_1/quality_report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/genome_qc/checkm2/sample_2/quality_report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/quast/sample1/report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/quast/sample1/transposed_report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/quast/sample2/report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/quast/sample2/transposed_report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/quast/sample3/report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/quast/sample3/transposed_report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/quast/sample4/report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/quast/sample4/transposed_report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/quast/sample_1/report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/quast/sample_1/transposed_report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/quast/sample_2/report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/quast/sample_2/transposed_report.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/seqkit/sample1.seqkit_stats.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/seqkit/sample2.seqkit_stats.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/seqkit/sample3.seqkit_stats.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/seqkit/sample4.seqkit_stats.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/seqkit/sample_1.seqkit_stats.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/seqkit/sample_2.seqkit_stats.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/summary/failed_genomes.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/summary/passed_genomes.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/summary/qc_summary.tsv",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/qc/summary/qc_summary.xlsx",
+      "taille_octets": 0
+    },
+    {
+      "chemin": "archeaflow/test_results/select/sample1.16S.selection.tsv",
+      "taille_octets": 126
+    },
+    {
+      "chemin": "archeaflow/test_results/select/sample2.16S.selection.tsv",
+      "taille_octets": 126
+    },
+    {
+      "chemin": "archeaflow/test_results/select/sample3.16S.selection.tsv",
+      "taille_octets": 126
+    },
+    {
+      "chemin": "archeaflow/tests/announecement.csv",
+      "taille_octets": 194
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/cgc_multinamespace/sample1/cgc_standard_out.tsv",
+      "taille_octets": 172
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/cgc_summary/sample1/cgc_standard_out.tsv",
+      "taille_octets": 240
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/cgc_summary/sample2/cgc_standard_out.tsv",
+      "taille_octets": 130
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/checkm2/sample1/quality_report.tsv",
+      "taille_octets": 322
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/checkm2/sample2/quality_report.tsv",
+      "taille_octets": 320
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/dbcan/sample1/cgc_standard_out.tsv",
+      "taille_octets": 260
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/dbcan/sample1/cgc_standard_out_summary.tsv",
+      "taille_octets": 112
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/dbcan/sample1/dbCAN_hmm_results.tsv",
+      "taille_octets": 152
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/dbcan/sample1/dbCANsub_hmm_results.tsv",
+      "taille_octets": 419
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/dbcan/sample2/cgc_standard_out.tsv",
+      "taille_octets": 137
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/dbcan/sample2/cgc_standard_out_summary.tsv",
+      "taille_octets": 104
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/dbcan/sample2/dbCAN_hmm_results.tsv",
+      "taille_octets": 153
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/dbcan/sample2/dbCANsub_hmm_results.tsv",
+      "taille_octets": 231
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/gtdbtk/sample1/classify/gtdbtk.ar53.summary.tsv",
+      "taille_octets": 1023
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/gtdbtk/sample2/classify/gtdbtk.ar53.summary.tsv",
+      "taille_octets": 729
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/quast/sample1/report.tsv",
+      "taille_octets": 119
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/quast/sample1/transposed_report.tsv",
+      "taille_octets": 140
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/quast/sample2/report.tsv",
+      "taille_octets": 118
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/quast/sample2/transposed_report.tsv",
+      "taille_octets": 139
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/seqkit/sample1.seqkit_stats.tsv",
+      "taille_octets": 123
+    },
+    {
+      "chemin": "archeaflow/tests/bin/builders/test_data/seqkit/sample2.seqkit_stats.tsv",
+      "taille_octets": 121
+    },
+    {
+      "chemin": "archeaflow/tests/bin/parsers/test_data/dbcan5/cgc_standard_out.tsv",
+      "taille_octets": 283
+    },
+    {
+      "chemin": "archeaflow/tests/bin/parsers/test_data/dbcan5/cgc_standard_out_membership.tsv",
+      "taille_octets": 259
+    },
+    {
+      "chemin": "archeaflow/tests/bin/parsers/test_data/dbcan5/overview.tsv",
+      "taille_octets": 188
+    },
+    {
+      "chemin": "archeaflow/tests/bin/parsers/test_data/dbcan5_real/cgc_standard_out_empty.tsv",
+      "taille_octets": 85
+    },
+    {
+      "chemin": "archeaflow/tests/bin/parsers/test_data/dbcan5_real/overview_empty.tsv",
+      "taille_octets": 67
+    },
+    {
+      "chemin": "archeaflow/tests/bin/parsers/test_data/dbcan5_real/STP_hmm_results.tsv",
+      "taille_octets": 190
+    },
+    {
+      "chemin": "archeaflow/tests/bin/parsers/test_data/dbcan5_real/substrate_prediction_empty.tsv",
+      "taille_octets": 104
+    },
+    {
+      "chemin": "archeaflow/tests/identity/test_data/identity_samplesheet.csv",
+      "taille_octets": 48
+    },
+    {
+      "chemin": "archeaflow/tests/identity/test_data/phase4/phase2/canonical_sample_identity.tsv",
+      "taille_octets": 339
+    },
+    {
+      "chemin": "archeaflow/tests/identity/test_data/phase4/phase2/submission.tsv",
+      "taille_octets": 239
+    },
+    {
+      "chemin": "archeaflow/tests/identity/test_data/phase4/phase2/submission_sample.tsv",
+      "taille_octets": 304
+    },
+    {
+      "chemin": "archeaflow/tests/identity/test_data/phase4/phase3_empty/assembly_attempt.tsv",
+      "taille_octets": 282
+    },
+    {
+      "chemin": "archeaflow/tests/identity/test_data/phase4/phase3_empty/assembly_table.tsv",
+      "taille_octets": 201
+    },
+    {
+      "chemin": "archeaflow/tests/identity/test_data/phase4/phase3_empty/binning_attempt.tsv",
+      "taille_octets": 256
+    },
+    {
+      "chemin": "archeaflow/tests/identity/test_data/phase4/phase3_empty/binning_context.tsv",
+      "taille_octets": 182
+    },
+    {
+      "chemin": "archeaflow/tests/identity/test_data/phase4/phase3_empty/sequence_object.tsv",
+      "taille_octets": 92
+    },
+    {
+      "chemin": "archeaflow/tests/identity/test_data/phase4/phase3_mag/assembly_attempt.tsv",
+      "taille_octets": 936
+    },
+    {
+      "chemin": "archeaflow/tests/identity/test_data/phase4/phase3_mag/assembly_table.tsv",
+      "taille_octets": 201
+    },
+    {
+      "chemin": "archeaflow/tests/identity/test_data/phase4/phase3_mag/binning_attempt.tsv",
+      "taille_octets": 777
+    },
+    {
+      "chemin": "archeaflow/tests/identity/test_data/phase4/phase3_mag/binning_context.tsv",
+      "taille_octets": 603
+    },
+    {
+      "chemin": "archeaflow/tests/identity/test_data/phase4/phase3_mag/sequence_object.tsv",
+      "taille_octets": 317
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/canonical_tables/test_data/funcscan_handoffs/GCA_900110615.funcscan/functional/GCA_900110615/amp.records.tsv",
+      "taille_octets": 798
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/canonical_tables/test_data/funcscan_handoffs/GCA_900110615.funcscan/functional/GCA_900110615/arg.records.tsv",
+      "taille_octets": 831
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/canonical_tables/test_data/funcscan_handoffs/GCA_900110615.funcscan/functional/GCA_900110615/bgc.records.tsv",
+      "taille_octets": 593
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/canonical_tables/test_data/genome_ids.tsv",
+      "taille_octets": 423
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/canonical_tables/test_data/mag_genome_ids.tsv",
+      "taille_octets": 63
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/canonical_tables/test_data/taxprofiler_genome_ids.tsv",
+      "taille_octets": 56
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/canonical_tables/test_data/taxprofiler_handoffs/sample1.taxprofiler/evidence/taxpasta/bracken_fixture_k2b.tsv",
+      "taille_octets": 45
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/canonical_tables/test_data/taxprofiler_handoffs/sample1.taxprofiler/evidence/taxpasta/kraken2_fixture_k2b-bracken.tsv",
+      "taille_octets": 45
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/canonical_tables/test_data/taxprofiler_handoffs/sample1.taxprofiler/profiles/bracken__fixture_k2b.records.tsv",
+      "taille_octets": 398
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/canonical_tables/test_data/taxprofiler_handoffs/sample1.taxprofiler/profiles/kraken2__fixture_k2b.records.tsv",
+      "taille_octets": 416
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/canonical_tables/test_data/taxprofiler_handoffs/sample2.taxprofiler/evidence/taxpasta/bracken_fixture_k2b.tsv",
+      "taille_octets": 45
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/canonical_tables/test_data/taxprofiler_handoffs/sample2.taxprofiler/evidence/taxpasta/kraken2_fixture_k2b-bracken.tsv",
+      "taille_octets": 45
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/canonical_tables/test_data/taxprofiler_handoffs/sample2.taxprofiler/profiles/bracken__fixture_k2b.records.tsv",
+      "taille_octets": 395
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/canonical_tables/test_data/taxprofiler_handoffs/sample2.taxprofiler/profiles/kraken2__fixture_k2b.records.tsv",
+      "taille_octets": 413
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/merge_qc/test_data/checkm2/GCA_900110615/quality_report.tsv",
+      "taille_octets": 55
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/merge_qc/test_data/gtdbtk/GCA_900110615/classify/gtdbtk.GCA_900110615.summary.tsv",
+      "taille_octets": 189
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/merge_qc/test_data/quast/GCA_900110615/report.tsv",
+      "taille_octets": 80
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/merge_qc/test_data/seqkit/GCA_900110615.seqkit_stats.tsv",
+      "taille_octets": 143
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/multiqc_genomic/test_data/canonical/amp_table.tsv",
+      "taille_octets": 61
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/multiqc_genomic/test_data/canonical/arg_table.tsv",
+      "taille_octets": 61
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/multiqc_genomic/test_data/canonical/bgc_table.tsv",
+      "taille_octets": 61
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/multiqc_genomic/test_data/canonical/fastani_table.tsv",
+      "taille_octets": 154
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/multiqc_genomic/test_data/canonical/gene_table.tsv",
+      "taille_octets": 98
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/multiqc_genomic/test_data/canonical/genome_ids.tsv",
+      "taille_octets": 351
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/multiqc_genomic/test_data/canonical/mag_table.tsv",
+      "taille_octets": 202
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/multiqc_genomic/test_data/canonical/mash_table.tsv",
+      "taille_octets": 133
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/multiqc_genomic/test_data/canonical/protein_table.tsv",
+      "taille_octets": 101
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/multiqc_genomic/test_data/canonical/proteome_pi_profile.tsv",
+      "taille_octets": 72
+    },
+    {
+      "chemin": "archeaflow/tests/modules/local/multiqc_genomic/test_data/canonical/proteome_table.tsv",
+      "taille_octets": 87
+    },
+    {
+      "chemin": "archeaflow/tests/real_2_genomes.csv",
+      "taille_octets": 115
+    },
+    {
+      "chemin": "archeaflow/tests/real_5_genomes.csv",
+      "taille_octets": 461
+    },
+    {
+      "chemin": "archeaflow/tests/real_5_samples.csv",
+      "taille_octets": 491
+    },
+    {
+      "chemin": "archeaflow/tests/samplesheet.csv",
+      "taille_octets": 115
+    },
+    {
+      "chemin": "archeaflow/tests/subworkflows/local/assembly_qc/test_data/samplesheet.csv",
+      "taille_octets": 94
+    },
+    {
+      "chemin": "archeaflow/tests/subworkflows/local/mag_assembly_feedback/test_data/Guerrero_identity.tsv",
+      "taille_octets": 36
+    },
+    {
+      "chemin": "archeaflow/tests/workflow/test_data/marker_16S.5genomes.expected.tsv",
+      "taille_octets": 840
+    },
+    {
+      "chemin": "archeaflow/tests/workflow/test_data/sample1.16S.expected.tsv",
+      "taille_octets": 168
+    },
+    {
+      "chemin": "archeaflow/tests/workflow/test_data/samplesheet.csv",
+      "taille_octets": 115
+    },
+    {
+      "chemin": "archeaflow/tests/workflow/test_data/samplesheet_5genomes.csv",
+      "taille_octets": 256
+    },
+    {
+      "chemin": "modele_sucres/data/enzymes_uniprot.tsv",
+      "taille_octets": 3833326
+    },
+    {
+      "chemin": "modele_sucres/resultats/predictions_sample1.tsv",
+      "taille_octets": 6162
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/annotation/dbcan/sample1/cgc_standard_out.tsv",
+      "taille_octets": 11923
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/annotation/dbcan/sample1/dbCAN_hmm_results.tsv",
+      "taille_octets": 9482
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/annotation/dbcan/sample1/dbCANsub_hmm_results.tsv",
+      "taille_octets": 9481
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/annotation/dbcan/sample1/overview.tsv",
+      "taille_octets": 9539
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/annotation/dbcan/sample1/substrate_prediction.tsv",
+      "taille_octets": 862
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/canonical/cazyme_matrix.tsv",
+      "taille_octets": 317
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/canonical/cazyme_matrix_resolved.tsv",
+      "taille_octets": 467
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/canonical/cazyme_presence_absence.tsv",
+      "taille_octets": 326
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/canonical/cazyme_presence_absence_resolved.tsv",
+      "taille_octets": 476
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/canonical/cazyme_table.tsv",
+      "taille_octets": 29907
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/canonical/cgc_gene_table.tsv",
+      "taille_octets": 24247
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/canonical/gene_table.tsv",
+      "taille_octets": 442841
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/canonical/protein_table.tsv",
+      "taille_octets": 1458366
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/canonical/substrate_matrix.tsv",
+      "taille_octets": 145
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/canonical/synthese_esm2_par_famille.tsv",
+      "taille_octets": 207
+    },
+    {
+      "chemin": "modele_sucres/resultats/tableaux/Announecement/canonical/synthese_esm2_par_substrat.tsv",
+      "taille_octets": 175
+    }
+  ],
+  "uniprot_sequences_distinctes": 5808,
+  "uniprot_sequences_entrainees": 1008,
+  "classes_entrainees": {
+    "starch": 213,
+    "pectin": 166,
+    "mannan": 73,
+    "cellulose": 330,
+    "xylan": 226
+  },
+  "motifs_exclusion_par_ordre_de_tri": {
+    "profil_ec_hors_selection": 4486,
+    "longueur_hors_limites": 288,
+    "classe_sous_30_exemples": 26
+  },
+  "proteome_sample1": 3186,
+  "cazyme_sample1_lignes": 105,
+  "cazyme_sample1_proteines": 98
+}

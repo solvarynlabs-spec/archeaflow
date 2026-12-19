@@ -1,0 +1,299 @@
+nextflow_workflow {
+
+    name "Test MAG05_REQUEST"
+    script "subworkflows/local/mag05_request/main.nf"
+    workflow "MAG05_REQUEST"
+
+    // Stage 2E: the producer must emit exactly the request tuple shape
+    // ADAPTER_INTEGRATION/ADAPTER_DISPATCH already consume, with explicit
+    // R1/R2/assembly roles and parent-selected parameters. Identity is the
+    // parent meta carried verbatim; no filename parsing happens here.
+
+    test("R1+R2 builds a valid raw_reads MAG05 request tuple") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sampleA', sample_id: 'sampleA', genome_id: 'sampleA' ],
+                        file("${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq"),
+                        file("${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq"),
+                        ''
+                    ]
+                )
+                input[1] = Channel.of([ 'sampleA', 'raw_reads' ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.requests.size() == 1
+
+            def req = workflow.out.requests[0]
+            assert req.size() == 4
+            // meta identity is explicit and survives untouched.
+            assert req[0].id == "sampleA"
+            assert req[0].genome_id == "sampleA"
+            // adapter name drives registry dispatch.
+            assert req[1] == "mag"
+
+            def params = req[2]
+            assert params.pipeline == "nf-core/mag"
+            assert params.pipeline_version == "5.5.0"
+            assert params.run_id.startsWith("mag-sampleA-")
+            // Deterministic: derived from request content, not workflow.runName.
+            assert params.run_id ==~ /mag-sampleA-[0-9a-f]{12}/
+
+            // R1/R2 are explicit request inputs keyed by role, never inferred.
+            assert params.inputs.sample_id == "sampleA"
+            assert params.inputs.input_mode == "raw_reads"
+            assert params.inputs.short_reads_1 == "sampleA_R1.fastq"
+            assert params.inputs.short_reads_2 == "sampleA_R2.fastq"
+            assert params.inputs.short_read_platform == "ILLUMINA"
+            assert !params.inputs.containsKey("assembly")
+
+            // Parent-selected parameters (config defaults, validated by the
+            // adapter contract at dispatch time).
+            assert params.parameters.assembler == "megahit"
+            assert params.parameters.binning_tools == [ "metabat2" ]
+            // The step-selection seam defaults to "skip nothing", so an
+            // unconfigured run requests nf-core/mag's full default step set.
+            assert params.parameters.skip_steps == [ ]
+
+            // Two staged files, one per paired role.
+            assert req[3].size() == 2
+            assert req[3][0].toString().endsWith("sampleA_R1.fastq")
+            assert req[3][1].toString().endsWith("sampleA_R2.fastq")
+        }
+    }
+
+    test("R1+R2+assembly builds a raw_reads_plus_assembly request with three staged files") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sampleB', sample_id: 'sampleB', genome_id: 'sampleB' ],
+                        file("${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq"),
+                        file("${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq"),
+                        "${projectDir}/tests/workflow/test_data/sample1.fasta"
+                    ]
+                )
+                input[1] = Channel.of([ 'sampleB', 'raw_reads_plus_assembly' ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.requests.size() == 1
+
+            def req = workflow.out.requests[0]
+            def params = req[2]
+            assert params.inputs.input_mode == "raw_reads_plus_assembly"
+            assert params.inputs.assembly == "sample1.fasta"
+            // assembly_input in nf-core/mag 5.5.0 requires the assembler
+            // identity of the supplied assembly (config default here).
+            assert params.inputs.assembly_assembler == "spades"
+            assert req[3].size() == 3
+            assert req[3][2].toString().endsWith("sample1.fasta")
+        }
+    }
+
+    test("parent-selected MAG parameters flow through when overridden") {
+
+        when {
+            params {
+                mag_assembler          = "flye"
+                mag_binning_tools      = [ "metabat2", "concoct" ]
+                mag_read_platform      = "ILLUMINA"
+                mag_assembly_assembler = "flye"
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sampleC', sample_id: 'sampleC', genome_id: 'sampleC' ],
+                        file("${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq"),
+                        file("${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq"),
+                        '${projectDir}/tests/workflow/test_data/sample1.fasta'
+                    ]
+                )
+                input[1] = Channel.of([ 'sampleC', 'raw_reads_plus_assembly' ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def params = workflow.out.requests[0][2]
+            assert params.parameters.assembler == "flye"
+            assert params.parameters.binning_tools == [ "metabat2", "concoct" ]
+            assert params.inputs.short_read_platform == "ILLUMINA"
+            assert params.inputs.input_mode == "raw_reads_plus_assembly"
+            assert params.inputs.assembly_assembler == "flye"
+        }
+    }
+
+    test("mag_skip_steps reaches the adapter request verbatim") {
+
+        when {
+            params {
+                mag_skip_steps = [ "gtdbtk" ]
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sampleD', sample_id: 'sampleD', genome_id: 'sampleD' ],
+                        file("${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq"),
+                        file("${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq"),
+                        ''
+                    ]
+                )
+                input[1] = Channel.of([ 'sampleD', 'raw_reads' ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.requests.size() == 1
+
+            def params = workflow.out.requests[0][2]
+            // Parent-owned step selection, carried verbatim: the adapter owns
+            // the vocabulary and maps each entry to --skip_<step>.
+            assert params.parameters.skip_steps == [ "gtdbtk" ]
+            // It is additive and must not disturb the biological choices.
+            assert params.parameters.assembler == "megahit"
+            assert params.parameters.binning_tools == [ "metabat2" ]
+        }
+    }
+
+    test("C.2: CheckM2 opt-in and database path reach the adapter request verbatim") {
+
+        when {
+            params {
+                mag_run_checkm2 = true
+                mag_checkm2_db = '/Users/mohammedtayyib/db/archeaflow/checkm2/CheckM2_database/uniref100.KO.1.dmnd'
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sampleE', sample_id: 'sampleE', genome_id: 'sampleE' ],
+                        file("${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq"),
+                        file("${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq"),
+                        ''
+                    ]
+                )
+                input[1] = Channel.of([ 'sampleE', 'raw_reads' ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.requests.size() == 1
+
+            def params = workflow.out.requests[0][2]
+            // run_checkm2 is the explicit opt-in the adapter turns into a
+            // REQUIRED binqc stage; checkm2_db only locates the database and
+            // travels verbatim for nf-core/mag to validate. It is the .dmnd FILE
+            // (nf-core/mag declares checkm2_db as format 'file-path'), so the
+            // parent must not rewrite it into the database directory.
+            assert params.parameters.run_checkm2 == true
+            assert params.parameters.checkm2_db == '/Users/mohammedtayyib/db/archeaflow/checkm2/CheckM2_database/uniref100.KO.1.dmnd'
+            // The CheckM2 seam must not disturb the biological choices or the
+            // independent step-selection seam.
+            assert params.parameters.assembler == "megahit"
+            assert params.parameters.binning_tools == [ "metabat2" ]
+            assert params.parameters.skip_steps == [ ]
+        }
+    }
+
+    test("C.2: CheckM2 stays off and unlocated by default") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sampleF', sample_id: 'sampleF', genome_id: 'sampleF' ],
+                        file("${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq"),
+                        file("${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq"),
+                        ''
+                    ]
+                )
+                input[1] = Channel.of([ 'sampleF', 'raw_reads' ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def params = workflow.out.requests[0][2]
+            // The C.1 default step set is unchanged: no CheckM2 is requested,
+            // so no completeness/contamination pair exists and the canonical
+            // record stays honestly UNASSESSED.
+            assert params.parameters.run_checkm2 == false
+            assert params.parameters.checkm2_db == null
+        }
+    }
+
+    test("C.2: CheckM2 opt-in composes with a gtdbtk skip without enabling GUNC") {
+
+        when {
+            params {
+                mag_run_checkm2 = true
+                mag_skip_steps = [ "gtdbtk" ]
+            }
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sampleG', sample_id: 'sampleG', genome_id: 'sampleG' ],
+                        file("${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R1.fastq"),
+                        file("${projectDir}/tests/modules/local/adapter_dispatch/test_data/sampleA_R2.fastq"),
+                        ''
+                    ]
+                )
+                input[1] = Channel.of([ 'sampleG', 'raw_reads' ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            def params = workflow.out.requests[0][2]
+            // Bin-quality evidence and the taxonomy-reference decision are
+            // independent: requesting CheckM2 must not pull in the GTDB-Tk
+            // reference, and skipping gtdbtk must not suppress CheckM2.
+            assert params.parameters.run_checkm2 == true
+            assert params.parameters.skip_steps == [ "gtdbtk" ]
+            // No GUNC selection exists at all: contamination comes from CheckM2.
+            assert !params.parameters.containsKey("run_gunc")
+            assert !params.parameters.containsKey("gunc_db")
+        }
+    }
+
+    test("empty reads channel emits no requests") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.empty()
+                input[1] = Channel.empty()
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.requests.size() == 0
+        }
+    }
+}

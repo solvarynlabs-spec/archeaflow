@@ -1,0 +1,41 @@
+# ArcheaFlow database trust anchors (Stage 7C.2-C)
+#
+# This file is intentionally empty. It is NOT a place for the historical R18
+# fingerprints: those are observations, not trust anchors. A required database
+# with no entry here fails the reproducibility preflight closed, before any
+# nf-core child pipeline starts.
+#
+# Enrollment (operator, once per database version):
+#
+#   1. Record a full-content baseline with the accepted validator:
+#
+#        python3 bin/database_manifest.py record \
+#          --path /absolute/path/to/database \
+#          --deep \
+#          --output /secure/archeaflow/trust/<resource>.manifest.json
+#
+#   2. Copy the emitted manifest_sha256 into this file. The manifest and this
+#      trust file must both live OUTSIDE the database directory. The preflight
+#      rejects an anchor stored inside the tree it authenticates.
+#
+#   3. Never edit an expected digest to make a failing verification pass.
+#      Re-enroll deliberately, record why, and keep the old manifest for audit.
+#
+# Shape of one entry (add under trust_anchors; database_path is optional but
+# cross-checks the path this run actually uses):
+#
+#   archeaflow.database.core.checkm2:
+#     manifest_path: /secure/archeaflow/trust/checkm2.manifest.json
+#     manifest_sha256: sha256:<64 lowercase hex characters>
+#     database_path: /absolute/path/to/database
+#     established_by: operator-name
+#     established_on: 'YYYY-MM-DD'
+#
+schema:
+  id: archeaflow-database-trust
+  version: 1
+  stage: 7C.2-C
+  note: >-
+    Empty by design. Populate only with externally authenticated deep manifest
+    digests produced by bin/database_manifest.py record --deep.
+trust_anchors: {}

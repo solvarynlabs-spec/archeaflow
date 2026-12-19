@@ -1,0 +1,7 @@
+name: mafft
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - bioconda::mafft=7.525

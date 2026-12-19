@@ -1,0 +1,346 @@
+schema:
+  id: archeaflow-container-pins
+  version: 2
+  stage: 7C.2
+  generated_on: '2026-11-30'
+  resolved_at: '2026-11-30'
+  resolution_timestamp_precision: DATE_ONLY
+  platform_recorded_at: '2026-12-02'
+  generation_tool: bin/pin_container_images.py
+  resolution_method: docker buildx imagetools inspect
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  platform_model: SINGLE_PLATFORM_MANIFEST_DIGEST
+  platform_evidence: '19 pins: local docker image config Os/Architecture whose RepoDigests
+    matched the locked digest; gtdbtk: read-only quay config blob for the locked manifest
+    digest. Recorded 2026-12-02; no layers pulled.'
+  supported_platforms:
+  - linux/amd64
+  media_type_allowlist:
+  - application/vnd.docker.distribution.manifest.v2+json
+  - application/vnd.oci.image.manifest.v1+json
+pins:
+- declared_reference: interpro/interproscan:5.78-109.0
+  resolved_digest: sha256:dc58b7c147fbbf00c2dd4f5ced42121fc1e8841fcbc7cc2c484380248ff76d11
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: interpro/interproscan@sha256:dc58b7c147fbbf00c2dd4f5ced42121fc1e8841fcbc7cc2c484380248ff76d11
+  pinned_singularity: docker://interpro/interproscan@sha256:dc58b7c147fbbf00c2dd4f5ced42121fc1e8841fcbc7cc2c484380248ff76d11
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.interproscan
+- declared_reference: quay.io/biocontainers/barrnap:0.9--hdfd78af_4
+  resolved_digest: sha256:e018f6307a956736cb0d3b7ce2ca0bc53fb5929d52c9d843dbf369cffa1c1e99
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/barrnap@sha256:e018f6307a956736cb0d3b7ce2ca0bc53fb5929d52c9d843dbf369cffa1c1e99
+  pinned_singularity: docker://quay.io/biocontainers/barrnap@sha256:e018f6307a956736cb0d3b7ce2ca0bc53fb5929d52c9d843dbf369cffa1c1e99
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.barrnap
+- declared_reference: quay.io/biocontainers/busco:6.1.0--pyhdfd78af_1
+  resolved_digest: sha256:d55ad622a5cafcd63c42fc309108688ab255bb9586ee756a5149e249d418c8bd
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/busco@sha256:d55ad622a5cafcd63c42fc309108688ab255bb9586ee756a5149e249d418c8bd
+  pinned_singularity: docker://quay.io/biocontainers/busco@sha256:d55ad622a5cafcd63c42fc309108688ab255bb9586ee756a5149e249d418c8bd
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.busco
+- declared_reference: quay.io/biocontainers/checkm2:1.1.0--pyh7e72e81_1
+  resolved_digest: sha256:8d97fe5346b028b49fb874f7bca1ce042607a41cd22ab3631477fe230a702113
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/checkm2@sha256:8d97fe5346b028b49fb874f7bca1ce042607a41cd22ab3631477fe230a702113
+  pinned_singularity: docker://quay.io/biocontainers/checkm2@sha256:8d97fe5346b028b49fb874f7bca1ce042607a41cd22ab3631477fe230a702113
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.checkm2
+- declared_reference: quay.io/biocontainers/dbcan:5.1.2--pyhdfd78af_0
+  resolved_digest: sha256:7fc07c0070d36904bee7aac9ac7c25d8b77ae366623a97bcfc0ae0eb4c6f1cf4
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/dbcan@sha256:7fc07c0070d36904bee7aac9ac7c25d8b77ae366623a97bcfc0ae0eb4c6f1cf4
+  pinned_singularity: docker://quay.io/biocontainers/dbcan@sha256:7fc07c0070d36904bee7aac9ac7c25d8b77ae366623a97bcfc0ae0eb4c6f1cf4
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.dbcan
+- declared_reference: quay.io/biocontainers/eggnog-mapper:2.1.12--pyhdfd78af_2
+  resolved_digest: sha256:25b8881852cc240f8e455aa16617fd24528dad06fbd01e5d725d02eb8a1b72b7
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/eggnog-mapper@sha256:25b8881852cc240f8e455aa16617fd24528dad06fbd01e5d725d02eb8a1b72b7
+  pinned_singularity: docker://quay.io/biocontainers/eggnog-mapper@sha256:25b8881852cc240f8e455aa16617fd24528dad06fbd01e5d725d02eb8a1b72b7
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.eggnogmapper
+- declared_reference: quay.io/biocontainers/fastani:1.34--hb66fcc3_7
+  resolved_digest: sha256:0723121d8154f7e4917304142824d12bff93494d2b2ed4ab072d51eccf6c8494
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/fastani@sha256:0723121d8154f7e4917304142824d12bff93494d2b2ed4ab072d51eccf6c8494
+  pinned_singularity: docker://quay.io/biocontainers/fastani@sha256:0723121d8154f7e4917304142824d12bff93494d2b2ed4ab072d51eccf6c8494
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.fastani
+- declared_reference: quay.io/biocontainers/gtdbtk:2.7.2--pyhdfd78af_0
+  resolved_digest: sha256:609f382c0b4ea4f2382eb928344cf457d7184117751f43381ee9fee008fcbb44
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: REGISTRY_CONFIG_BLOB_READ_ONLY
+  pinned_docker: quay.io/biocontainers/gtdbtk@sha256:609f382c0b4ea4f2382eb928344cf457d7184117751f43381ee9fee008fcbb44
+  pinned_singularity: docker://quay.io/biocontainers/gtdbtk@sha256:609f382c0b4ea4f2382eb928344cf457d7184117751f43381ee9fee008fcbb44
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.gtdbtk
+- declared_reference: quay.io/biocontainers/iqtree:3.1.3--h8471819_0
+  resolved_digest: sha256:3a7fc305372d818447197cfcb2f870797036170d7ecc7ea656a94c0de250b78d
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/iqtree@sha256:3a7fc305372d818447197cfcb2f870797036170d7ecc7ea656a94c0de250b78d
+  pinned_singularity: docker://quay.io/biocontainers/iqtree@sha256:3a7fc305372d818447197cfcb2f870797036170d7ecc7ea656a94c0de250b78d
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.iqtree
+- declared_reference: quay.io/biocontainers/kraken2:2.1.3--pl5321h077b44d_4
+  resolved_digest: sha256:a57825271a3306c9d35bee7ab6b497032fe34c37919165c0c235b5080ac5b3da
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/kraken2@sha256:a57825271a3306c9d35bee7ab6b497032fe34c37919165c0c235b5080ac5b3da
+  pinned_singularity: docker://quay.io/biocontainers/kraken2@sha256:a57825271a3306c9d35bee7ab6b497032fe34c37919165c0c235b5080ac5b3da
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.kraken2
+- declared_reference: quay.io/biocontainers/mafft:7.525--h031d066_1
+  resolved_digest: sha256:b8ccc402a9156868fefda5caa8693f847b47dcc69aae848557f7115850e60790
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/mafft@sha256:b8ccc402a9156868fefda5caa8693f847b47dcc69aae848557f7115850e60790
+  pinned_singularity: docker://quay.io/biocontainers/mafft@sha256:b8ccc402a9156868fefda5caa8693f847b47dcc69aae848557f7115850e60790
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.mafft
+- declared_reference: quay.io/biocontainers/mash:2.3--hf85e966_11
+  resolved_digest: sha256:5ec679a567729361c247addb9725a7b2de4aa3697d2c7220a58b01921fe5e953
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/mash@sha256:5ec679a567729361c247addb9725a7b2de4aa3697d2c7220a58b01921fe5e953
+  pinned_singularity: docker://quay.io/biocontainers/mash@sha256:5ec679a567729361c247addb9725a7b2de4aa3697d2c7220a58b01921fe5e953
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.mash_dist
+  - archeaflow.parent.container.mash_paste
+  - archeaflow.parent.container.mash_sketch
+- declared_reference: quay.io/biocontainers/multiqc:1.35--pyhdfd78af_1
+  resolved_digest: sha256:b65e3fe879df27b92334dda0fd987a6e21bdee09a2848551d4f287099a93b7ac
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/multiqc@sha256:b65e3fe879df27b92334dda0fd987a6e21bdee09a2848551d4f287099a93b7ac
+  pinned_singularity: docker://quay.io/biocontainers/multiqc@sha256:b65e3fe879df27b92334dda0fd987a6e21bdee09a2848551d4f287099a93b7ac
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.multiqc
+- declared_reference: quay.io/biocontainers/pandas:2.2.1
+  resolved_digest: sha256:509adc4983db6c608fa516bea822c29bf34d5b3f039d331fc705fc27492a0987
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/pandas@sha256:509adc4983db6c608fa516bea822c29bf34d5b3f039d331fc705fc27492a0987
+  pinned_singularity: docker://quay.io/biocontainers/pandas@sha256:509adc4983db6c608fa516bea822c29bf34d5b3f039d331fc705fc27492a0987
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.software_versions
+- declared_reference: quay.io/biocontainers/prodigal:2.6.3--h031d066_7
+  resolved_digest: sha256:c17c4190d07071889563d1698ed7149d58ebe95f0c06ea986266a1ebeef6bf17
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/prodigal@sha256:c17c4190d07071889563d1698ed7149d58ebe95f0c06ea986266a1ebeef6bf17
+  pinned_singularity: docker://quay.io/biocontainers/prodigal@sha256:c17c4190d07071889563d1698ed7149d58ebe95f0c06ea986266a1ebeef6bf17
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.prodigal
+- declared_reference: quay.io/biocontainers/python:3.10
+  resolved_digest: sha256:f6b44640f06e8265ebf5ce85ca12cea53af110c188d6b4acf5f59887c24abb8f
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/python@sha256:f6b44640f06e8265ebf5ce85ca12cea53af110c188d6b4acf5f59887c24abb8f
+  pinned_singularity: docker://quay.io/biocontainers/python@sha256:f6b44640f06e8265ebf5ce85ca12cea53af110c188d6b4acf5f59887c24abb8f
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.cazyme_report
+  - archeaflow.parent.container.extract_16s
+  - archeaflow.parent.container.select_representative_16s
+- declared_reference: quay.io/biocontainers/quast:5.3.0--py313pl5321h5ca1c30_2
+  resolved_digest: sha256:a8d5771c90e4fb6daf32885c56ccece7523344c4e7cd02aa1601a75dff885c22
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/quast@sha256:a8d5771c90e4fb6daf32885c56ccece7523344c4e7cd02aa1601a75dff885c22
+  pinned_singularity: docker://quay.io/biocontainers/quast@sha256:a8d5771c90e4fb6daf32885c56ccece7523344c4e7cd02aa1601a75dff885c22
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.quast
+- declared_reference: quay.io/biocontainers/seqkit:2.12.0--he881be0_1
+  resolved_digest: sha256:a53a35ed59ec6ece33cc0730018dc2fa7864561d3ec18956247734543157e1c6
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/seqkit@sha256:a53a35ed59ec6ece33cc0730018dc2fa7864561d3ec18956247734543157e1c6
+  pinned_singularity: docker://quay.io/biocontainers/seqkit@sha256:a53a35ed59ec6ece33cc0730018dc2fa7864561d3ec18956247734543157e1c6
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.seqkit_stats
+- declared_reference: quay.io/biocontainers/trimal:1.5.1--h9948957_0
+  resolved_digest: sha256:2ddc872b92ac2634961cdd1f234d2d7779fccbd03b8c717e0bbbfe74dc7fb4dd
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/trimal@sha256:2ddc872b92ac2634961cdd1f234d2d7779fccbd03b8c717e0bbbfe74dc7fb4dd
+  pinned_singularity: docker://quay.io/biocontainers/trimal@sha256:2ddc872b92ac2634961cdd1f234d2d7779fccbd03b8c717e0bbbfe74dc7fb4dd
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.trimal
+- declared_reference: quay.io/biocontainers/trnascan-se:2.0.12--pl5321h7b50bb2_2
+  resolved_digest: sha256:b1697934598572cca7f512eb31ce969afcc8180ba21c82b058ee536b9b2d05a8
+  digest_kind: manifest
+  media_type: application/vnd.docker.distribution.manifest.v2+json
+  platform:
+    os: linux
+    architecture: amd64
+    variant: null
+  platform_source: LOCAL_DOCKER_IMAGE_CONFIG_REPO_DIGEST_MATCHED
+  pinned_docker: quay.io/biocontainers/trnascan-se@sha256:b1697934598572cca7f512eb31ce969afcc8180ba21c82b058ee536b9b2d05a8
+  pinned_singularity: docker://quay.io/biocontainers/trnascan-se@sha256:b1697934598572cca7f512eb31ce969afcc8180ba21c82b058ee536b9b2d05a8
+  verified: true
+  verification: sha256(raw_manifest_bytes) == registry_digest
+  layers_pulled: false
+  resource_ids:
+  - archeaflow.parent.container.trnascan

@@ -1,0 +1,34 @@
+name: dbcan
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  # Python is pinned, not left free. dbCAN declares `requires-python = ">=3.10"`,
+  # so the solver is otherwise free to pick 3.13 — and the Python version
+  # constrains which pyhmmer builds are available, which is how the wrong
+  # pyhmmer got installed (see the pyhmmer note below). 3.12 is a version
+  # dbCAN's own envs/ recipes use.
+  - python=3.12
+
+  - bioconda::dbcan=5.1.2
+
+  # PINNED DELIBERATELY — do not remove, and do not "upgrade" it.
+  #
+  # dbCAN 5.1.2 declares `pyhmmer==0.11.0` as an EXACT pin in its own
+  # pyproject.toml. Conda does not read pyproject.toml; it uses the bioconda
+  # recipe's run-requirements, which are evidently looser — which is how a
+  # `bioconda::dbcan=5.1.2`-only environment ended up with pyhmmer 0.12.1.
+  #
+  # The incompatibility is real and observed: dbCAN 5.1.2's
+  # dbcan/annotation/pyhmmer_search.py calls
+  #     domain.alignment.hmm_name.decode('utf-8')
+  # i.e. it expects those attributes to be BYTES. pyhmmer 0.12.1 returns
+  # `str`, so annotation dies with
+  #     AttributeError: 'str' object has no attribute 'decode'
+  # at the dbCAN-sub HMM stage, after DIAMOND and the dbCAN.hmm search have
+  # already succeeded.
+  #
+  # Pinning pyhmmer here restores the API dbCAN 5.1.2 was written against
+  # WITHOUT modifying site-packages and WITHOUT changing the dbCAN version.
+  - pyhmmer=0.11.0

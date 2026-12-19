@@ -1,0 +1,35 @@
+name: dbcan_gff_normalize
+description: Normalize Prodigal FAA/GFF identifiers into the minimal GFF3 dialect required by dbCAN 5.1.2 CGC processing
+keywords:
+  - dbCAN
+  - CGC
+  - GFF
+  - Prodigal
+  - identifier normalization
+tools:
+  - python:
+      description: Python programming language
+      homepage: https://www.python.org/
+      documentation: https://docs.python.org/
+input:
+  - meta:
+      type: map
+      description: Sample metadata
+  - faa:
+      type: file
+      description: Prodigal protein FASTA
+      pattern: "*.prodigal.faa"
+  - gff:
+      type: file
+      description: Raw Prodigal GFF
+      pattern: "*.prodigal.gff"
+output:
+  - gff:
+      type: file
+      description: dbCAN-compatible normalized GFF
+      pattern: "*.dbcan.gff"
+  - versions:
+      type: file
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

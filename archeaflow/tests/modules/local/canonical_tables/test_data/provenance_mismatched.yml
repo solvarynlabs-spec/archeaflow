@@ -1,0 +1,32 @@
+# ArcheaFlow run provenance — DELIBERATELY MISMATCHED nf-test fixture
+#
+# This fixture exists to prove the CANONICAL_TABLES contract gate is real, by
+# making the process fail. It is the negative test for the gate.
+#
+# It differs from provenance.yml in exactly one way: run_id_short does not match
+# the run_id the builders stamp into the tables. check_provenance compares the
+# two and fails on a mismatch. Because PROVENANCE's record is produced by a
+# different process, CANONICAL_TABLES never sees it during building, so no
+# builder can reject it first — the gate is the only thing that can catch it.
+# That makes this the one violation class the builders cannot pre-empt, which
+# is exactly why the gate is worth having.
+#
+# If this file ever stopped failing the process, the gate would have been
+# weakened into a no-op and every other test here would still pass.
+run:
+  run_id: nf-test-fixture-00000000-0000-0000-0000-000000000000
+  run_id_short: deadbeef
+  started_at: 2026-01-01T00:00:00+00:00
+  pipeline_version: 0.1.0-dev
+  nextflow_version: 26.04.6
+  container_engine: docker
+  input_samplesheet: tests/modules/local/canonical_tables/test_data/genome_ids.tsv
+  command_line: nf-test fixture (deliberately mismatched run_id)
+databases:
+  dbcan:
+    path: tests/bin/builders/test_data/dbcan/sample1
+    status: FINGERPRINTED
+    fingerprint: 0000000000000000000000000000000000000000000000000000000000000000
+    file_count: 1
+    total_bytes: 0
+    stamped_at: 2026-01-01T00:00:00+00:00

@@ -1,0 +1,4 @@
+Sequence		tRNA	Bounds	tRNA	Anti	Intron Bounds	Inf	
+Name		#	Begin	End	Type	Codon	Begin	End	Score	Note
+--------	------	-----	------	----	-----	-----	---	------	----
+contig_3	1	400	475	Gly	GCC	0	0	61.0	

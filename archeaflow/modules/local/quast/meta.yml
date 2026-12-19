@@ -1,0 +1,39 @@
+name: quast
+description: Assembly quality assessment (N50, contig count, largest contig, etc.)
+keywords:
+  - fasta
+  - assembly
+  - qc
+tools:
+  - quast:
+      description: Quality Assessment Tool for Genome Assemblies
+      homepage: https://quast.sourceforge.net
+      documentation: https://quast.sourceforge.net/docs/manual.html
+      tool_dev_url: https://github.com/ablab/quast
+      licence: ["GPL v2"]
+input:
+  - meta:
+      type: map
+      description: Groovy Map containing sample information, e.g. [ id:'sample1' ]
+  - fasta:
+      type: file
+      description: Assembly FASTA file
+      pattern: "*.{fa,fasta,fna}"
+output:
+  - report_tsv:
+      type: file
+      description: Tab-separated QUAST report
+      pattern: "*/report.tsv"
+  - report_html:
+      type: file
+      description: Interactive HTML QUAST report
+      pattern: "*/report.html"
+  - results:
+      type: directory
+      description: Full QUAST output directory
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

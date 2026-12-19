@@ -1,0 +1,34 @@
+name: multiqc
+description: Aggregate report across all QC tool outputs (QC stage only; the end-of-run Genomic Atlas lives in multiqc_genomic)
+keywords:
+  - qc
+  - report
+tools:
+  - multiqc:
+      description: Aggregate results from bioinformatics analyses into a single report
+      homepage: https://multiqc.info
+      documentation: https://multiqc.info/docs/
+      tool_dev_url: https://github.com/MultiQC/MultiQC
+      licence: ["GPL v3"]
+input:
+  - multiqc_files:
+      type: file
+      description: Any collection of tool output files MultiQC recognises (QUAST, Kraken2, etc.)
+  - multiqc_config:
+      type: file
+      description: assets/multiqc_config.yml
+output:
+  - report:
+      type: file
+      description: The aggregate HTML report
+      pattern: "multiqc_report.html"
+  - data:
+      type: directory
+      description: Parsed data behind the report
+      pattern: "multiqc_data"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

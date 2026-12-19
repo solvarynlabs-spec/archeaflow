@@ -1,0 +1,40 @@
+{
+  "atlas_version": "2.0.0",
+  "mag_count": 0,
+  "rendered_at_utc": "2026-12-03T20:05:22+00:00",
+  "run_id": "19055b6f",
+  "sources": {
+    "gene_table.tsv": {
+      "bytes": 420661,
+      "sha256": "a34ac6fd13a5b5f47d8419a9f3b25b161028d81bfc1fb03a4452cef4bfbaeb58"
+    },
+    "genome_table.tsv": {
+      "bytes": 388,
+      "sha256": "1560cff93a899567da252d076d07fc4ba82f4328096fc9aa3a700bc586b2d6c5"
+    },
+    "protein_table.tsv": {
+      "bytes": 1436186,
+      "sha256": "2d72fd617ae86ab8fb3aaa91141af25cabb1a07f6434744dfc6e80e56bcc5694"
+    },
+    "proteome_pi_profile.tsv": {
+      "bytes": 1196,
+      "sha256": "99cf0dfdb9ff38a48a932160c6902efb9736330ef39c1a981b87dcd5293723af"
+    },
+    "proteome_table.tsv": {
+      "bytes": 280,
+      "sha256": "2ebc1722dda85dab3c823d172ba86546687251a24ac32c23d0f394ecf0c62b15"
+    },
+    "provenance.yml": {
+      "bytes": 2482,
+      "sha256": "350f83e3453525ceadedca994816c13ed4ce2b53faa696f9dbab3a2716d02bb9"
+    },
+    "qc_table.tsv": {
+      "bytes": 485,
+      "sha256": "15da1502b0742fe2f86fa088ea015c976adce3edcc030ff58721dd193114d721"
+    },
+    "ssu_heterogeneity_table.tsv": {
+      "bytes": 455,
+      "sha256": "953038d0caf9761aea3fd641b5646d86391e678e2fcd78fdc16aa9cda1850ad0"
+    }
+  }
+}

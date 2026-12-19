@@ -1,0 +1,78 @@
+nextflow_process {
+
+    name "Test Process ADAPTER_DISPATCH — identity envelope metadata transport"
+    script "modules/local/adapter_dispatch/main.nf"
+    process "ADAPTER_DISPATCH"
+
+    def adapterDevRoot = System.getenv("ADAPTER_DEV_ROOT")
+    def fakeRunner = System.getenv("ADAPTER_FAKE_RUNNER") ?:
+        (adapterDevRoot ? "${adapterDevRoot}/tests/integration/fake_parent_runner.py" : null)
+    def adapterPython = System.getenv("IDENTITY_ADAPTER_PYTHON") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/runtime/adapter-py312/bin/python"
+    def parentProvenance = System.getenv("IDENTITY_PARENT_PROVENANCE") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/identity/1.1.0/parent.provenance.json"
+    if (adapterDevRoot) {
+
+    test("fake-runner: envelope survives the wire request and adapter_result.yml") {
+
+        def envelope = new groovy.json.JsonSlurper().parse(
+            new File("${projectDir}/tests/identity/test_data/funcscan_identity_envelope.json")
+        )
+
+        setup {
+            new File("${outputDir}/envelope.json").text = groovy.json.JsonOutput.toJson(envelope)
+        }
+
+        when {
+            params {
+                adapter_root             = adapterDevRoot
+                adapter_python           = adapterPython
+                identity_provenance      = parentProvenance
+                adapter_dispatch_runner  = "fake"
+                adapter_fake_runner_module = fakeRunner
+            }
+            process {
+                """
+                input[0] = [
+                    [ id: 'GCA_900110615', genome_id: 'GCA_900110615' ],
+                    'funcscan',
+                    [
+                        run_id: 'nf-test-dispatch-identity-001',
+                        pipeline: 'nf-core/funcscan',
+                        pipeline_version: '4.0.0',
+                        inputs: [ sample_id: 'sample1', input_mode: 'genome', fasta: 'sample1.fasta' ],
+                        parameters: [
+                            annotation_tool: 'pyrodigal',
+                            run_amp_screening: true,
+                            run_arg_screening: true,
+                            run_bgc_screening: true,
+                            run_cazyme_screening: false
+                        ],
+                        identity_envelope: new groovy.json.JsonSlurper().parse(new File('${outputDir}/envelope.json'))
+                    ],
+                    file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/sample1.fasta")
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def wrote = new groovy.yaml.YamlSlurper().parseText(path(process.out.request[0]).text)
+            assert wrote.identity_envelope.submission_id == envelope.submission_id
+            assert wrote.identity_envelope.submission_request_fingerprint == envelope.submission_request_fingerprint
+            assert wrote.identity_envelope.samples[0].request_digest == envelope.samples[0].request_digest
+
+            def result = new groovy.yaml.YamlSlurper().parseText(path(process.out.result[0]).text)
+            assert result.adapter == "funcscan"
+            assert result.adapter_status == "OK"
+            assert result.execution_status == "SUCCESS"
+            assert result.metadata.identity.submission_id == envelope.submission_id
+            assert result.metadata.identity.submission_request_fingerprint == envelope.submission_request_fingerprint
+            assert result.metadata.identity.batch_request_fingerprint == envelope.batch_request_fingerprint
+            assert result.metadata.identity.samples[0].request_digest == envelope.samples[0].request_digest
+        }
+    }
+    }
+}

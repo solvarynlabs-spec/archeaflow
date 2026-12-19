@@ -1,0 +1,87 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/archeaflow/archeaflow/master/assets/schema_input.json",
+    "title": "archeaflow pipeline - params.input schema",
+    "description": "Schema for the file provided with params.input",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "sample_id": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "sample_id must be provided and cannot contain spaces",
+                "meta": ["id", "genome_id"]
+            },
+            "fasta_path": {
+                "type": "string",
+                "format": "file-path",
+                "exists": true,
+                "pattern": "^\\S+\\.(fa|fas|fna|fasta)(\\.gz)?$",
+                "errorMessage": "Assembly FASTA must be provided, cannot contain spaces, and must have extension .fa, .fas, .fna or .fasta (optionally .gz)"
+            },
+            "short_reads_1": {
+                "type": "string",
+                "format": "file-path",
+                "exists": true,
+                "pattern": "^\\S+$",
+                "errorMessage": "short_reads_1 must be a path to a FASTQ file (optional, MAG05 raw-read rows only)"
+            },
+            "short_reads_2": {
+                "type": "string",
+                "format": "file-path",
+                "exists": true,
+                "pattern": "^\\S+$",
+                "errorMessage": "short_reads_2 must be a path to a FASTQ file (optional, MAG05 raw-read rows only)"
+            },
+            "assembly": {
+                "type": "string",
+                "format": "file-path",
+                "exists": true,
+                "pattern": "^\\S+\\.(fa|fas|fna|fasta)(\\.gz)?$",
+                "errorMessage": "assembly must be a FASTA path (optional, MAG05 raw_reads_plus_assembly rows only)"
+            },
+            "instrument_platform": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "instrument_platform must be provided and cannot contain spaces (optional; required on read rows dispatched to TaxProfiler)"
+            },
+            "run_accession": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "run_accession must be provided and cannot contain spaces (optional; when omitted, TaxProfiler receives a deterministic parent-assigned fallback)"
+            },
+            "biosample_accession": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "biosample_accession must be a non-empty token; canonical identity requires an explicitly configured local validation policy"
+            },
+            "project_id": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "project_id must be a non-empty token; project_sample_key is also required"
+            },
+            "project_sample_key": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "project_sample_key must be a non-empty token; project_id is also required"
+            },
+            "sample_scope_token": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "sample_scope_token must be a non-empty token; submitted_label is also required for runscope identity"
+            },
+            "submitted_label": {
+                "type": "string",
+                "minLength": 1,
+                "errorMessage": "submitted_label must be non-empty and is normalized under AF-LABEL-1"
+            },
+            "legacy_sample_id": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "legacy_sample_id is the explicit legacy-only identity and must not be combined with canonical identity fields"
+            }
+        },
+        "required": ["sample_id"]
+    }
+}

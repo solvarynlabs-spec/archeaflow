@@ -1,0 +1,35 @@
+manifest_version: '1.1'
+pipeline: nf-core/taxprofiler
+pipeline_version: 2.0.1
+run_id: taxprofiler-fixture-0001
+samples:
+- sample_id: sample1
+  run_accession: RUN77
+  run_accession_source: supplied
+  stages:
+    bracken: SUCCESS
+    kraken2: SUCCESS
+databases:
+- tool: kraken2
+  db_name: fixture_k2b
+  db_params: ''
+  db_type: short
+- tool: bracken
+  db_name: fixture_k2b
+  db_params: ';-l S -t 10'
+  db_type: short
+profiles:
+- tool: kraken2
+  db_name: fixture_k2b
+  count_semantics: classified_reads
+  state: SUCCESS
+  records: profiles/kraken2__fixture_k2b.records.tsv
+  evidence: evidence/taxpasta/kraken2_fixture_k2b-bracken.tsv
+  count: 2
+- tool: bracken
+  db_name: fixture_k2b
+  count_semantics: estimated_reads
+  state: SUCCESS
+  records: profiles/bracken__fixture_k2b.records.tsv
+  evidence: evidence/taxpasta/bracken_fixture_k2b.tsv
+  count: 2

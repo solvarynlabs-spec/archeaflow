@@ -1,0 +1,4 @@
+Gene ID	EC#	dbCAN_hmm	dbCAN_sub	DIAMOND	#ofTools	Recommend Results	Substrate
+1_1	3.2.1.1	GH13(25-380)	GH13_e123	GH13	3	GH13	starch
+1_2	-	CBM50(10-60)	-	CBM50	2	CBM50	-
+1_3	-	-	-	GT2	1	-	-

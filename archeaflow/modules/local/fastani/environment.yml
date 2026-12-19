@@ -1,0 +1,7 @@
+name: fastani
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - bioconda::fastani=1.34

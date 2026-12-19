@@ -1,0 +1,55 @@
+nextflow_process {
+
+    name "Test Process CHECKM2"
+    script "modules/local/checkm2/main.nf"
+    process "CHECKM2"
+
+    test("stub: emits CheckM2 outputs with metadata intact") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [
+                        id: 'GCA_900110615',
+                        sample_id: 'GCA_900110615',
+                        genome_id: 'GCA_900110615'
+                    ],
+                    file("\${projectDir}/tests/workflow/test_data/sample1.fasta")
+                ]
+
+                input[1] = file(
+                    "\${projectDir}/tests/workflow/test_data/dummy_db/checkm2",
+                    type: 'dir'
+                )
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            // CheckM2 quality report
+            assert process.out.quality_report
+            assert path(process.out.quality_report[0][1]).fileName.toString() ==
+                "quality_report.tsv"
+
+            // Metadata must survive unchanged.
+            assert process.out.quality_report[0][0].genome_id ==
+                "GCA_900110615"
+
+            assert process.out.quality_report[0][0].id ==
+                "GCA_900110615"
+
+            // Complete result directory
+            assert process.out.results
+            assert path(process.out.results[0][1]).exists()
+
+            // Provenance
+            assert process.out.versions
+            assert path(process.out.versions[0]).exists()
+        }
+    }
+}

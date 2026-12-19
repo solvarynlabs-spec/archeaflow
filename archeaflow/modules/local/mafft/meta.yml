@@ -1,0 +1,34 @@
+name: mafft
+description: Multiple sequence alignment of nucleotide or protein sequences using FFT-based progressive/iterative methods
+keywords:
+  - alignment
+  - msa
+  - phylogenetics
+  - comparative genomics
+tools:
+  - mafft:
+      description: Multiple alignment program for amino acid or nucleotide sequences based on fast Fourier transform
+      homepage: https://mafft.cbrc.jp/alignment/software/
+      documentation: https://mafft.cbrc.jp/alignment/software/manual/manual.html
+      tool_dev_url: https://mafft.cbrc.jp/alignment/software/source.html
+      doi: "10.1093/molbev/mst010"
+      licence: ["BSD-3-Clause"]
+input:
+  - meta:
+      type: map
+      description: Groovy Map containing alignment/locus information, e.g. [ id:'core_genome' ]
+  - fasta:
+      type: file
+      description: Unaligned multi-FASTA of sequences to align
+      pattern: "*.{fa,fasta,faa,fna}"
+output:
+  - alignment:
+      type: file
+      description: Aligned multi-FASTA
+      pattern: "*.aln.fasta"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

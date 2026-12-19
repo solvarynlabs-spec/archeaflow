@@ -1,0 +1,34 @@
+name: mash_sketch
+description: Build a MinHash sketch of a single genome assembly for fast distance estimation
+keywords:
+  - fasta
+  - minhash
+  - distance
+  - comparative genomics
+tools:
+  - mash:
+      description: Fast sequence distance estimator that uses MinHash
+      homepage: https://mash.readthedocs.io
+      documentation: https://mash.readthedocs.io
+      tool_dev_url: https://github.com/marbl/Mash
+      doi: "10.1186/s13059-016-0997-x"
+      licence: ["BSD-3-Clause"]
+input:
+  - meta:
+      type: map
+      description: Groovy Map containing sample information, e.g. [ id:'sample1' ]
+  - fasta:
+      type: file
+      description: Assembly FASTA file to sketch
+      pattern: "*.{fa,fasta,fna}"
+output:
+  - sketch:
+      type: file
+      description: MinHash sketch of the input genome
+      pattern: "*.msh"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

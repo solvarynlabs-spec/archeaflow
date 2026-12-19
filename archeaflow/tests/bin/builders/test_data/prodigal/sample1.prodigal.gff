@@ -1,0 +1,6 @@
+# Sequence Data: seqnum=1;seqlen=15000;seqhdr="contig_1 halophile test contig"
+# Model Data: version=Prodigal.v2.6.3;run_type=Single;model="Ab initio";gc_cont=64.10;transl_table=11;uses_sd=0
+contig_1	Prodigal_v2.6.3	CDS	337	2799	246.7	+	0	ID=1_1;partial=00;start_type=ATG;rbs_motif=None;rbs_spacer=None;gc_cont=0.649;conscore=180.00;score=246.70;cscore=210.50;sscore=36.20;rscore=0.00;uscore=-2.50;tscore=2.10
+contig_1	Prodigal_v2.6.3	CDS	2864	3599	85.3	-	0	ID=1_2;partial=01;start_type=GTG;rbs_motif=AGGAG;rbs_spacer=5-10bp;gc_cont=0.611;conscore=60.00;score=85.30;cscore=70.10;sscore=15.20;rscore=3.00;uscore=-1.10;tscore=1.90
+contig_1	Prodigal_v2.6.3	CDS	3700	4200	12.1	+	0	ID=1_3;partial=11;start_type=Edge;rbs_motif=None;rbs_spacer=None;gc_cont=0.588;conscore=8.00;score=12.10;cscore=10.00;sscore=2.10;rscore=0.00;uscore=-3.00;tscore=0.80
+contig_1	Prodigal	CDS	4300	5049	45.2	+	0	ID=1_4;partial=00;start_type=ATG;rbs_motif=None;rbs_spacer=None;gc_cont=0.632;conscore=90.00;score=120.00;cscore=100.00;sscore=20.00;rscore=0.00;uscore=-1.00;tscore=1.50

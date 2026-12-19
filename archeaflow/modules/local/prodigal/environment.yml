@@ -1,0 +1,7 @@
+name: prodigal
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - bioconda::prodigal=2.6.3

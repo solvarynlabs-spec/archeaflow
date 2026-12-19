@@ -1,0 +1,32 @@
+name: trnascan
+description: tRNA gene prediction using archaeal covariance models — feeds the MIMAG tRNA >= 18 check
+keywords:
+  - trna
+  - annotation
+  - mimag
+tools:
+  - trnascan-se:
+      description: Detection of tRNA genes in genomic sequence
+      homepage: https://lowelab.ucsc.edu/tRNAscan-SE/
+      documentation: https://github.com/UCSC-LoweLab/tRNAscan-SE
+      tool_dev_url: https://github.com/UCSC-LoweLab/tRNAscan-SE
+      licence: ["GPL v3"]
+input:
+  - meta:
+      type: map
+      description: Groovy Map containing sample information, e.g. [ id:'sample1' ]
+  - fasta:
+      type: file
+      description: Assembly FASTA file
+      pattern: "*.{fa,fasta,fna}"
+output:
+  - results:
+      type: file
+      description: Standard tabular tRNA predictions
+      pattern: "*.trnascan.txt"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

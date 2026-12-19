@@ -1,0 +1,276 @@
+{
+  "encodeur": "facebook/esm2_t6_8M_UR50D",
+  "revision": "c731040fcd8d73dceaa04b0a8e6329b345b0f5df",
+  "exemples_par_classe": {
+    "starch": 213,
+    "pectin": 166,
+    "mannan": 73,
+    "cellulose": 330,
+    "xylan": 226
+  },
+  "groupes_cosinus": 474,
+  "seuil_cosinus": 0.99,
+  "par_groupes_cosinus": {
+    "esm2": {
+      "exactitude": 0.9236111111111112,
+      "f1_macro": 0.914603643956325
+    },
+    "vote_cazy": {
+      "exactitude": 0.9365079365079365,
+      "f1_macro": 0.8568095794125055
+    },
+    "majorite": {
+      "exactitude": 0.3273809523809524,
+      "f1_macro": 0.09865470852017937
+    },
+    "sans_classe_en_entrainement": 0,
+    "au_seuil_avec_reference_cazy": {
+      "nombre": 904,
+      "couverture": 0.8968253968253969,
+      "exactitude": 0.9823008849557522
+    },
+    "au_seuil": {
+      "seuil": 0.6,
+      "nombre": 934,
+      "couverture": 0.9265873015873016,
+      "exactitude": 0.9539614561027837
+    },
+    "classes": {
+      "cellulose": {
+        "precision": 0.8685714285714285,
+        "recall": 0.9212121212121213,
+        "f1-score": 0.8941176470588236,
+        "support": 330.0
+      },
+      "mannan": {
+        "precision": 0.8615384615384616,
+        "recall": 0.7671232876712328,
+        "f1-score": 0.8115942028985508,
+        "support": 73.0
+      },
+      "pectin": {
+        "precision": 1.0,
+        "recall": 0.963855421686747,
+        "f1-score": 0.9815950920245399,
+        "support": 166.0
+      },
+      "starch": {
+        "precision": 0.9528301886792453,
+        "recall": 0.9483568075117371,
+        "f1-score": 0.9505882352941176,
+        "support": 213.0
+      },
+      "xylan": {
+        "precision": 0.9457013574660633,
+        "recall": 0.9247787610619469,
+        "f1-score": 0.9351230425055929,
+        "support": 226.0
+      },
+      "accuracy": 0.9236111111111112,
+      "macro avg": {
+        "precision": 0.9257282872510398,
+        "recall": 0.9050652798287571,
+        "f1-score": 0.914603643956325,
+        "support": 1008.0
+      },
+      "weighted avg": {
+        "precision": 0.9248037858104055,
+        "recall": 0.9236111111111112,
+        "f1-score": 0.9236736977589194,
+        "support": 1008.0
+      }
+    }
+  },
+  "par_famille_cazy_principale": {
+    "esm2": {
+      "exactitude": 0.41964285714285715,
+      "f1_macro": 0.3776668329042264
+    },
+    "vote_cazy": {
+      "exactitude": 0.3273809523809524,
+      "f1_macro": 0.09865470852017937
+    },
+    "majorite": {
+      "exactitude": 0.3273809523809524,
+      "f1_macro": 0.09865470852017937
+    },
+    "sans_classe_en_entrainement": 0,
+    "au_seuil_avec_reference_cazy": {
+      "nombre": 9,
+      "couverture": 0.008928571428571428,
+      "exactitude": 0.8888888888888888
+    },
+    "au_seuil": {
+      "seuil": 0.6,
+      "nombre": 805,
+      "couverture": 0.7986111111111112,
+      "exactitude": 0.4608695652173913
+    },
+    "classes": {
+      "cellulose": {
+        "precision": 0.38878504672897196,
+        "recall": 0.6303030303030303,
+        "f1-score": 0.48092485549132946,
+        "support": 330.0
+      },
+      "mannan": {
+        "precision": 0.08333333333333333,
+        "recall": 0.0821917808219178,
+        "f1-score": 0.08275862068965517,
+        "support": 73.0
+      },
+      "pectin": {
+        "precision": 0.9937106918238994,
+        "recall": 0.9518072289156626,
+        "f1-score": 0.9723076923076923,
+        "support": 166.0
+      },
+      "starch": {
+        "precision": 0.6875,
+        "recall": 0.20657276995305165,
+        "f1-score": 0.3176895306859206,
+        "support": 213.0
+      },
+      "xylan": {
+        "precision": 0.03932584269662921,
+        "recall": 0.030973451327433628,
+        "f1-score": 0.034653465346534656,
+        "support": 226.0
+      },
+      "accuracy": 0.41964285714285715,
+      "macro avg": {
+        "precision": 0.4385309829165668,
+        "recall": 0.38036965226421915,
+        "f1-score": 0.3776668329042264,
+        "support": 1008.0
+      },
+      "weighted avg": {
+        "precision": 0.4510550734584321,
+        "recall": 0.41964285714285715,
+        "f1-score": 0.3984615195932325,
+        "support": 1008.0
+      }
+    }
+  },
+  "par_organisme_uniprot": {
+    "esm2": {
+      "exactitude": 0.9424603174603174,
+      "f1_macro": 0.9356343499561277
+    },
+    "vote_cazy": {
+      "exactitude": 0.9365079365079365,
+      "f1_macro": 0.8564110175676808
+    },
+    "majorite": {
+      "exactitude": 0.3273809523809524,
+      "f1_macro": 0.09865470852017937
+    },
+    "sans_classe_en_entrainement": 0,
+    "au_seuil_avec_reference_cazy": {
+      "nombre": 932,
+      "couverture": 0.9246031746031746,
+      "exactitude": 0.9871244635193133
+    },
+    "au_seuil": {
+      "seuil": 0.6,
+      "nombre": 949,
+      "couverture": 0.941468253968254,
+      "exactitude": 0.9715489989462592
+    },
+    "classes": {
+      "cellulose": {
+        "precision": 0.8962536023054755,
+        "recall": 0.9424242424242424,
+        "f1-score": 0.9187592319054653,
+        "support": 330.0
+      },
+      "mannan": {
+        "precision": 0.8714285714285714,
+        "recall": 0.8356164383561644,
+        "f1-score": 0.8531468531468531,
+        "support": 73.0
+      },
+      "pectin": {
+        "precision": 1.0,
+        "recall": 0.9819277108433735,
+        "f1-score": 0.9908814589665653,
+        "support": 166.0
+      },
+      "starch": {
+        "precision": 0.9808612440191388,
+        "recall": 0.9624413145539906,
+        "f1-score": 0.9715639810426541,
+        "support": 213.0
+      },
+      "xylan": {
+        "precision": 0.958904109589041,
+        "recall": 0.9292035398230089,
+        "f1-score": 0.9438202247191011,
+        "support": 226.0
+      },
+      "accuracy": 0.9424603174603174,
+      "macro avg": {
+        "precision": 0.9414895054684453,
+        "recall": 0.930322649200156,
+        "f1-score": 0.9356343499561277,
+        "support": 1008.0
+      },
+      "weighted avg": {
+        "precision": 0.9434660200578298,
+        "recall": 0.9424603174603174,
+        "f1-score": 0.9426617933983887,
+        "support": 1008.0
+      }
+    }
+  },
+  "archees_tenues_a_ecart": {
+    "effectif": 5,
+    "etiquettes": {
+      "starch": 5
+    },
+    "propositions_retenues": 5,
+    "propositions_retenues_correctes": 5,
+    "details": [
+      {
+        "accession": "L8B068",
+        "organisme": "Haloarcula japonica (strain ATCC 49778 / DSM 6131 / JCM 7785 / NBRC 101032 / NCIMB 13157 / TR-1)",
+        "etiquette": "starch",
+        "candidat": "starch",
+        "score": 0.9975918531417847,
+        "proposition_retenue": true
+      },
+      {
+        "accession": "P49067",
+        "organisme": "Pyrococcus furiosus (strain ATCC 43587 / DSM 3638 / JCM 8422 / Vc1)",
+        "etiquette": "starch",
+        "candidat": "starch",
+        "score": 0.7568026781082153,
+        "proposition_retenue": true
+      },
+      {
+        "accession": "Q9V298",
+        "organisme": "Pyrococcus abyssi (strain GE5 / Orsay)",
+        "etiquette": "starch",
+        "candidat": "starch",
+        "score": 0.6670160889625549,
+        "proposition_retenue": true
+      },
+      {
+        "accession": "Q59006",
+        "organisme": "Methanocaldococcus jannaschii (strain ATCC 43067 / DSM 2661 / JAL-1 / JCM 10045 / NBRC 100440) (Methanococcus jannaschii)",
+        "etiquette": "starch",
+        "candidat": "starch",
+        "score": 0.9199303984642029,
+        "proposition_retenue": true
+      },
+      {
+        "accession": "Q7LYT7",
+        "organisme": "Pyrococcus woesei",
+        "etiquette": "starch",
+        "candidat": "starch",
+        "score": 0.9626708626747131,
+        "proposition_retenue": true
+      }
+    ]
+  }
+}

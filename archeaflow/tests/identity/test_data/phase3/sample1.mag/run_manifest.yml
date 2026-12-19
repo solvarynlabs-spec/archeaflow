@@ -1,0 +1,9 @@
+manifest_version: '1.1'
+pipeline: nf-core/mag
+pipeline_version: 5.5.0
+run_id: phase3-nf-run-success
+samples:
+  - sample_id: sample1
+mags:
+  - mag_id: mag1
+    sample_id: sample1

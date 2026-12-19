@@ -1,0 +1,60 @@
+nextflow_process {
+
+    name "Test Process QUAST"
+    script "modules/local/quast/main.nf"
+    process "QUAST"
+
+    test("stub: emits QUAST outputs with metadata intact") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [
+                        id: 'GCA_900110615',
+                        sample_id: 'GCA_900110615',
+                        genome_id: 'GCA_900110615'
+                    ],
+                    file("\${projectDir}/tests/workflow/test_data/sample1.fasta")
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            // Main QUAST report
+            assert process.out.report_tsv
+            assert path(process.out.report_tsv[0][1]).fileName.toString() ==
+                "report.tsv"
+
+            // Metadata must survive unchanged.
+            assert process.out.report_tsv[0][0].genome_id ==
+                "GCA_900110615"
+
+            assert process.out.report_tsv[0][0].id ==
+                "GCA_900110615"
+
+            // Transposed report consumed by the ArcheaFlow parser.
+            assert process.out.transposed_report_tsv
+            assert path(process.out.transposed_report_tsv[0][1]).fileName.toString() ==
+                "transposed_report.tsv"
+
+            assert process.out.transposed_report_tsv[0][0].genome_id ==
+                "GCA_900110615"
+
+            assert process.out.transposed_report_tsv[0][0].id ==
+                "GCA_900110615"
+
+            // Complete QUAST result directory
+            assert process.out.results
+            assert path(process.out.results[0][1]).exists()
+            // Provenance
+            assert process.out.versions
+            assert path(process.out.versions[0]).exists()
+        }
+    }
+}

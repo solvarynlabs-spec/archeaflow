@@ -1,0 +1,42 @@
+# ===== Trop gros pour GitHub, ou re-créable =====
+
+# Environnements et caches Python
+modele_sucres/.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+
+# Poids ESM-2 : retéléchargés par 2_empreintes.py et 8_ameliorer.py
+modele_sucres/.esm2/
+modele_sucres/.esm2_150m/
+modele_sucres/install.log
+
+# Empreintes calculées (85 Mo) : recalculées par « python 8_ameliorer.py empreintes »
+modele_sucres/data/*.npz
+
+# Gros résultats et archives
+modele_sucres/resultats/Guerrero_9_tableaux/
+modele_sucres/resultats/*.zip
+modele_sucres/resultats/*.mp4
+
+# Sorties d'exécution du pipeline (données de génome, 150 Mo)
+archeaflow/Announecement/
+archeaflow/null/
+archeaflow/test_results/
+archeaflow/ncbi_dataset/
+archeaflow/ncbi_dataset.zip
+archeaflow/data/
+archeaflow/.nextflow*
+archeaflow/work/
+archeaflow/node_modules/
+archeaflow/tests/data/
+archeaflow/tests/**/*.bam
+archeaflow/tests/**/*.fastq.gz
+
+# Système
+.DS_Store
+Thumbs.db
+*.log
+
+# Génomes de test (30 Mo) : téléchargeables depuis NCBI
+archeaflow/tests/**/test_data/*.fasta

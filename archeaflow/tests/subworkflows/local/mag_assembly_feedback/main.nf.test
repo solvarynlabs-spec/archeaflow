@@ -1,0 +1,356 @@
+nextflow_workflow {
+
+    name "Test MAG_ASSEMBLY_FEEDBACK"
+    script "subworkflows/local/mag_assembly_feedback/main.nf"
+    workflow "MAG_ASSEMBLY_FEEDBACK"
+
+    // Stage 2H: validated MAG handoffs become ONE [meta, contigs] row PER
+    // recovered bin, with id/sample_id/genome_id all equal to the bin's
+    // mag_id and source_sample_id carrying the assembly sample. Identity is
+    // read from run_manifest.yml and cross-checked against the identity file
+    // — never inferred from filenames.
+
+    test("valid MAG handoff fans out one row per bin, each its own identity") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        file("${projectDir}/tests/subworkflows/local/mag_assembly_feedback/test_data/Guerrero_identity.tsv"),
+                        file("${projectDir}/tests/subworkflows/local/mag_assembly_feedback/test_data/Guerrero_A5_10M.mag")
+                    ]
+                )
+                input[1] = Channel.of([ 'Guerrero_A5_10M', ['amp', 'arg', 'bgc'] ])
+                input[2] = Channel.empty().collect()
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            // Two bins are declared in the handoff manifest -> two units.
+            assert workflow.out.feedback.size() == 2
+
+            def rows = workflow.out.feedback.sort { it[0].id }
+            def ids = rows.collect { it[0].id }
+            assert ids == [
+                "MEGAHIT-MetaBAT2-Guerrero_A5_10M.1",
+                "MEGAHIT-MetaBAT2-Guerrero_A5_10M.2",
+            ]
+
+            rows.each { row ->
+                // Each bin is its own downstream unit; the source sample
+                // rides along for the sample-scoped gate, and dispatch_scope
+                // names the MAG-derived FUNCScan run-ID namespace.
+                assert row[0].id == row[0].sample_id
+                assert row[0].id == row[0].genome_id
+                assert row[0].source_sample_id == "Guerrero_A5_10M"
+                assert row[0].dispatch_scope == "mag"
+                // Contigs travel under the bin's mag_id basename (nf-test
+                // serializes paths as strings; emptiness is already enforced
+                // inside the task, which fails on a zero-byte file).
+                assert row[1].toString().endsWith("${row[0].id}.contigs.fa")
+            }
+        }
+    }
+
+    test("unplanned handoff fails instead of synthesizing a request") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        file("${projectDir}/tests/subworkflows/local/mag_assembly_feedback/test_data/Guerrero_identity.tsv"),
+                        file("${projectDir}/tests/subworkflows/local/mag_assembly_feedback/test_data/Guerrero_A5_10M.mag")
+                    ]
+                )
+                input[1] = Channel.of([ 'other_sample', ['amp'] ])
+                input[2] = Channel.empty().collect()
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("MAG_ASSEMBLY_FEEDBACK:")
+            assert log.contains("no MAG-derived functional analysis planned for 'Guerrero_A5_10M'")
+            assert log.contains("planned map keys: ['other_sample']")
+        }
+    }
+
+    test("planned sample with no handoff fails instead of silent omission") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.empty()
+                input[1] = Channel.of([ 'Guerrero_A5_10M', ['amp', 'arg', 'bgc'] ])
+                input[2] = Channel.empty().collect()
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("MAG_ASSEMBLY_FEEDBACK:")
+            assert log.contains("planned MAG-derived functional analysis for ['Guerrero_A5_10M']")
+            assert log.contains("no valid MAG assembly arrived")
+        }
+    }
+
+    // The real planner emits EMPTY from_mag for a sample that already has
+    // an original FASTA, so a covered MAG handoff must SKIP (loud warning)
+    // rather than duplicate screening or fail the run. Bins still register
+    // via the normal consumer path; only feedback is skipped.
+    test("sample with original FASTA skips feedback loudly instead of duplicating") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        file("${projectDir}/tests/subworkflows/local/mag_assembly_feedback/test_data/Guerrero_identity.tsv"),
+                        file("${projectDir}/tests/subworkflows/local/mag_assembly_feedback/test_data/Guerrero_A5_10M.mag")
+                    ]
+                )
+                input[1] = Channel.of([ 'Guerrero_A5_10M', [] ])
+                input[2] = Channel.of('Guerrero_A5_10M').collect()
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.feedback.size() == 0
+        }
+    }
+
+    test("malformed handoff manifest fails instead of being ignored") {
+
+        setup {
+            new File("${outputDir}/fixtures/bad.mag").mkdirs()
+            new File("${outputDir}/fixtures/bad.mag/run_manifest.yml").text = """\
+                - not
+                - a
+                - mapping
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        file("${projectDir}/tests/subworkflows/local/mag_assembly_feedback/test_data/Guerrero_identity.tsv"),
+                        file("${outputDir}/fixtures/bad.mag")
+                    ]
+                )
+                input[1] = Channel.of([ 'Guerrero_A5_10M', ['amp'] ])
+                input[2] = Channel.empty().collect()
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("MAG_ASSEMBLY_FEEDBACK:")
+            assert log.contains("run_manifest.yml is not a mapping")
+        }
+    }
+
+    test("handoff with a missing bin FASTA fails loudly") {
+
+        setup {
+            new File("${outputDir}/fixtures/missing-fasta.mag").mkdirs()
+            new File("${outputDir}/fixtures/missing-fasta.mag/run_manifest.yml").text = """\
+                manifest_version: "1.1"
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                run_id: mag-missing-fasta
+                samples:
+                - sample_id: Guerrero_A5_10M
+                mags:
+                - mag_id: MAG_001
+                  sample_id: Guerrero_A5_10M
+                  binner: metabat2
+                  fasta: bins/missing.fa
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        file("${projectDir}/tests/subworkflows/local/mag_assembly_feedback/test_data/Guerrero_identity.tsv"),
+                        file("${outputDir}/fixtures/missing-fasta.mag")
+                    ]
+                )
+                input[1] = Channel.of([ 'Guerrero_A5_10M', ['amp'] ])
+                input[2] = Channel.empty().collect()
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("MAG_ASSEMBLY_FEEDBACK:")
+            assert log.contains("fasta does not exist")
+            assert log.contains("bins/missing.fa")
+        }
+    }
+
+    test("handoff whose sample identity contradicts the identity file fails") {
+
+        setup {
+            new File("${outputDir}/fixtures/mismatch.mag").mkdirs()
+            new File("${outputDir}/fixtures/mismatch.mag/run_manifest.yml").text = """\
+                manifest_version: "1.1"
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                run_id: mag-mismatch
+                samples:
+                - sample_id: other_sample
+                mags:
+                - mag_id: MAG_001
+                  sample_id: other_sample
+                  binner: metabat2
+                  fasta: bins/MAG_001.fa
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        file("${projectDir}/tests/subworkflows/local/mag_assembly_feedback/test_data/Guerrero_identity.tsv"),
+                        file("${outputDir}/fixtures/mismatch.mag")
+                    ]
+                )
+                input[1] = Channel.of([ 'Guerrero_A5_10M', ['amp'] ])
+                input[2] = Channel.empty().collect()
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("MAG_ASSEMBLY_FEEDBACK:")
+            assert log.contains("contradicts identity file")
+            assert log.contains("other_sample")
+        }
+    }
+
+    test("MAG feedback for a sample with an original FASTA fails at the gate") {
+
+        setup {
+            def handoff = "${outputDir}/fixtures/Guerrero_A5_10M.mag"
+            new File(handoff, "bins/Guerrero_A5_10M").mkdirs()
+            new File(handoff, "bins/Guerrero_A5_10M/MAG_001.fa").text = ">MAG_001\nACGT\n"
+            new File(handoff, "run_manifest.yml").text = """\
+                manifest_version: "1.1"
+                pipeline: nf-core/mag
+                pipeline_version: 5.5.0
+                run_id: mag-duplicate-gate
+                samples:
+                - sample_id: Guerrero_A5_10M
+                mags:
+                - mag_id: MAG_001
+                  sample_id: Guerrero_A5_10M
+                  binner: metabat2
+                  fasta: bins/Guerrero_A5_10M/MAG_001.fa
+                """.stripIndent()
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        file("${projectDir}/tests/subworkflows/local/mag_assembly_feedback/test_data/Guerrero_identity.tsv"),
+                        file("${outputDir}/fixtures/Guerrero_A5_10M.mag")
+                    ]
+                )
+                input[1] = Channel.of([ 'Guerrero_A5_10M', ['amp'] ])
+                input[2] = Channel.of('Guerrero_A5_10M').collect()
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("MAG_ASSEMBLY_FEEDBACK:")
+            assert log.contains("both an original FASTA and a")
+            assert log.contains("duplicate functional analyses")
+        }
+    }
+
+    test("duplicate mag_id across source samples fails at the gate") {
+        setup {
+            new File("${outputDir}/fixtures").mkdirs()
+            def identity = "${outputDir}/fixtures/duplicate_identity.tsv"
+            new File(identity).text = "sample_id\nsampleA\nsampleB\n"
+
+            [
+                [sample: 'sampleA', run: 'mag-duplicate-across-a'],
+                [sample: 'sampleB', run: 'mag-duplicate-across-b'],
+            ].each { spec ->
+                def handoff = "${outputDir}/fixtures/${spec.sample}.mag"
+                new File(handoff, "bins/${spec.sample}").mkdirs()
+                new File(handoff, "bins/${spec.sample}/MAG_DUP.fa").text = ">MAG_DUP\nACGT\n"
+                new File(handoff, "run_manifest.yml").text = """\
+                    manifest_version: "1.1"
+                    pipeline: nf-core/mag
+                    pipeline_version: 5.5.0
+                    run_id: ${spec.run}
+                    samples:
+                    - sample_id: ${spec.sample}
+                    mags:
+                    - mag_id: MAG_DUP
+                      sample_id: ${spec.sample}
+                      binner: metabat2
+                      fasta: bins/${spec.sample}/MAG_DUP.fa
+                    """.stripIndent()
+            }
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        file("${outputDir}/fixtures/duplicate_identity.tsv"),
+                        file("${outputDir}/fixtures/sampleA.mag")
+                    ],
+                    [
+                        file("${outputDir}/fixtures/duplicate_identity.tsv"),
+                        file("${outputDir}/fixtures/sampleB.mag")
+                    ]
+                )
+                input[1] = Channel.of(
+                    [ 'sampleA', ['amp'] ],
+                    [ 'sampleB', ['amp'] ]
+                )
+                input[2] = Channel.empty().collect()
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("MAG_ASSEMBLY_FEEDBACK:")
+            assert log.contains("duplicate MAG bin identity across handoffs")
+            assert log.contains("MAG_DUP")
+        }
+    }
+}

@@ -1,0 +1,253 @@
+nextflow_workflow {
+
+    name "Test ADAPTER_INTEGRATION"
+    script "subworkflows/local/adapter_integration/main.nf"
+    workflow "ADAPTER_INTEGRATION"
+
+    def adapterDevRoot = System.getenv("ADAPTER_DEV_ROOT")
+    def fakeRunner = System.getenv("ADAPTER_FAKE_RUNNER") ?: (adapterDevRoot ? "${adapterDevRoot}/tests/integration/fake_parent_runner.py" : null)
+
+    test("stub: dispatch wiring preserves request identity") {
+
+        options "-stub-run"
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of([
+                    [ id: 'GCA_900110615', genome_id: 'GCA_900110615' ],
+                    'funcscan',
+                    [
+                        run_id: 'nf-test-integration-000',
+                        pipeline: 'nf-core/funcscan',
+                        pipeline_version: '4.0.0',
+                        inputs: [ sample_id: 'sample1', input_mode: 'genome', fasta: 'sample1.fasta' ],
+                        parameters: [ annotation_tool: 'pyrodigal', run_arg_screening: true ],
+                        execution: [
+                            profile: 'host',
+                            work_dir: '/tmp',
+                            outdir: '/tmp',
+                            resume: false,
+                            container_engine: 'host'
+                        ]
+                    ],
+                    file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/sample1.fasta")
+                ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.result.size() == 1
+            assert workflow.out.request.size() == 1
+            assert workflow.out.versions.size() == 1
+            assert path(workflow.out.result[0]).exists()
+            assert path(workflow.out.request[0]).exists()
+        }
+    }
+
+    // The DNS override must survive the subworkflow wrapper: BOTH adapter
+    // dispatch paths (ADAPTER_INTEGRATION and its MAG-derived sibling
+    // ADAPTER_INTEGRATION_MAG) are instances of this same subworkflow
+    // (workflows/archeaflow.nf), so a param set on the parent reaches the
+    // nested nf-core/funcscan and nf-core/mag child configuration here.
+    if (adapterDevRoot) {
+
+    test("fake-runner: adapter_docker_dns propagates through the subworkflow into the child cap config") {
+
+        when {
+            params {
+                adapter_root = adapterDevRoot
+                adapter_dispatch_runner = "fake"
+                adapter_fake_runner_module = fakeRunner
+                adapter_docker_dns = '1.1.1.1,1.0.0.1'
+            }
+            workflow {
+                """
+                input[0] = Channel.of([
+                    [ id: 'GCA_900110615', genome_id: 'GCA_900110615' ],
+                    'funcscan',
+                    [
+                        run_id: 'nf-test-integration-dns-001',
+                        pipeline: 'nf-core/funcscan',
+                        pipeline_version: '4.0.0',
+                        inputs: [ sample_id: 'sample1', input_mode: 'genome', fasta: 'sample1.fasta' ],
+                        parameters: [ annotation_tool: 'pyrodigal', run_arg_screening: true ]
+                    ],
+                    file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/sample1.fasta")
+                ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def wrote = new groovy.yaml.YamlSlurper().parseText(path(workflow.out.request[0]).text)
+            def capFile = new java.io.File("${wrote.execution.work_dir}/child_cap.config")
+            assert capFile.exists()
+
+            def capText = capFile.text
+            assert capText.contains(
+                "runOptions = '-u \$(id -u):\$(id -g) --dns 1.1.1.1 --dns 1.0.0.1'"
+            )
+        }
+    }
+    }
+
+    test("duplicate adapter and run_id is rejected before dispatch") {
+
+        options "-stub-run"
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'sample1', genome_id: 'sample1' ],
+                        'funcscan',
+                        [
+                            run_id: 'duplicate-run',
+                            pipeline: 'nf-core/funcscan',
+                            pipeline_version: '4.0.0',
+                            inputs: [ sample_id: 'sample1' ],
+                            parameters: [:]
+                        ],
+                        file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/sample1.fasta")
+                    ],
+                    [
+                        [ id: 'sample2', genome_id: 'sample2' ],
+                        'funcscan',
+                        [
+                            run_id: 'duplicate-run',
+                            pipeline: 'nf-core/funcscan',
+                            pipeline_version: '4.0.0',
+                            inputs: [ sample_id: 'sample2' ],
+                            parameters: [:]
+                        ],
+                        file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/sample1.fasta")
+                    ]
+                )
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("ADAPTER_INTEGRATION:")
+            assert log.contains("duplicate dispatch identity")
+            assert log.contains("funcscan")
+            assert log.contains("duplicate-run")
+        }
+    }
+
+    test("request without run_id is rejected before dispatch") {
+
+        options "-stub-run"
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of([
+                    [ id: 'sample1', genome_id: 'sample1' ],
+                    'funcscan',
+                    [
+                        pipeline: 'nf-core/funcscan',
+                        pipeline_version: '4.0.0',
+                        inputs: [ sample_id: 'sample1' ],
+                        parameters: [:]
+                    ],
+                    file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/sample1.fasta")
+                ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("ADAPTER_INTEGRATION:")
+            assert log.contains("has no run_id")
+            assert log.contains("sample1")
+        }
+    }
+
+    test("colliding input basenames are rejected before dispatch") {
+
+        options "-stub-run"
+
+        setup {
+            new File("${outputDir}/dirA").mkdirs()
+            new File("${outputDir}/dirB").mkdirs()
+            new File("${outputDir}/dirA/assembly.fna").text = ">a\nACGTACGT\n"
+            new File("${outputDir}/dirB/assembly.fna").text = ">b\nTGCATGCA\n"
+        }
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of([
+                    [ id: 'cohort1', genome_id: 'cohort1' ],
+                    'funcscan',
+                    [
+                        run_id: 'collision-run-1',
+                        pipeline: 'nf-core/funcscan',
+                        pipeline_version: '4.0.0',
+                        inputs: [ sample_id: 'cohort1' ],
+                        parameters: [:]
+                    ],
+                    [
+                        file("${outputDir}/dirA/assembly.fna"),
+                        file("${outputDir}/dirB/assembly.fna")
+                    ]
+                ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def log = (workflow.stdout + workflow.stderr).join("\n")
+            assert log.contains("ADAPTER_INTEGRATION:")
+            assert log.contains("colliding input basenames")
+            assert log.contains("assembly.fna")
+            assert log.contains("dirA")
+            assert log.contains("dirB")
+            assert log.contains("The adapter was NOT dispatched")
+        }
+    }
+
+    test("same physical file staged twice is not a collision") {
+
+        options "-stub-run"
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of([
+                    [ id: 'cohort1', genome_id: 'cohort1' ],
+                    'funcscan',
+                    [
+                        run_id: 'same-file-run-1',
+                        pipeline: 'nf-core/funcscan',
+                        pipeline_version: '4.0.0',
+                        inputs: [ sample_id: 'cohort1' ],
+                        parameters: [:]
+                    ],
+                    [
+                        file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/sample1.fasta"),
+                        file("\${projectDir}/tests/subworkflows/local/functional_annotation/test_data/sample1.fasta")
+                    ]
+                ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.result.size() == 1
+        }
+    }
+}

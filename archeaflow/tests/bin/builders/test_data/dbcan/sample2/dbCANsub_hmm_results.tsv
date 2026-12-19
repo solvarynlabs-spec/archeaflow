@@ -1,0 +1,2 @@
+Subfam Name	Subfam Composition	Subfam EC	Substrate	HMM Length	Target Name	Target Length	i-Evalue	HMM From	HMM To	Target From	Target To	Coverage	HMM File Name
+CBM50			peptidoglycan	150	contig_3_1	150	1e-50	1	150	1	150	1.0	dbCAN-sub

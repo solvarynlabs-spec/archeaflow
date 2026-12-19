@@ -1,0 +1,18 @@
+manifest_version: "1.1"
+pipeline: nf-core/mag
+pipeline_version: "5.5.0"
+run_id: sample3-minigut
+samples:
+  - sample_id: sample3
+mags:
+  - mag_id: MAG_004
+    sample_id: sample3
+    binner: maxbin2
+    native_bin_id: run1/bin.004.fa
+    fasta: bins/sample3/MAG_004.fa
+taxonomy:
+  framework: GTDB
+  tool: GTDB-Tk
+  database: GTDB
+  database_release: R232
+  marker_set: ar122

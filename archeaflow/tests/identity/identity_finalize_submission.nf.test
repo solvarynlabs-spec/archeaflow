@@ -1,0 +1,69 @@
+nextflow_process {
+
+    name "Test Process IDENTITY_FINALIZE_SUBMISSION — PK and envelope transport"
+    script "modules/local/identity_finalize_submission/main.nf"
+    process "IDENTITY_FINALIZE_SUBMISSION"
+
+    def parentPython = System.getenv("IDENTITY_PARENT_PYTHON") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/runtime/parent-py312/bin/python"
+    def parentProvenance = System.getenv("IDENTITY_PARENT_PROVENANCE") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/identity/1.1.0/parent.provenance.json"
+
+    test("one row per submission/sample and named global and batch fingerprints") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    file("${projectDir}/tests/identity/test_data/digest-mag.json"),
+                    file("${projectDir}/tests/identity/test_data/digest-taxprofiler.json")
+                ]
+                input[1] = file("${projectDir}/tests/identity/test_data/identity_samplesheet.csv")
+                input[2] = file("${projectDir}/assets/identity_config.json")
+                input[3] = "${parentPython}"
+                input[4] = "${parentProvenance}"
+                input[5] = ""
+                """
+            }
+        }
+
+        then {
+            def artifacts = process.out.artifacts.flatten()
+            def envelopes = process.out.envelopes.flatten()
+
+            assert process.success
+            assert path(process.out.summary[0]).exists()
+            assert artifacts.size() == 5
+            assert envelopes.size() == 2
+
+            def slurper = new groovy.json.JsonSlurper()
+            def summary = slurper.parseText(path(process.out.summary[0]).text)
+            assert (summary.submission_id ==~ /[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/)
+            assert summary.resumed == false
+            assert summary.submission_request_fingerprint == "24b2d23d3c916407c37b72541d98b6d423ca2e821a4298f9074ad34f37c99343"
+            assert !summary.containsKey("request_fingerprint")
+
+            def submissionSample = artifacts.find {
+                new File(it.toString()).name == "submission_sample.tsv"
+            }
+            def lines = path(submissionSample).text.trim().split("\\r?\\n")
+            assert lines[0] == "submission_id\tsample_id\tsample_role\trequest_digest\tparams_digest"
+            assert lines.size() == 3
+
+            def rows = lines.drop(1).collect { it.split("\t") }
+            assert rows.collect { it[0] }.unique() == [summary.submission_id]
+            assert rows.collect { it[1] }.unique().size() == 2
+            assert rows.collect { it[2] }.sort() == ["mag", "taxprofiler"]
+
+            def parsedEnvelopes = envelopes.collect {
+                slurper.parseText(path(it).text)
+            }
+            assert parsedEnvelopes.every { it.submission_id == summary.submission_id }
+            assert parsedEnvelopes.every {
+                it.submission_request_fingerprint == summary.submission_request_fingerprint
+            }
+            assert parsedEnvelopes.every { (it.batch_request_fingerprint ==~ /[0-9a-f]{64}/) }
+            assert parsedEnvelopes.every { !it.containsKey("request_fingerprint") }
+        }
+    }
+}

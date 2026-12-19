@@ -1,0 +1,2 @@
+Gene ID	EC#	HMMER	dbCAN_sub	DIAMOND	#ofTools	Recommend Results	Substrate
+contig_3_1	-	CBM50	CBM50_e1	-	2	CBM50	peptidoglycan

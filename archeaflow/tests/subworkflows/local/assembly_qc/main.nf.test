@@ -1,0 +1,28 @@
+nextflow_workflow {
+
+    name "Test ASSEMBLY_QC"
+    script "subworkflows/local/assembly_qc/main.nf"
+    workflow "ASSEMBLY_QC"
+
+    test("single small contig set - should produce seqkit stats and a QUAST report") {
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of([
+                    [ id: 'test_sample' ],
+                    file("\${projectDir}/tests/subworkflows/local/assembly_qc/test_data/sample1.fasta")
+                ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.seqkit_stats.size() == 1
+            assert workflow.out.quast_report.size() == 1
+            assert workflow.out.qc_reports.size() == 1
+            assert workflow.out.versions
+        }
+    }
+}

@@ -1,0 +1,32 @@
+name: barrnap
+description: rRNA gene prediction (5S/16S/23S for archaea) — feeds the MIMAG rRNA-presence check
+keywords:
+  - rrna
+  - annotation
+  - mimag
+tools:
+  - barrnap:
+      description: BAsic Rapid Ribosomal RNA Predictor
+      homepage: https://github.com/tseemann/barrnap
+      documentation: https://github.com/tseemann/barrnap/blob/master/README.md
+      tool_dev_url: https://github.com/tseemann/barrnap
+      licence: ["GPL v3"]
+input:
+  - meta:
+      type: map
+      description: Groovy Map containing sample information, e.g. [ id:'sample1' ]
+  - fasta:
+      type: file
+      description: Assembly FASTA file
+      pattern: "*.{fa,fasta,fna}"
+output:
+  - gff:
+      type: file
+      description: rRNA gene coordinates in GFF3
+      pattern: "*.barrnap.gff"
+  - versions:
+      type: file
+      description: File containing software versions
+      pattern: "versions.yml"
+authors:
+  - "@archeaflow"

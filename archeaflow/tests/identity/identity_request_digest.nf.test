@@ -1,0 +1,115 @@
+nextflow_process {
+
+    name "Test Process IDENTITY_REQUEST_DIGEST — additive per-request digest"
+    script "modules/local/identity_request_digest/main.nf"
+    process "IDENTITY_REQUEST_DIGEST"
+
+    def parentPython = System.getenv("IDENTITY_PARENT_PYTHON") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/runtime/parent-py312/bin/python"
+    def parentProvenance = System.getenv("IDENTITY_PARENT_PROVENANCE") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/identity/1.1.0/parent.provenance.json"
+
+    test("raw bytes produce one canonical sample record without ambiguous fingerprint fields") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'S1' ],
+                    'mag',
+                    [
+                        run_id: 'nf-test-digest-001',
+                        pipeline: 'nf-core/mag',
+                        pipeline_version: '5.5.0',
+                        parameters: [ threads: 1 ],
+                        inputs: [[
+                            sample_id: 'S1',
+                            short_reads_1: 'S1_R1.fastq',
+                            short_reads_2: 'S1_R2.fastq'
+                        ]]
+                    ],
+                    [
+                        file("${projectDir}/tests/identity/test_data/S1_R1.fastq"),
+                        file("${projectDir}/tests/identity/test_data/S1_R2.fastq")
+                    ]
+                ]
+                input[1] = file("${projectDir}/tests/identity/test_data/identity_samplesheet.csv")
+                input[2] = file("${projectDir}/assets/identity_config.json")
+                input[3] = "${parentPython}"
+                input[4] = "${parentProvenance}"
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.out.identity_digest
+            assert path(process.out.versions[0]).exists()
+
+            def payload = new groovy.json.JsonSlurper().parseText(
+                path(process.out.identity_digest[0]).text
+            )
+            assert payload.command == "digest-request"
+            assert payload.package_version == "1.1.0"
+            assert !payload.containsKey("request_fingerprint")
+            assert payload.records.size() == 1
+
+            def record = payload.records[0]
+            assert (record.sample_key ==~ /[0-9a-f]{64}/)
+            assert (record.request_digest ==~ /[0-9a-f]{64}/)
+            assert (record.params_digest ==~ /[0-9a-f]{64}/)
+            assert record.sample_input_manifest[0] == "input_manifest_v1"
+            assert record.sample_input_manifest[1].size() == 2
+            assert record.sample_input_manifest[1].collect { it[3] } == ["default", "default"]
+            assert record.sample_input_manifest[1].collect { it[2] }.sort() == ["R1", "R2"]
+        }
+    }
+
+    test("mixed canonical and legacy samplesheet rows fail before any digest is emitted") {
+
+        setup {
+            def sheet = "${outputDir}/mixed_samplesheet.csv"
+            new File(sheet).text = """\
+                sample_id,project_id,project_sample_key,legacy_sample_id
+                S1,P,K1,
+                OLD,,,OLD
+                """.stripIndent()
+        }
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'S1' ],
+                    'mag',
+                    [
+                        run_id: 'nf-test-digest-mixed-001',
+                        pipeline: 'nf-core/mag',
+                        pipeline_version: '5.5.0',
+                        parameters: [ threads: 1 ],
+                        inputs: [[
+                            sample_id: 'S1',
+                            short_reads_1: 'S1_R1.fastq',
+                            short_reads_2: 'S1_R2.fastq'
+                        ]]
+                    ],
+                    [
+                        file("${projectDir}/tests/identity/test_data/S1_R1.fastq"),
+                        file("${projectDir}/tests/identity/test_data/S1_R2.fastq")
+                    ]
+                ]
+                input[1] = file("${outputDir}/mixed_samplesheet.csv")
+                input[2] = file("${projectDir}/assets/identity_config.json")
+                input[3] = "${parentPython}"
+                input[4] = "${parentProvenance}"
+                """
+            }
+        }
+
+        then {
+            assert !process.success
+            def log = (process.stdout + process.stderr).join("\n")
+            assert log.contains("consistently canonical or legacy-only")
+        }
+    }
+}

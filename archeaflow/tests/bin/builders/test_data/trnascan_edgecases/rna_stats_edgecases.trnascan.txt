@@ -1,0 +1,7 @@
+Sequence		tRNA	Bounds	tRNA	Anti	Intron Bounds	Inf
+Name		#	Begin	End	Type	Codon	Begin	End	Score	Note
+--------	------	-----	------	----	-----	-----	---	------	----
+contig_1	1	100	175	Ala	TGC	0	0	65.3
+contig_1	2	300	420	Leu	TAA	320	390	78.0
+contig_1	3	500	575	Gly	GCC	0	0	60.0	pseudo
+contig_1	4	700	850	Ser	TGA	730	810	62.0	pseudo

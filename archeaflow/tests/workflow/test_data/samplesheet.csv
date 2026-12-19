@@ -1,0 +1,3 @@
+sample_id,fasta_path
+sample1,tests/workflow/test_data/sample1.fasta
+sample2,tests/workflow/test_data/sample2.fasta

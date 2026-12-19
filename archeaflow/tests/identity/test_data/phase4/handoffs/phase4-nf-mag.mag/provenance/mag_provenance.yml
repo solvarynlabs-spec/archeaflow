@@ -1,0 +1,24 @@
+{
+  "schema": "archeaflow.provenance_record",
+  "schema_version": "1.0",
+  "adapter": "mag",
+  "pipeline": "nf-core/mag",
+  "pipeline_version": "5.5.0",
+  "status": "SUCCESS",
+  "run_id": "phase4-nf-mag",
+  "bins": [
+    {
+      "mag_id": "MAG-A",
+      "sample_id": "sampleA",
+      "binner": "metabat2",
+      "native_bin_id": "native-1",
+      "fasta": "bins/sampleA/MAG-A.fa",
+      "sha256": "84a31e89deec4ac86d2f4974bac69de19ccc84ae7d9d23b43260807a7ea0c5ea",
+      "size_bytes": 31
+    }
+  ],
+  "bin_count": 1,
+  "mag_ids": [
+    "MAG-A"
+  ]
+}

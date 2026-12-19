@@ -1,0 +1,3 @@
+sample_id	tool	db_name	taxon_id	count	count_semantics	run_id	pipeline	pipeline_version	source_file
+sample1	bracken	fixture_k2b	1307714	4193	estimated_reads	taxprofiler-fixture-0001	nf-core/taxprofiler	2.0.1	evidence/taxpasta/bracken_fixture_k2b.tsv
+sample1	bracken	fixture_k2b	211586	2275	estimated_reads	taxprofiler-fixture-0001	nf-core/taxprofiler	2.0.1	evidence/taxpasta/bracken_fixture_k2b.tsv

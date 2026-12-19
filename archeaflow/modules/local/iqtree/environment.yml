@@ -1,0 +1,10 @@
+name: iqtree
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  # The bioconda `iqtree` package tracks IQ-TREE 3 as of 3.1.3 — the CLI
+  # binary it installs is `iqtree3`, not `iqtree`. See the comment atop
+  # main.nf before trusting this pin against a different resolved version.
+  - bioconda::iqtree=3.1.3

@@ -1,0 +1,4 @@
+genome_id	famille_cazy	substrat_esm2	proteines_distinctes	genes
+sample1	GH10	xylan	1	NZ_CP054708.1_80
+sample1	GH13_49	starch	2	NZ_CP054708.1_276;NZ_CP054708.1_531
+sample1	PL1_2	pectin	1	NZ_CP054708.1_30

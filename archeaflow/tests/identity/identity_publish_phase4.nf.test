@@ -1,0 +1,555 @@
+nextflow_process {
+
+    name "Test Process IDENTITY_PUBLISH_PHASE4 — one submission-level publication"
+    script "modules/local/identity_publish_phase4/main.nf"
+    process "IDENTITY_PUBLISH_PHASE4"
+
+    def projectRoot = new File('.').absolutePath
+    def parentPython = System.getenv("IDENTITY_PARENT_PYTHON") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/runtime/parent-py312/bin/python"
+    def parentProvenance = System.getenv("IDENTITY_PARENT_PROVENANCE") ?:
+        "${System.getProperty('user.home')}/.cache/archeaflow/identity/1.1.0/parent.provenance.json"
+    def fixtures = new File('tests/identity/test_data/phase4').absolutePath
+
+    def slurper = new groovy.json.JsonSlurper()
+
+    def writeFile = { String path, String text ->
+        def file = new File(path)
+        file.parentFile.mkdirs()
+        file.text = text
+    }
+
+    def writeJson = { String path, value ->
+        writeFile(path, groovy.json.JsonOutput.toJson(value) + "\n")
+    }
+
+    def phase2Files = {
+        new File(fixtures, 'phase2').listFiles()
+            .findAll { it.name.endsWith('.tsv') }
+            .collect { it.absolutePath }
+            .sort()
+    }
+
+    def phase3Files = { String scenario ->
+        def directory = scenario == 'full' ? 'phase3_mag' : 'phase3_empty'
+        new File(fixtures, directory).listFiles()
+            .findAll { it.name.endsWith('.tsv') }
+            .collect { it.absolutePath }
+            .sort()
+    }
+
+    def envelopePath = { String name -> new File(fixtures, "envelopes/${name}").absolutePath }
+
+    def writeRequest = { String path, String adapter, String runId, Map fields ->
+        def lines = ["adapter: ${adapter}", "run_id: ${runId}", "inputs:", "  sample_id: sampleA",
+                     "  source_sample_id: sampleA"]
+        fields.each { key, value -> lines << "  ${key}: ${value}" }
+        lines << "parameters: {}"
+        writeFile(path, lines.join("\n") + "\n")
+        return path
+    }
+
+    def writeFuncscanArtifacts = { String path, String runId ->
+        writeFile(path, """adapter: funcscan
+pipeline: nf-core/test
+pipeline_version: 1.0.0
+run_id: ${runId}
+validated_status: SUCCESS
+provenance:
+  status: NOT_APPLICABLE
+  declared_status: null
+  declared_path: null
+  published_path: ''
+  filename: ''
+  size_bytes: null
+  sha256: null
+  adapter_run_id: ${runId}
+  pipeline: nf-core/test
+  identity: copied_verbatim
+  reason: adapter declares no provenance artifact
+""")
+        return path
+    }
+
+    def writeMagArtifacts = { String path ->
+        def provenance = new File(fixtures, 'handoffs/phase4-nf-mag.mag/provenance/mag_provenance.yml')
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+            .digest(provenance.bytes).encodeHex().toString()
+        writeFile(path, """adapter: mag
+pipeline: nf-core/mag
+pipeline_version: 5.5.0
+run_id: phase4-nf-mag
+validated_status: SUCCESS
+provenance:
+  status: PUBLISHED
+  declared_status: SUCCESS
+  declared_path: ${provenance.absolutePath}
+  published_path: provenance/mag_provenance.yml
+  filename: mag_provenance.yml
+  size_bytes: ${provenance.length()}
+  sha256: ${digest}
+  adapter_run_id: phase4-nf-mag
+  pipeline: nf-core/mag
+  identity: copied_verbatim
+  reason: ''
+""")
+        return path
+    }
+
+    // scenario: fasta | assembly | reads | full
+    def prepare = { String outDir, String letter, String scenario ->
+        def scenarioDir = new File(outDir, "phase4_${letter}")
+        scenarioDir.mkdirs()
+        def root = new File(scenarioDir, 'root'); root.mkdirs()
+        def nfWork = new File(scenarioDir, 'nf_work'); nfWork.mkdirs()
+        def results = new File(scenarioDir, 'results'); results.mkdirs()
+        def reqDir = new File(scenarioDir, 'requests'); reqDir.mkdirs()
+        def artDir = new File(scenarioDir, 'artifacts'); artDir.mkdirs()
+
+        def state = [
+            root: root.absolutePath,
+            nfWork: nfWork.absolutePath,
+            results: results.absolutePath,
+            phase2: phase2Files(),
+            phase3: phase3Files(scenario),
+            requests: [],
+            envelopes: [],
+            artifacts: [],
+            summaries: [],
+            metadata: [],
+            handoffs: []
+        ]
+
+        if (scenario == 'fasta' || scenario == 'assembly') {
+            def field = scenario
+            def fasta = new File(fixtures, "fasta/${scenario == 'fasta' ? 'input.fa' : 'assembly.fa'}")
+            def runId = "phase4-nf-${scenario}"
+            state.requests << writeRequest(
+                new File(reqDir, "${runId}.yml").absolutePath, 'funcscan', runId,
+                [(field): fasta.absolutePath])
+            state.envelopes << envelopePath("funcscan_${scenario}.json")
+            state.artifacts << writeFuncscanArtifacts(
+                new File(artDir, "${runId}.yml").absolutePath, runId)
+        } else if (scenario == 'reads') {
+            def runId = 'phase4-nf-mag'
+            def request = writeRequest(new File(reqDir, "${runId}.yml").absolutePath, 'mag', runId, [
+                short_reads_1: new File(fixtures, 'fasta/r1.fq').absolutePath,
+                short_reads_2: new File(fixtures, 'fasta/r2.fq').absolutePath
+            ])
+            state.requests << request
+            state.envelopes << envelopePath('mag_reads.json')
+            state.artifacts << writeFuncscanArtifacts(
+                new File(artDir, "${runId}.yml").absolutePath, runId)
+        } else {
+            state.requests << writeRequest(
+                new File(reqDir, 'phase4-nf-fasta.yml').absolutePath, 'funcscan', 'phase4-nf-fasta',
+                [fasta: new File(fixtures, 'fasta/input.fa').absolutePath])
+            state.requests << writeRequest(
+                new File(reqDir, 'phase4-nf-assembly.yml').absolutePath, 'funcscan',
+                'phase4-nf-assembly',
+                [assembly: new File(fixtures, 'fasta/assembly.fa').absolutePath])
+            state.requests << writeRequest(
+                new File(reqDir, 'phase4-nf-mag.yml').absolutePath, 'mag', 'phase4-nf-mag', [
+                    short_reads_1: new File(fixtures, 'fasta/r1.fq').absolutePath,
+                    short_reads_2: new File(fixtures, 'fasta/r2.fq').absolutePath
+                ])
+            state.envelopes << envelopePath('funcscan_fasta.json')
+            state.envelopes << envelopePath('funcscan_assembly.json')
+            state.envelopes << envelopePath('mag_reads.json')
+            state.artifacts << writeFuncscanArtifacts(
+                new File(artDir, 'phase4-nf-fasta.yml').absolutePath, 'phase4-nf-fasta')
+            state.artifacts << writeMagArtifacts(new File(artDir, 'phase4-nf-mag.yml').absolutePath)
+            state.summaries << new File(fixtures, 'summaries/phase4-nf-mag.json').absolutePath
+            state.metadata << new File(fixtures, 'metadata/phase4-nf-mag.json').absolutePath
+            state.metadata << new File(fixtures, 'metadata/no_phase3.json').absolutePath
+            state.metadata << new File(fixtures, 'metadata/phase3_run_summary.json').absolutePath
+            state.handoffs << new File(fixtures, 'handoffs/phase4-nf-mag.mag').absolutePath
+        }
+        return state
+    }
+
+    def manifestFor = { state, String path ->
+        writeJson(path, [
+            phase2_files: state.phase2,
+            phase3_files: state.phase3,
+            requests: state.requests,
+            envelopes: state.envelopes,
+            artifacts: state.artifacts,
+            phase3_summaries: state.summaries,
+            phase3_metadata: state.metadata,
+            handoffs: state.handoffs
+        ])
+        return path
+    }
+
+    def publicationOf = { process ->
+        slurper.parseText(new File(process.out.publication[0].toString()).text)
+    }
+
+    def auditOf = { process ->
+        slurper.parseText(new File(process.out.candidates[0].toString()).text)
+    }
+
+    def failureReceipts = { String nextflowWorkDir ->
+        def found = []
+        new File(nextflowWorkDir).eachFileRecurse { file ->
+            if (file.isFile() && file.name == 'phase4_failure.json') {
+                found << file
+            }
+        }
+        return found.sort { it.absolutePath }
+    }
+
+    def assertCommon = { process, publication, state, int inputs, int mags, int genomes ->
+        assert new File("${state.root}/v1/phase4/CURRENT").isFile()
+        assert publication.row_counts['input_genome_source.tsv'] == inputs
+        assert publication.row_counts['binning_attempt_output.tsv'] == mags
+        assert publication.row_counts['genome_registry.tsv'] == genomes
+        assert publication.row_counts['phase4_failures.tsv'] == 0
+        assert new File(process.out.versions[0].toString()).text.contains('archeaflow_identity: 1.1.0')
+    }
+
+    test("A — declared FASTA produces one stable input genome source") {
+
+        def state = [:]
+
+        setup {
+            state = prepare(outputDir, 'A', 'fasta')
+        }
+
+        when {
+            process {
+                """
+                input[0] = ${groovy.json.JsonOutput.toJson(state.phase2)}
+                input[1] = ${groovy.json.JsonOutput.toJson(state.phase3)}
+                input[2] = ${groovy.json.JsonOutput.toJson(state.requests)}
+                input[3] = ${groovy.json.JsonOutput.toJson(state.envelopes)}
+                input[4] = ${groovy.json.JsonOutput.toJson(state.artifacts)}
+                input[5] = []
+                input[6] = []
+                input[7] = []
+                input[8] = "${parentPython}"
+                input[9] = "${parentProvenance}"
+                input[10] = "${state.root}"
+                input[11] = "${outputDir}"
+                input[12] = "${state.nfWork}"
+                input[13] = "${state.results}"
+                input[14] = true
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def publication = publicationOf(process)
+            def audit = auditOf(process)
+            assertCommon(process, publication, state, 1, 0, 1)
+            def input = audit.input_genomes.find { it.role == 'FASTA' }
+            assert input != null
+            assert input.source_field == 'fasta'
+            assert input.slot_token == 'default'
+            assert input.envelope_content_digest == input.raw_sha256
+            assert input.content_digest != input.envelope_content_digest
+            assert new File("${state.root}/v1/objects/AF-FASTA-1/${input.content_digest}.fasta").isFile()
+        }
+    }
+
+    test("B — declared ASSEMBLY uses its own stable slot") {
+
+        def state = [:]
+
+        setup {
+            state = prepare(outputDir, 'B', 'assembly')
+        }
+
+        when {
+            process {
+                """
+                input[0] = ${groovy.json.JsonOutput.toJson(state.phase2)}
+                input[1] = ${groovy.json.JsonOutput.toJson(state.phase3)}
+                input[2] = ${groovy.json.JsonOutput.toJson(state.requests)}
+                input[3] = ${groovy.json.JsonOutput.toJson(state.envelopes)}
+                input[4] = ${groovy.json.JsonOutput.toJson(state.artifacts)}
+                input[5] = []
+                input[6] = []
+                input[7] = []
+                input[8] = "${parentPython}"
+                input[9] = "${parentProvenance}"
+                input[10] = "${state.root}"
+                input[11] = "${outputDir}"
+                input[12] = "${state.nfWork}"
+                input[13] = "${state.results}"
+                input[14] = true
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def publication = publicationOf(process)
+            def audit = auditOf(process)
+            assertCommon(process, publication, state, 1, 0, 1)
+            def input = audit.input_genomes.find { it.role == 'ASSEMBLY' }
+            assert input != null
+            assert input.source_field == 'assembly'
+            assert input.slot_token == 'assembly'
+            assert input.envelope_content_digest == input.raw_sha256
+            assert input.content_digest == input.envelope_content_digest
+            assert new File("${state.root}/v1/objects/AF-FASTA-1/${input.content_digest}.fasta").isFile()
+        }
+    }
+
+    test("C — R1/R2 observations are never published as genome records") {
+
+        def state = [:]
+
+        setup {
+            state = prepare(outputDir, 'C', 'reads')
+        }
+
+        when {
+            process {
+                """
+                input[0] = ${groovy.json.JsonOutput.toJson(state.phase2)}
+                input[1] = ${groovy.json.JsonOutput.toJson(state.phase3)}
+                input[2] = ${groovy.json.JsonOutput.toJson(state.requests)}
+                input[3] = ${groovy.json.JsonOutput.toJson(state.envelopes)}
+                input[4] = ${groovy.json.JsonOutput.toJson(state.artifacts)}
+                input[5] = []
+                input[6] = []
+                input[7] = []
+                input[8] = "${parentPython}"
+                input[9] = "${parentProvenance}"
+                input[10] = "${state.root}"
+                input[11] = "${outputDir}"
+                input[12] = "${state.nfWork}"
+                input[13] = "${state.results}"
+                input[14] = true
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def publication = publicationOf(process)
+            def audit = auditOf(process)
+            assert publication.status == 'noop'
+            assert publication.reason == 'no_phase4_candidates'
+            assert publication.current_pointer == 'unchanged'
+            assert !new File("${state.root}/v1/phase4/CURRENT").isFile()
+            assert !new File("${state.root}/v1/objects").exists()
+            assert audit.input_genomes.size() == 2
+            assert audit.input_genomes.every { it.role in ['R1', 'R2'] }
+            assert audit.input_genomes.every { it.skipped_reason == 'ineligible role' }
+            assert audit.input_genomes.every { it.content_digest == '' }
+        }
+    }
+
+    test("D — real MAG v1.1 handoff publishes provenance-checked canonical identity") {
+
+        def state = [:]
+
+        setup {
+            state = prepare(outputDir, 'D', 'full')
+        }
+
+        when {
+            process {
+                """
+                input[0] = ${groovy.json.JsonOutput.toJson(state.phase2)}
+                input[1] = ${groovy.json.JsonOutput.toJson(state.phase3)}
+                input[2] = ${groovy.json.JsonOutput.toJson(state.requests)}
+                input[3] = ${groovy.json.JsonOutput.toJson(state.envelopes)}
+                input[4] = ${groovy.json.JsonOutput.toJson(state.artifacts)}
+                input[5] = ${groovy.json.JsonOutput.toJson(state.summaries)}
+                input[6] = ${groovy.json.JsonOutput.toJson(state.metadata)}
+                input[7] = ${groovy.json.JsonOutput.toJson(state.handoffs)}
+                input[8] = "${parentPython}"
+                input[9] = "${parentProvenance}"
+                input[10] = "${state.root}"
+                input[11] = "${outputDir}"
+                input[12] = "${state.nfWork}"
+                input[13] = "${state.results}"
+                input[14] = true
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def publication = publicationOf(process)
+            def audit = auditOf(process)
+            assertCommon(process, publication, state, 2, 1, 3)
+            assert audit.input_genomes.findAll { it.role in ['FASTA', 'ASSEMBLY'] }.size() == 2
+            assert audit.input_genomes.findAll { it.role in ['R1', 'R2'] }.size() == 2
+            def mag = audit.mag_outputs[0]
+            assert mag.mag_id == 'MAG-A'
+            assert mag.native_bin_id == 'native-1'
+            assert mag.binner == 'metabat2'
+            assert !mag.containsKey('genome_id')
+            assert mag.binner_evidence.binning_attempt_id ==
+                slurper.parseText(new File(fixtures, 'summaries/phase4-nf-mag.json').text).binning.binning_attempt_id
+            assert mag.raw_sha256 == mag.content_digest
+            assert new File(mag.declared_path).isFile()
+            def generation = new File(
+                "${state.root}/v1/phase4/generations/${publication.generation_id}")
+            assert !new File(generation, 'genome_registry.tsv').text.contains('MAG-A')
+            assert new File(generation, 'binning_attempt_output.tsv').text.contains('MAG-A')
+        }
+    }
+
+    test("E — indexed input slots fail closed") {
+
+        def state = [:]
+
+        setup {
+            state = prepare(outputDir, 'E', 'fasta')
+            def envelope = slurper.parse(new File(state.envelopes[0]))
+            envelope.samples[0].inputs[0].slot_token = 'genome-1'
+            writeJson("${outputDir}/phase4_E/envelope_indexed.json", envelope)
+            state.envelopes = ["${outputDir}/phase4_E/envelope_indexed.json"]
+        }
+
+        when {
+            process {
+                """
+                input[0] = ${groovy.json.JsonOutput.toJson(state.phase2)}
+                input[1] = ${groovy.json.JsonOutput.toJson(state.phase3)}
+                input[2] = ${groovy.json.JsonOutput.toJson(state.requests)}
+                input[3] = ${groovy.json.JsonOutput.toJson(state.envelopes)}
+                input[4] = ${groovy.json.JsonOutput.toJson(state.artifacts)}
+                input[5] = []
+                input[6] = []
+                input[7] = []
+                input[8] = "${parentPython}"
+                input[9] = "${parentProvenance}"
+                input[10] = "${state.root}"
+                input[11] = "${outputDir}"
+                input[12] = "${state.nfWork}"
+                input[13] = "${state.results}"
+                input[14] = true
+                """
+            }
+        }
+
+        then {
+            assert !process.success
+            def log = (process.stdout + process.stderr).join("\n")
+            assert log.contains('cannot validate indexed slot')
+        }
+    }
+
+    test("F — the same submission reuses its immutable generation on resume") {
+
+        def state = [:]
+        def seed = [:]
+
+        setup {
+            state = prepare(outputDir, 'F', 'full')
+            def manifest = manifestFor(state, "${outputDir}/phase4_F/seed_manifest.json")
+            def seedOutput = "${outputDir}/phase4_F/seed_result.json"
+            def command = [
+                parentPython,
+                "${projectRoot}/bin/identity/phase4_parent.py",
+                'publish-generation',
+                '--inputs', manifest,
+                '--root', state.root,
+                '--base-dir', outputDir,
+                '--work-dir', state.nfWork,
+                '--output-dir', state.results,
+                '--output', seedOutput
+            ]
+            def running = command.execute(null, new File(outputDir))
+            def seedLog = new StringBuilder()
+            running.consumeProcessOutput(seedLog, seedLog)
+            assert running.waitFor() == 0 : seedLog.toString()
+            seed = slurper.parse(new File(seedOutput))
+        }
+
+        when {
+            process {
+                """
+                input[0] = ${groovy.json.JsonOutput.toJson(state.phase2)}
+                input[1] = ${groovy.json.JsonOutput.toJson(state.phase3)}
+                input[2] = ${groovy.json.JsonOutput.toJson(state.requests)}
+                input[3] = ${groovy.json.JsonOutput.toJson(state.envelopes)}
+                input[4] = ${groovy.json.JsonOutput.toJson(state.artifacts)}
+                input[5] = ${groovy.json.JsonOutput.toJson(state.summaries)}
+                input[6] = ${groovy.json.JsonOutput.toJson(state.metadata)}
+                input[7] = ${groovy.json.JsonOutput.toJson(state.handoffs)}
+                input[8] = "${parentPython}"
+                input[9] = "${parentProvenance}"
+                input[10] = "${state.root}"
+                input[11] = "${outputDir}"
+                input[12] = "${state.nfWork}"
+                input[13] = "${state.results}"
+                input[14] = true
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def publication = publicationOf(process)
+            assertCommon(process, publication, state, 2, 1, 3)
+            assert publication.reused == true
+            assert publication.generation_id == seed.generation_id
+            assert publication.previous_generation_id == seed.generation_id
+            assert publication.pointer.manifest_sha256 == seed.pointer.manifest_sha256
+        }
+    }
+
+    test("G — a publication failure writes an accessible failure receipt") {
+
+        def state = [:]
+
+        setup {
+            state = prepare(outputDir, 'G', 'full')
+            def envelope = slurper.parse(new File(state.envelopes[0]))
+            envelope.samples[0].inputs[0].slot_token = 'genome-1'
+            writeJson("${outputDir}/phase4_G/envelope_indexed.json", envelope)
+            state.envelopes = ["${outputDir}/phase4_G/envelope_indexed.json"]
+        }
+
+        when {
+            process {
+                """
+                input[0] = ${groovy.json.JsonOutput.toJson(state.phase2)}
+                input[1] = ${groovy.json.JsonOutput.toJson(state.phase3)}
+                input[2] = ${groovy.json.JsonOutput.toJson(state.requests)}
+                input[3] = ${groovy.json.JsonOutput.toJson(state.envelopes)}
+                input[4] = ${groovy.json.JsonOutput.toJson(state.artifacts)}
+                input[5] = ${groovy.json.JsonOutput.toJson(state.summaries)}
+                input[6] = ${groovy.json.JsonOutput.toJson(state.metadata)}
+                input[7] = ${groovy.json.JsonOutput.toJson(state.handoffs)}
+                input[8] = "${parentPython}"
+                input[9] = "${parentProvenance}"
+                input[10] = "${state.root}"
+                input[11] = "${outputDir}"
+                input[12] = "${state.nfWork}"
+                input[13] = "${state.results}"
+                input[14] = true
+                """
+            }
+        }
+
+        then {
+            assert process.failed
+            def log = (process.stdout + process.stderr).join("\n")
+            assert log.contains('cannot validate indexed slot')
+            assert log.contains('not rolled back')
+            assert log.contains('not partially published')
+            def receipts = failureReceipts(workDir)
+            assert receipts.size() == 1
+            assert receipts[0].isFile()
+            def receipt = slurper.parseText(receipts[0].text)
+            assert receipt.status == 'failed'
+            assert receipt.error_type == 'Phase4ParentError'
+            assert receipt.phase3_rollback == 'not_performed'
+            assert receipt.phase4_partial_publication == false
+            assert receipt.phase4_publication == 'not_partially_published'
+            assert !new File("${state.root}/v1/phase4/CURRENT").isFile()
+            assert !new File("${state.root}/v1/objects").exists()
+        }
+    }
+}

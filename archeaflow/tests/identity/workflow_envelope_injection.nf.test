@@ -1,0 +1,63 @@
+nextflow_pipeline {
+
+    name "Test ArcheaFlowWorkflow — additive identity envelope injection"
+    script "main.nf"
+
+    def userHome = System.getProperty('user.home')
+    def parentPython = System.getenv("IDENTITY_PARENT_PYTHON") ?:
+        "${userHome}/.cache/archeaflow/runtime/parent-py312/bin/python"
+    def adapterPython = System.getenv("IDENTITY_ADAPTER_PYTHON") ?:
+        "${userHome}/.cache/archeaflow/runtime/adapter-py312/bin/python"
+    def parentProvenance = System.getenv("IDENTITY_PARENT_PROVENANCE") ?:
+        "${userHome}/.cache/archeaflow/identity/1.1.0/parent.provenance.json"
+
+    test("skip_adapters=false injects one identity envelope into the adapter request") {
+
+        options "-stub-run"
+
+        setup {
+            def sheet = "${outputDir}/samplesheet.csv"
+            new File("${outputDir}/identity_root").mkdirs()
+            new File(sheet).text = """\
+                sample_id,fasta_path
+                sample1,${projectDir}/tests/workflow/test_data/sample1.fasta
+                """.stripIndent()
+        }
+
+        when {
+            params {
+                input                     = "${outputDir}/samplesheet.csv"
+                outdir                    = "${outputDir}/results"
+                checkm2_db                = "${projectDir}/tests/workflow/test_data/dummy_db/checkm2"
+                gtdbtk_db                 = "${projectDir}/tests/workflow/test_data/dummy_db/gtdbtk"
+                kraken2_db                = "${projectDir}/tests/workflow/test_data/dummy_db/kraken2"
+                busco_lineage             = "${projectDir}/tests/workflow/test_data/dummy_db/archaea_odb12.2"
+                dbcan_db                  = "${projectDir}/tests/workflow/test_data/dummy_db/dbcan"
+                eggnog_db                 = "${projectDir}/tests/workflow/test_data/dummy_db/eggnog"
+                interproscan_db           = null
+                skip_interproscan         = true
+                skip_adapters             = false
+                identity_python           = "${parentPython}"
+                identity_root             = "${outputDir}/identity_root"
+                adapter_python            = "${adapterPython}"
+                identity_config           = "${projectDir}/assets/identity_config.json"
+                identity_provenance       = "${parentProvenance}"
+            }
+        }
+
+        then {
+            assert workflow.success
+            def taskNames = workflow.trace.tasks().collect { it.name }
+            assert taskNames.findAll { it.contains('IDENTITY_REQUEST_DIGEST') }.size() == 1
+            assert taskNames.findAll { it.contains('IDENTITY_FINALIZE_SUBMISSION') }.size() == 1
+            assert taskNames.findAll { it.contains('IDENTITY_PHASE3_PREFLIGHT') }.size() == 1
+            assert taskNames.findAll { it.contains('IDENTITY_FINALIZE_PHASE3') }.size() == 1
+            assert taskNames.findAll { it.contains('ADAPTER_INTEGRATION:ADAPTER_DISPATCH') }.size() == 1
+            def slurper = new groovy.json.JsonSlurper()
+            def preflight = slurper.parseText(path("${outputDir}/results/pipeline_info/identity_phase3_preflight.json").text)
+            assert preflight.status == "ok"
+            assert path("${outputDir}/results/identity/phase3/assembly_attempt.tsv").text.startsWith('assembly_attempt_id\t')
+            assert new File("${outputDir}/results/pipeline_info/phase3/no_phase3.json").isFile()
+        }
+    }
+}

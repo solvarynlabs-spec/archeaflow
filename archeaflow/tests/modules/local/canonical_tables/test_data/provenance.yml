@@ -1,0 +1,36 @@
+# ArcheaFlow run provenance — nf-test fixture for CANONICAL_TABLES
+#
+# CANONICAL_TABLES' contract gate validates the tables it just built against
+# the run's provenance, so the module test has to supply one. PROVENANCE
+# normally produces this file; nf-test runs the process in isolation, so it is
+# staged as a fixture input.
+#
+# run_id_short is deliberately empty. Tables stamp ARCHEAFLOW_RUN_ID, the
+# Nextflow session UUID, and nf-test gives the process no session — so both the
+# tables and this record carry "". check_provenance compares the two, and an
+# empty value on both sides is an honest match. It is NOT the run_id:stub
+# sentinel, which check_provenance rejects on purpose, because "this is a
+# fixture" and "this is a real run" are different claims.
+#
+# The database block is here to exercise the fingerprint checks, not to
+# describe a real database. The paths are resolved (no unexpanded ${...}) and
+# FINGERPRINTED, because a record listing databases it could not read is worse
+# than one listing none — it reads as "no database was used" rather than "we
+# failed to look", which is the defect check_provenance was written to catch.
+run:
+  run_id: nf-test-fixture-00000000-0000-0000-0000-000000000000
+  run_id_short: ""
+  started_at: 2026-01-01T00:00:00+00:00
+  pipeline_version: 0.1.0-dev
+  nextflow_version: 26.04.6
+  container_engine: docker
+  input_samplesheet: tests/modules/local/canonical_tables/test_data/genome_ids.tsv
+  command_line: nf-test fixture
+databases:
+  dbcan:
+    path: tests/bin/builders/test_data/dbcan/sample1
+    status: FINGERPRINTED
+    fingerprint: 0000000000000000000000000000000000000000000000000000000000000000
+    file_count: 1
+    total_bytes: 0
+    stamped_at: 2026-01-01T00:00:00+00:00

@@ -1,0 +1,2 @@
+HMM Name	HMM Length	Target Name	Target Length	i-Evalue	HMM From	HMM To	Target From	Target To	Coverage
+CBM50.hmm	150	contig_3_1	150	1e-49	1	150	1	150	1.0

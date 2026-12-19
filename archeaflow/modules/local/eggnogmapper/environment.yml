@@ -1,0 +1,10 @@
+name: eggnog-mapper
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  # 2.1.12 verified present on bioconda with an osx-64 build and a resolvable
+  # dependency set (2026-08-29). Not necessarily the latest — check
+  # `conda search -c bioconda eggnog-mapper` before bumping.
+  - bioconda::eggnog-mapper=2.1.12

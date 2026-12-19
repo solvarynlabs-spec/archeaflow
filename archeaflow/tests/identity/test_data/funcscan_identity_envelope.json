@@ -1,0 +1,63 @@
+{
+  "adapter": "funcscan",
+  "af_label_version": "AF-LABEL-1",
+  "batch_request_fingerprint": "cca472fbc0225d4c2bb832a2dbfb54c74fec9a48cc8c468a0ee53a6ede05e8fc",
+  "canonical_artifact_digests": {},
+  "creation_metadata": "{\"created_by\":\"archeaflow\",\"submission_request_fingerprint\":\"cca472fbc0225d4c2bb832a2dbfb54c74fec9a48cc8c468a0ee53a6ede05e8fc\"}",
+  "identity_envelope_version": "identity_envelope_v1",
+  "identity_implementation_version": "archeaflow_identity==1.1.0",
+  "implementation_version": "archeaflow_identity==1.1.0",
+  "package_version": "1.1.0",
+  "params_digest": "b335d0812463fce8c4d7f0d5fc639fd367705704ffd38ef450e0f0fb3ee3486e",
+  "pipeline": "nf-core/funcscan",
+  "pipeline_version": "4.0.0",
+  "run_id": "nf-test-dispatch-identity-001",
+  "runtime_provenance": {},
+  "samples": [
+    {
+      "inputs": [
+        {
+          "content_digest": "69a4c5d633605c9bab44543b473bef6d53c9f4530459e449a0bc21164b14a930",
+          "media_type": "text/plain",
+          "request_sample_id": "sample1",
+          "role": "FASTA",
+          "slot_token": "default",
+          "source_field": "fasta",
+          "source_sample_id": "sample1"
+        }
+      ],
+      "params_digest": "b335d0812463fce8c4d7f0d5fc639fd367705704ffd38ef450e0f0fb3ee3486e",
+      "request_digest": "4f3213cd159ffa990efcbbcc135933fdc7c69e35b4675b746cf960bc7c6de084",
+      "request_sample_ids": [
+        "sample1"
+      ],
+      "sample_id": "sample1",
+      "sample_input_manifest": [
+        "input_manifest_v1",
+        [
+          [
+            "input_entry_v1",
+            "sample1",
+            "FASTA",
+            "default",
+            "69a4c5d633605c9bab44543b473bef6d53c9f4530459e449a0bc21164b14a930",
+            "text/plain"
+          ]
+        ]
+      ],
+      "sample_key": "sample1",
+      "sample_role": "sample",
+      "source_sample_id": "sample1"
+    }
+  ],
+  "submission": {
+    "creation_metadata": "{\"created_by\":\"archeaflow\",\"submission_request_fingerprint\":\"cca472fbc0225d4c2bb832a2dbfb54c74fec9a48cc8c468a0ee53a6ede05e8fc\"}",
+    "identity_implementation_version": "archeaflow_identity==1.1.0",
+    "submission_id": "bdaff49d-0e5e-49f7-b71d-c58a58ba76ab",
+    "submission_request_fingerprint": "cca472fbc0225d4c2bb832a2dbfb54c74fec9a48cc8c468a0ee53a6ede05e8fc",
+    "submission_schema_version": "submission_v1"
+  },
+  "submission_id": "bdaff49d-0e5e-49f7-b71d-c58a58ba76ab",
+  "submission_request_fingerprint": "cca472fbc0225d4c2bb832a2dbfb54c74fec9a48cc8c468a0ee53a6ede05e8fc",
+  "submission_schema_version": "submission_v1"
+}

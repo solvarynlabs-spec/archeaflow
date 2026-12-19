@@ -1,0 +1,5 @@
+framework: GTDB
+tool: GTDB-Tk
+database: GTDB
+database_release: R232
+marker_set: ar122

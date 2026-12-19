@@ -1,0 +1,356 @@
+{
+  "references": {
+    "starch": 275,
+    "other": 2203,
+    "pectin": 166,
+    "mannan": 73,
+    "xylan": 262,
+    "cellulose": 330
+  },
+  "cinq_sucres": {
+    "nouvelles_enzymes": {
+      "v1_ancien": {
+        "exactitude": 0.9529837251356239,
+        "exactitude_5_sucres": 0.9529837251356239,
+        "erreur_calibration": 0.03056344950393136,
+        "au_seuil": {
+          "couverture": 0.9511754068716094,
+          "exactitude": 0.973384030418251
+        },
+        "rappel": {
+          "cellulose": 0.9696969696969697,
+          "mannan": 0.8767123287671232,
+          "pectin": 0.9518072289156626,
+          "starch": 0.9672727272727273,
+          "xylan": 0.9389312977099237
+        }
+      },
+      "couches": {
+        "exactitude": 0.9701627486437613,
+        "exactitude_5_sucres": 0.9701627486437613,
+        "erreur_calibration": 0.007046984397481217,
+        "au_seuil": {
+          "couverture": 0.9801084990958409,
+          "exactitude": 0.9797047970479705
+        },
+        "rappel": {
+          "cellulose": 0.9787878787878788,
+          "mannan": 0.9726027397260274,
+          "pectin": 0.9578313253012049,
+          "starch": 0.9963636363636363,
+          "xylan": 0.9389312977099237
+        }
+      },
+      "couches_familles": {
+        "exactitude": 0.9819168173598554,
+        "exactitude_5_sucres": 0.9819168173598554,
+        "erreur_calibration": 0.005063095936723499,
+        "au_seuil": {
+          "couverture": 0.9909584086799277,
+          "exactitude": 0.9854014598540146
+        },
+        "rappel": {
+          "cellulose": 0.990909090909091,
+          "mannan": 0.9863013698630136,
+          "pectin": 0.963855421686747,
+          "starch": 1.0,
+          "xylan": 0.9618320610687023
+        }
+      },
+      "v2_complet": {
+        "exactitude": 0.9819168173598554,
+        "exactitude_5_sucres": 0.9819168173598554,
+        "erreur_calibration": 0.010767002664457924,
+        "au_seuil": {
+          "couverture": 0.9900542495479204,
+          "exactitude": 0.9853881278538813
+        },
+        "rappel": {
+          "cellulose": 0.990909090909091,
+          "mannan": 0.9863013698630136,
+          "pectin": 0.963855421686747,
+          "starch": 1.0,
+          "xylan": 0.9618320610687023
+        }
+      },
+      "regle_famille": {
+        "exactitude": 0.9249547920433996,
+        "exactitude_5_sucres": 0.9249547920433996
+      }
+    },
+    "organismes_inconnus": {
+      "v1_ancien": {
+        "exactitude": 0.9755877034358047,
+        "exactitude_5_sucres": 0.9755877034358047,
+        "erreur_calibration": 0.024824664939807936,
+        "au_seuil": {
+          "couverture": 0.9746835443037974,
+          "exactitude": 0.9842300556586271
+        },
+        "rappel": {
+          "cellulose": 0.9727272727272728,
+          "mannan": 0.9178082191780822,
+          "pectin": 1.0,
+          "starch": 0.9818181818181818,
+          "xylan": 0.9732824427480916
+        }
+      },
+      "couches": {
+        "exactitude": 0.9864376130198915,
+        "exactitude_5_sucres": 0.9864376130198915,
+        "erreur_calibration": 0.013911712719346433,
+        "au_seuil": {
+          "couverture": 0.9900542495479204,
+          "exactitude": 0.9881278538812786
+        },
+        "rappel": {
+          "cellulose": 0.9848484848484849,
+          "mannan": 0.9452054794520548,
+          "pectin": 1.0,
+          "starch": 0.9963636363636363,
+          "xylan": 0.9809160305343512
+        }
+      },
+      "couches_familles": {
+        "exactitude": 0.9918625678119349,
+        "exactitude_5_sucres": 0.9918625678119349,
+        "erreur_calibration": 0.004268847015192872,
+        "au_seuil": {
+          "couverture": 0.9945750452079566,
+          "exactitude": 0.9936363636363637
+        },
+        "rappel": {
+          "cellulose": 0.9939393939393939,
+          "mannan": 0.958904109589041,
+          "pectin": 1.0,
+          "starch": 1.0,
+          "xylan": 0.9847328244274809
+        }
+      },
+      "v2_complet": {
+        "exactitude": 0.9918625678119349,
+        "exactitude_5_sucres": 0.9918625678119349,
+        "erreur_calibration": 0.006474704497211854,
+        "au_seuil": {
+          "couverture": 0.9945750452079566,
+          "exactitude": 0.9936363636363637
+        },
+        "rappel": {
+          "cellulose": 0.9939393939393939,
+          "mannan": 0.958904109589041,
+          "pectin": 1.0,
+          "starch": 1.0,
+          "xylan": 0.9847328244274809
+        }
+      },
+      "regle_famille": {
+        "exactitude": 0.9412296564195298,
+        "exactitude_5_sucres": 0.9412296564195298
+      }
+    },
+    "familles_inconnues": {
+      "v1_ancien": {
+        "exactitude": 0.38788426763110306,
+        "exactitude_5_sucres": 0.38788426763110306,
+        "erreur_calibration": 0.3872248592094315,
+        "au_seuil": {
+          "couverture": 0.7649186256781193,
+          "exactitude": 0.43617021276595747
+        },
+        "rappel": {
+          "cellulose": 0.5454545454545454,
+          "mannan": 0.0136986301369863,
+          "pectin": 0.9518072289156626,
+          "starch": 0.2290909090909091,
+          "xylan": 0.10305343511450382
+        }
+      },
+      "couches": {
+        "exactitude": 0.5949367088607594,
+        "exactitude_5_sucres": 0.5949367088607594,
+        "erreur_calibration": 0.23184688311157775,
+        "au_seuil": {
+          "couverture": 0.8345388788426763,
+          "exactitude": 0.6446370530877573
+        },
+        "rappel": {
+          "cellulose": 0.7575757575757576,
+          "mannan": 0.0547945205479452,
+          "pectin": 0.9518072289156626,
+          "starch": 0.7163636363636363,
+          "xylan": 0.18702290076335878
+        }
+      },
+      "couches_familles": {
+        "exactitude": 0.6184448462929476,
+        "exactitude_5_sucres": 0.6184448462929476,
+        "erreur_calibration": 0.21358058861647114,
+        "au_seuil": {
+          "couverture": 0.8444846292947559,
+          "exactitude": 0.6702355460385439
+        },
+        "rappel": {
+          "cellulose": 0.8363636363636363,
+          "mannan": 0.0547945205479452,
+          "pectin": 0.9518072289156626,
+          "starch": 0.7163636363636363,
+          "xylan": 0.18702290076335878
+        }
+      },
+      "v2_complet": {
+        "exactitude": 0.6184448462929476,
+        "exactitude_5_sucres": 0.6184448462929476,
+        "erreur_calibration": 0.16606314741341144,
+        "au_seuil": {
+          "couverture": 0.38517179023508136,
+          "exactitude": 0.6338028169014085
+        },
+        "rappel": {
+          "cellulose": 0.8363636363636363,
+          "mannan": 0.0547945205479452,
+          "pectin": 0.9518072289156626,
+          "starch": 0.7163636363636363,
+          "xylan": 0.18702290076335878
+        }
+      },
+      "regle_famille": {
+        "exactitude": 0.3508137432188065,
+        "exactitude_5_sucres": 0.3508137432188065
+      }
+    }
+  },
+  "six_classes": {
+    "nouvelles_enzymes": {
+      "v1_ancien": {
+        "exactitude": 0.924448473859172,
+        "exactitude_5_sucres": 0.8444846292947559,
+        "erreur_calibration": 0.0071861353047342974,
+        "au_seuil": {
+          "couverture": 0.9534602598972499,
+          "exactitude": 0.9432646592709985
+        },
+        "autre_reconnu": 0.964593735814798,
+        "faux_sucre_sur_autre": 0.02541988197911938,
+        "rappel": {
+          "cellulose": 0.7878787878787878,
+          "mannan": 0.821917808219178,
+          "other": 0.964593735814798,
+          "pectin": 0.9216867469879518,
+          "starch": 0.8836363636363637,
+          "xylan": 0.8320610687022901
+        }
+      },
+      "v2_complet": {
+        "exactitude": 0.9398609851919009,
+        "exactitude_5_sucres": 0.9376130198915009,
+        "erreur_calibration": 0.010069167340820823,
+        "au_seuil": {
+          "couverture": 0.9655485040797824,
+          "exactitude": 0.9546165884194053
+        },
+        "autre_reconnu": 0.94098955969133,
+        "faux_sucre_sur_autre": 0.04448479346345892,
+        "rappel": {
+          "cellulose": 0.9333333333333333,
+          "mannan": 0.958904109589041,
+          "other": 0.94098955969133,
+          "pectin": 0.9819277108433735,
+          "starch": 0.9672727272727273,
+          "xylan": 0.8778625954198473
+        }
+      },
+      "regle_famille": {
+        "exactitude": 0.917799939558779,
+        "exactitude_5_sucres": 0.8806509945750453
+      }
+    },
+    "organismes_inconnus": {
+      "v1_ancien": {
+        "exactitude": 0.9416742218192807,
+        "exactitude_5_sucres": 0.8806509945750453,
+        "erreur_calibration": 0.013333039625637061,
+        "au_seuil": {
+          "couverture": 0.9507404049561801,
+          "exactitude": 0.9624920534011443
+        },
+        "autre_reconnu": 0.9723104857013164,
+        "faux_sucre_sur_autre": 0.015887426236949616,
+        "rappel": {
+          "cellulose": 0.8515151515151516,
+          "mannan": 0.821917808219178,
+          "other": 0.9723104857013164,
+          "pectin": 0.9578313253012049,
+          "starch": 0.9054545454545454,
+          "xylan": 0.8587786259541985
+        }
+      },
+      "v2_complet": {
+        "exactitude": 0.9537624660018132,
+        "exactitude_5_sucres": 0.9629294755877035,
+        "erreur_calibration": 0.006091401310522712,
+        "au_seuil": {
+          "couverture": 0.9706860078573587,
+          "exactitude": 0.9651307596513076
+        },
+        "autre_reconnu": 0.9491602360417613,
+        "faux_sucre_sur_autre": 0.03994552882433046,
+        "rappel": {
+          "cellulose": 0.9575757575757575,
+          "mannan": 0.958904109589041,
+          "other": 0.9491602360417613,
+          "pectin": 0.9879518072289156,
+          "starch": 0.9745454545454545,
+          "xylan": 0.9427480916030534
+        }
+      },
+      "regle_famille": {
+        "exactitude": 0.919613176186159,
+        "exactitude_5_sucres": 0.8860759493670886
+      }
+    },
+    "familles_inconnues": {
+      "v1_ancien": {
+        "exactitude": 0.652462979752191,
+        "exactitude_5_sucres": 0.08047016274864376,
+        "erreur_calibration": 0.23197763018033118,
+        "au_seuil": {
+          "couverture": 0.9271683288002418,
+          "exactitude": 0.6717731421121251
+        },
+        "autre_reconnu": 0.9396277802995915,
+        "faux_sucre_sur_autre": 0.03313663186563777,
+        "rappel": {
+          "cellulose": 0.07878787878787878,
+          "mannan": 0.0,
+          "other": 0.9396277802995915,
+          "pectin": 0.3373493975903614,
+          "starch": 0.014545454545454545,
+          "xylan": 0.011450381679389313
+        }
+      },
+      "v2_complet": {
+        "exactitude": 0.6609247506799637,
+        "exactitude_5_sucres": 0.1853526220614828,
+        "erreur_calibration": 0.08004061455088275,
+        "au_seuil": {
+          "couverture": 0.5536415835599879,
+          "exactitude": 0.743995633187773
+        },
+        "autre_reconnu": 0.899682251475261,
+        "faux_sucre_sur_autre": 0.019064911484339538,
+        "rappel": {
+          "cellulose": 0.19696969696969696,
+          "mannan": 0.0,
+          "other": 0.899682251475261,
+          "pectin": 0.7650602409638554,
+          "starch": 0.0036363636363636364,
+          "xylan": 0.04580152671755725
+        }
+      },
+      "regle_famille": {
+        "exactitude": 0.7228770021154427,
+        "exactitude_5_sucres": 0.20614828209764918
+      }
+    }
+  }
+}

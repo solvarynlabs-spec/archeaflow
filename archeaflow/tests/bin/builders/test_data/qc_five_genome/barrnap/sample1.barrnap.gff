@@ -1,0 +1,7 @@
+##gff-version 3
+NZ_CP054707.1	barrnap:0.9	rRNA	703382	703496	6.7e-15	-	.	Name=5S_rRNA;product=5S ribosomal RNA
+NZ_CP054707.1	barrnap:0.9	rRNA	703627	706529	0	-	.	Name=23S_rRNA;product=23S ribosomal RNA
+NZ_CP054707.1	barrnap:0.9	rRNA	706951	708423	0	-	.	Name=16S_rRNA;product=16S ribosomal RNA
+NZ_CP054708.1	barrnap:0.9	rRNA	524553	524667	6.7e-15	-	.	Name=5S_rRNA;product=5S ribosomal RNA
+NZ_CP054708.1	barrnap:0.9	rRNA	524798	527700	0	-	.	Name=23S_rRNA;product=23S ribosomal RNA
+NZ_CP054708.1	barrnap:0.9	rRNA	528121	529593	0	-	.	Name=16S_rRNA;product=16S ribosomal RNA

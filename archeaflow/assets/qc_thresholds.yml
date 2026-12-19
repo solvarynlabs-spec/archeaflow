@@ -1,0 +1,49 @@
+# ArcheaFlow — genome/assembly QC thresholds
+#
+# Genome quality bins follow the MIMAG standard
+# (Bowers et al. 2017, Nat Biotechnol 35:725-731).
+# Override this whole file with --qc_thresholds /path/to/yours.yml,
+# or tune the numbers below for your dataset.
+
+mimag:
+  high_quality:
+    min_completeness: 90.0
+    max_contamination: 5.0
+    require_rrna: true     # 5S, 16S, 23S rRNA genes present (needs barrnap)
+    min_trna: 18            # >= 18 of the 20 amino-acid tRNAs (needs tRNAscan-SE)
+  medium_quality:
+    min_completeness: 50.0
+    max_contamination: 10.0
+  low_quality:
+    max_contamination: 10.0
+
+# Which MIMAG bands are allowed past the QC gate.
+#
+# B5 — this used to be implicit. `pass` was computed as "not fail and not
+# unclassified", which silently admitted `low_quality`: a genome with 0%
+# completeness and 0% contamination classified as low_quality and passed,
+# so under --qc_gate_mode hard_gate it reached functional annotation and
+# comparative genomics. That conflated two different questions — "what
+# MIMAG band is this genome?" and "should it be analysed?" — into one
+# boolean.
+#
+# They are now separate. `mimag_quality` remains the pure MIMAG call and
+# is unchanged. `pass` is a policy decision made HERE, explicitly.
+#
+# Default excludes low_quality. To restore the previous behaviour (retain
+# low-quality genomes for downstream analysis), add `low_quality` to the
+# list — deliberately, in config, rather than by accident in code.
+gate:
+  pass_bands:
+    - high_quality
+    - medium_quality
+
+# Assembly-level gate, checked against seqkit/QUAST output before a
+# genome is allowed into the comparative-genomics stage. These are
+# starting defaults, not haloarchaea-calibrated — tune against your
+# 130-genome CAZyme set before relying on them.
+assembly:
+  min_n50: 10000
+  max_contigs: 500
+  min_genome_size: 1500000
+  max_genome_size: 6000000

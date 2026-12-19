@@ -1,0 +1,131 @@
+genome_id	cgc_id	gene_id	contig_id	gene_start	gene_stop	gene_length_bp	gene_strand	gene_type	n_annotations	is_cazyme	is_transporter	is_tf	is_stp	is_sulfatase	is_peptidase	cazyme_family	sulfatase_token	annotation_raw	source_tool	parser	parser_version	run_id	esm2_substrat_propose	esm2_meilleur_candidat	esm2_score	esm2_references_cazy_max	esm2_statut
+sample1	CGC1	NZ_CP054707.1_1079	NZ_CP054707.1	1028558	1030735	2178	+	CAZyme	1	True	False	False	False	False	False	AA2		CAZyme|AA2_e1	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC1	NZ_CP054707.1_1080	NZ_CP054707.1	1030935	1031384	450	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC1	NZ_CP054707.1_1081	NZ_CP054707.1	1031422	1033131	1710	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC1	NZ_CP054707.1_1082	NZ_CP054707.1	1033177	1034154	978	+	TC	1	False	True	False	False	False	False			TC|1.A.112.2.7	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC1	NZ_CP054707.1_1083	NZ_CP054707.1	1034208	1034798	591	-		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC1	NZ_CP054707.1_1084	NZ_CP054707.1	1034939	1036981	2043	-	TC	5	False	True	True	True	False	False			TC|9.B.259.2.1+TF|PAS+STP|PAS+STP|PAS+STP|HisKA	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC1	NZ_CP054707.1_1085	NZ_CP054707.1	1037084	1038085	1002	+	TC	1	False	True	False	False	False	False			TC|3.A.1.105.21	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC2	NZ_CP054707.1_1181	NZ_CP054707.1	1119127	1120047	921	+	CAZyme	1	True	False	False	False	False	False	GT2		CAZyme|GT2	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC2	NZ_CP054707.1_1182	NZ_CP054707.1	1120109	1121677	1569	+	TC	1	False	True	False	False	False	False			TC|3.A.33.1.1	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC2	NZ_CP054707.1_1183	NZ_CP054707.1	1121773	1123089	1317	+	TC	1	False	True	False	False	False	False			TC|2.A.3.6.4	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC2	NZ_CP054707.1_1184	NZ_CP054707.1	1123211	1124554	1344	+	TC	1	False	True	False	False	False	False			TC|2.A.3.6.1	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC3	NZ_CP054707.1_1404	NZ_CP054707.1	1339091	1340167	1077	-	CAZyme	1	True	False	False	False	False	False	GH109		CAZyme|GH109_e7	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		pectin	0.7190	0	couple_famille_substrat_non_observe
+sample1	CGC3	NZ_CP054707.1_1405	NZ_CP054707.1	1340257	1340460	204	-		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC3	NZ_CP054707.1_1406	NZ_CP054707.1	1340463	1341602	1140	-	TC	1	False	True	False	False	False	False			TC|3.A.1.1.24	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC3	NZ_CP054707.1_1407	NZ_CP054707.1	1341606	1342592	987	-	TC	1	False	True	False	False	False	False			TC|3.A.1.1.41	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC3	NZ_CP054707.1_1408	NZ_CP054707.1	1342594	1343580	987	-	TC	1	False	True	False	False	False	False			TC|3.A.1.1.7	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC4	NZ_CP054707.1_1442	NZ_CP054707.1	1371963	1373060	1098	-	CAZyme	1	True	False	False	False	False	False	GT4		CAZyme|GT4_e3592	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC4	NZ_CP054707.1_1443	NZ_CP054707.1	1373084	1374169	1086	-	CAZyme	1	True	False	False	False	False	False	GT4		CAZyme|GT4_e303	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC4	NZ_CP054707.1_1444	NZ_CP054707.1	1374242	1374517	276	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC4	NZ_CP054707.1_1445	NZ_CP054707.1	1374590	1374832	243	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC4	NZ_CP054707.1_1446	NZ_CP054707.1	1374829	1375743	915	+	TC	1	False	True	False	False	False	False			TC|1.A.23.4.2	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC4	NZ_CP054707.1_1447	NZ_CP054707.1	1376234	1376497	264	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC4	NZ_CP054707.1_1448	NZ_CP054707.1	1376500	1376907	408	-		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC4	NZ_CP054707.1_1449	NZ_CP054707.1	1376959	1377789	831	-	TC	1	False	True	False	False	False	False			TC|9.B.241.2.5	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC5	NZ_CP054707.1_1831	NZ_CP054707.1	1745408	1746319	912	-	CAZyme	1	True	False	False	False	False	False	GT2		CAZyme|GT2	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC5	NZ_CP054707.1_1832	NZ_CP054707.1	1746375	1747298	924	-	TC	1	False	True	False	False	False	False			TC|9.B.18.2.4	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC6	NZ_CP054707.1_1838	NZ_CP054707.1	1750993	1751952	960	-	TC	1	False	True	False	False	False	False			TC|9.B.18.2.4	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC6	NZ_CP054707.1_1839	NZ_CP054707.1	1751949	1752956	1008	-		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC6	NZ_CP054707.1_1840	NZ_CP054707.1	1753010	1754032	1023	-		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC6	NZ_CP054707.1_1841	NZ_CP054707.1	1754156	1755331	1176	+	CAZyme	1	True	False	False	False	False	False	GT4		CAZyme|GT4_e1648	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC6	NZ_CP054707.1_1842	NZ_CP054707.1	1755335	1756768	1434	-	TC	1	False	True	False	False	False	False			TC|2.A.66.12.3	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC6	NZ_CP054707.1_1843	NZ_CP054707.1	1756868	1757815	948	+	CAZyme	2	True	True	False	False	False	False	GT2		CAZyme|GT2+TC|4.D.2.1.6	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC6	NZ_CP054707.1_1844	NZ_CP054707.1	1757868	1759046	1179	+	CAZyme	1	True	False	False	False	False	False	GT4		CAZyme|GT4_e2	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC6	NZ_CP054707.1_1845	NZ_CP054707.1	1759043	1760044	1002	-	CAZyme	1	True	False	False	False	False	False	GT2|GT2		CAZyme|GT2|GT2	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC6	NZ_CP054707.1_1846	NZ_CP054707.1	1760139	1761446	1308	-		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC6	NZ_CP054707.1_1847	NZ_CP054707.1	1761562	1762302	741	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC6	NZ_CP054707.1_1848	NZ_CP054707.1	1762304	1763239	936	-	CAZyme	1	True	False	False	False	False	False	GT2		CAZyme|GT2	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC6	NZ_CP054707.1_1849	NZ_CP054707.1	1763375	1766449	3075	+	CAZyme	2	True	True	False	False	False	False	GT66		CAZyme|GT66_e28+TC|9.B.142.3.15	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC6	NZ_CP054707.1_1850	NZ_CP054707.1	1766457	1767395	939	+	TC	1	False	True	False	False	False	False			TC|9.B.217.2.11	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC7	NZ_CP054708.1_13	NZ_CP054708.1	11171	12178	1008	+	TC	1	False	True	False	False	False	False			TC|8.A.5.1.4	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC7	NZ_CP054708.1_14	NZ_CP054708.1	12233	13078	846	-	TC	1	False	True	False	False	False	False			TC|9.B.18.2.4	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC7	NZ_CP054708.1_15	NZ_CP054708.1	13110	14252	1143	-	CAZyme	2	True	False	False	False	False	True	CE19		CAZyme|CE19_e1+PEPTIDASE|S09.UPW	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC7	NZ_CP054708.1_16	NZ_CP054708.1	14296	15732	1437	-	CAZyme	1	True	False	False	False	False	False	GH4		CAZyme|GH4_e30	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		starch	0.8970	0	couple_famille_substrat_non_observe
+sample1	CGC8	NZ_CP054708.1_67	NZ_CP054708.1	71758	72732	975	+	TC	1	False	True	False	False	False	False			TC|8.A.5.1.6	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC8	NZ_CP054708.1_68	NZ_CP054708.1	72846	73721	876	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC8	NZ_CP054708.1_69	NZ_CP054708.1	73875	76205	2331	-	CAZyme	2	True	False	False	False	True	False	GH3	S1_7	CAZyme|GH3_e50+SULFATLAS|S1_7	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		starch	0.8004	0	couple_famille_substrat_non_observe
+sample1	CGC8	NZ_CP054708.1_70	NZ_CP054708.1	76505	78586	2082	-	CAZyme	1	True	False	False	False	False	False	GH67		CAZyme|GH67_e1	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		starch	0.9981	0	couple_famille_substrat_non_observe
+sample1	CGC9	NZ_CP054708.1_74	NZ_CP054708.1	84537	85547	1011	+	TC	1	False	True	False	False	False	False			TC|3.A.1.5.9	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC9	NZ_CP054708.1_75	NZ_CP054708.1	85534	86574	1041	+	TC	1	False	True	False	False	False	False			TC|3.A.1.5.12	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC9	NZ_CP054708.1_76	NZ_CP054708.1	86578	87663	1086	+	TC	1	False	True	False	False	False	False			TC|3.A.1.5.37	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC9	NZ_CP054708.1_77	NZ_CP054708.1	87656	88768	1113	+	TC	1	False	True	False	False	False	False			TC|3.A.1.5.20	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC9	NZ_CP054708.1_78	NZ_CP054708.1	88770	89018	249	-		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC9	NZ_CP054708.1_79	NZ_CP054708.1	89077	90168	1092	-		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f		pectin	0.7392	0	couple_famille_substrat_non_observe
+sample1	CGC9	NZ_CP054708.1_80	NZ_CP054708.1	90533	91504	972	+	CAZyme	2	True	False	False	False	True	False	GH10	S1_7	CAZyme|GH10_e102+SULFATLAS|S1_7	dbcan	dbcan_cgc_membership	1.1.0	19055b6f	xylan	xylan	0.9718	97	hypothese_a_verifier
+sample1	CGC10	NZ_CP054708.1_85	NZ_CP054708.1	95135	95905	771	-	TC	1	False	True	False	False	False	False			TC|1.A.115.1.5	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC10	NZ_CP054708.1_86	NZ_CP054708.1	96044	97498	1455	+	CAZyme	1	True	False	False	False	False	False	GH4		CAZyme|GH4_e30	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		starch	0.9834	0	couple_famille_substrat_non_observe
+sample1	CGC11	NZ_CP054708.1_98	NZ_CP054708.1	110414	111919	1506	+	CAZyme	1	True	False	False	False	False	False	GH51_1		CAZyme|GH51_1	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		starch	0.7584	0	couple_famille_substrat_non_observe
+sample1	CGC11	NZ_CP054708.1_99	NZ_CP054708.1	112040	113368	1329	+	CAZyme	1	True	False	False	False	False	False	GH4		CAZyme|GH4_e21	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		starch	0.8936	0	couple_famille_substrat_non_observe
+sample1	CGC11	NZ_CP054708.1_100	NZ_CP054708.1	113365	115293	1929	-	CAZyme	2	True	False	False	False	True	False	GH127	S1_7	CAZyme|GH127_e0+SULFATLAS|S1_7	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		starch	0.5022	0	score_faible
+sample1	CGC11	NZ_CP054708.1_101	NZ_CP054708.1	115430	115642	213	-		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_102	NZ_CP054708.1	115931	117745	1815	+	STP	1	False	False	False	True	False	False			STP|SBP_bac_5	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_103	NZ_CP054708.1	117909	118919	1011	+	TC	1	False	True	False	False	False	False			TC|3.A.1.5.9	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_104	NZ_CP054708.1	118931	119914	984	+	TC	1	False	True	False	False	False	False			TC|3.A.1.5.31	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_105	NZ_CP054708.1	119918	120976	1059	+	TC	1	False	True	False	False	False	False			TC|3.A.1.5.35	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_106	NZ_CP054708.1	120969	122030	1062	+	TC	1	False	True	False	False	False	False			TC|3.A.1.5.20	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_107	NZ_CP054708.1	122205	123305	1101	-	PEPTIDASE	1	False	False	False	False	False	True			PEPTIDASE|M24.UNW	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_108	NZ_CP054708.1	123354	125489	2136	-	CAZyme	1	True	False	False	False	False	False	GH51_1		CAZyme|GH51_1	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		starch	0.9870	0	couple_famille_substrat_non_observe
+sample1	CGC11	NZ_CP054708.1_109	NZ_CP054708.1	125671	128157	2487	+	CAZyme	1	True	False	False	False	False	False	GH51_1		CAZyme|GH51_1	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		starch	0.9689	0	couple_famille_substrat_non_observe
+sample1	CGC11	NZ_CP054708.1_110	NZ_CP054708.1	128351	129700	1350	+	STP	1	False	False	False	True	False	False			STP|SBP_bac_1	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_111	NZ_CP054708.1	129722	130645	924	+	TC	1	False	True	False	False	False	False			TC|3.A.1.1.36	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_112	NZ_CP054708.1	130638	131498	861	+	TC	1	False	True	False	False	False	False			TC|3.A.1.1.36	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_113	NZ_CP054708.1	131585	132235	651	+	TC	1	False	True	False	False	False	False			TC|9.B.28.1.6	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_114	NZ_CP054708.1	132273	133448	1176	-	TC	1	False	True	False	False	False	False			TC|3.A.1.1.56	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_115	NZ_CP054708.1	133543	134082	540	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_116	NZ_CP054708.1	134079	135692	1614	+	CAZyme	2	True	False	False	False	True	False	AA3	S1_64	CAZyme|AA3+SULFATLAS|S1_64	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC11	NZ_CP054708.1_117	NZ_CP054708.1	135765	138392	2628	+	CAZyme	2	True	False	False	False	True	False	GH2_19	S1_22	CAZyme|GH2_19+SULFATLAS|S1_22	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		starch	0.9773	0	couple_famille_substrat_non_observe
+sample1	CGC11	NZ_CP054708.1_118	NZ_CP054708.1	138442	139512	1071	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f		pectin	0.7401	0	couple_famille_substrat_non_observe
+sample1	CGC11	NZ_CP054708.1_119	NZ_CP054708.1	139842	141239	1398	-	TC	1	False	True	False	False	False	False			TC|2.A.8.1.1	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_120	NZ_CP054708.1	141372	141839	468	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_121	NZ_CP054708.1	141993	142781	789	-		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_122	NZ_CP054708.1	142778	143707	930	-	TC	1	False	True	False	False	False	False			TC|3.A.1.132.8	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_123	NZ_CP054708.1	143831	144514	684	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_124	NZ_CP054708.1	144511	145845	1335	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC11	NZ_CP054708.1_125	NZ_CP054708.1	145926	147401	1476	-	TC	1	False	True	False	False	False	False			TC|2.A.21.6.5	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC12	NZ_CP054708.1_147	NZ_CP054708.1	169649	170464	816	-	CAZyme	1	True	False	False	False	False	False	CE4		CAZyme|CE4_e233	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC12	NZ_CP054708.1_148	NZ_CP054708.1	170570	171781	1212	+	CAZyme	1	True	False	False	False	False	False	GT4		CAZyme|GT4_e2059	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC12	NZ_CP054708.1_149	NZ_CP054708.1	171778	172716	939	+	CAZyme	2	True	True	False	False	False	False	GT2		CAZyme|GT2+TC|4.D.1.1.15	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC13	NZ_CP054708.1_206	NZ_CP054708.1	227507	228580	1074	-	CAZyme	1	True	False	False	False	False	False	GH109		CAZyme|GH109_e7	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		pectin	0.7746	0	couple_famille_substrat_non_observe
+sample1	CGC13	NZ_CP054708.1_207	NZ_CP054708.1	228632	230164	1533	-	TC	1	False	True	False	False	False	False			TC|2.A.66.12.5	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC13	NZ_CP054708.1_208	NZ_CP054708.1	230161	232002	1842	-	CAZyme	2	True	True	False	False	False	False	GT2		CAZyme|GT2+TC|4.D.1.1.13	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC14	NZ_CP054708.1_273	NZ_CP054708.1	290847	292136	1290	-	TC	1	False	True	False	False	False	False			TC|2.A.1.2.47	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC14	NZ_CP054708.1_274	NZ_CP054708.1	292335	292568	234	-		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC14	NZ_CP054708.1_275	NZ_CP054708.1	292627	297132	4506	-	CAZyme	1	True	False	False	False	False	False	GH15_e46|GH15		CAZyme|GH15_e46|GH15_e11	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					sequence_absente_ou_longueur_hors_limites
+sample1	CGC14	NZ_CP054708.1_276	NZ_CP054708.1	297156	299156	2001	-	CAZyme	2	True	True	False	False	False	False	GH13_49		CAZyme|GH13_49+TC|8.A.9.1.3	dbcan	dbcan_cgc_membership	1.1.0	19055b6f	starch	starch	0.9994	134	hypothese_a_verifier
+sample1	CGC14	NZ_CP054708.1_277	NZ_CP054708.1	299239	299688	450	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC14	NZ_CP054708.1_278	NZ_CP054708.1	299743	300252	510	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC14	NZ_CP054708.1_279	NZ_CP054708.1	300259	301308	1050	-	CAZyme	1	True	False	False	False	False	False	GT4		CAZyme|GT4_e1175	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC14	NZ_CP054708.1_280	NZ_CP054708.1	301468	302961	1494	+	CAZyme	1	True	False	False	False	False	False	GH77		CAZyme|GH77_e12	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		starch	0.9999	0	couple_famille_substrat_non_observe
+sample1	CGC14	NZ_CP054708.1_281	NZ_CP054708.1	303067	303972	906	+	TC	1	False	True	False	False	False	False			TC|2.A.7.3.11	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC15	NZ_CP054708.1_372	NZ_CP054708.1	400561	402051	1491	-	CAZyme	1	True	False	False	False	False	False	GH43_3|CBM13		CAZyme|GH43_3|CBM13_e196	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		xylan	0.9599	0	couple_famille_substrat_non_observe
+sample1	CGC15	NZ_CP054708.1_373	NZ_CP054708.1	402276	403247	972	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC15	NZ_CP054708.1_374	NZ_CP054708.1	403345	403944	600	-		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC15	NZ_CP054708.1_375	NZ_CP054708.1	405183	407105	1923	-	CAZyme	2	True	False	False	False	True	False	GH127	S1_7	CAZyme|GH127_e0+SULFATLAS|S1_7	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		cellulose	0.4882	0	score_faible
+sample1	CGC15	NZ_CP054708.1_376	NZ_CP054708.1	407365	408660	1296	+	STP	1	False	False	False	True	False	False			STP|SBP_bac_1	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC15	NZ_CP054708.1_377	NZ_CP054708.1	408694	409605	912	+	TC	1	False	True	False	False	False	False			TC|3.A.1.1.7	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC15	NZ_CP054708.1_378	NZ_CP054708.1	409602	410474	873	+	TC	1	False	True	False	False	False	False			TC|3.A.1.1.41	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC15	NZ_CP054708.1_379	NZ_CP054708.1	410485	411582	1098	+	TC	1	False	True	False	False	False	False			TC|3.A.1.1.56	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC15	NZ_CP054708.1_380	NZ_CP054708.1	412020	412835	816	+	STP	2	False	False	False	True	False	False			STP|HTH_IclR+STP|IclR	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC15	NZ_CP054708.1_381	NZ_CP054708.1	412841	414787	1947	-	CAZyme	2	True	False	False	False	True	False	GH127	S1_7	CAZyme|GH127_e0+SULFATLAS|S1_7	dbcan	dbcan_cgc_membership	1.1.0	19055b6f		starch	0.7410	0	couple_famille_substrat_non_observe
+sample1	CGC16	NZ_CP054708.1_425	NZ_CP054708.1	464821	465732	912	-	CAZyme	2	True	True	False	False	False	False	GT2		CAZyme|GT2+TC|4.D.1.1.3	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC16	NZ_CP054708.1_426	NZ_CP054708.1	465710	466801	1092	-	CAZyme	1	True	False	False	False	False	False	GT4		CAZyme|GT4_e900	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC16	NZ_CP054708.1_427	NZ_CP054708.1	466918	468111	1194	+	CAZyme	1	True	False	False	False	False	False	GT4		CAZyme|GT4_e1759	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC16	NZ_CP054708.1_428	NZ_CP054708.1	468170	469633	1464	+	TC	1	False	True	False	False	False	False			TC|2.A.66.12.4	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC17	NZ_CP054708.1_432	NZ_CP054708.1	472253	473386	1134	+	CAZyme	1	True	False	False	False	False	False	GT4		CAZyme|GT4_e3052	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC17	NZ_CP054708.1_433	NZ_CP054708.1	473987	474250	264	+		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC17	NZ_CP054708.1_434	NZ_CP054708.1	474283	475386	1104	-		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC17	NZ_CP054708.1_435	NZ_CP054708.1	475566	476837	1272	-	TC	1	False	True	False	False	False	False			TC|2.A.1.55.1	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC18	NZ_CP054708.1_455	NZ_CP054708.1	498975	500192	1218	-	CAZyme	1	True	False	False	False	False	False	GT2		CAZyme|GT2	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC18	NZ_CP054708.1_456	NZ_CP054708.1	500194	500349	156	-		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC18	NZ_CP054708.1_457	NZ_CP054708.1	500546	501253	708	+	TC	1	False	True	False	False	False	False			TC|9.B.27.1.1	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC18	NZ_CP054708.1_458	NZ_CP054708.1	501293	503464	2172	-	TC	1	False	True	False	False	False	False			TC|2.A.3.6.1	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC19	NZ_CP054708.1_525	NZ_CP054708.1	585226	586155	930	+	TC	1	False	True	False	False	False	False			TC|3.A.1.4.5	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC19	NZ_CP054708.1_526	NZ_CP054708.1	586156	587250	1095	+	TC	1	False	True	False	False	False	False			TC|3.A.1.4.4	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC19	NZ_CP054708.1_527	NZ_CP054708.1	587247	588038	792	+	TC	1	False	True	False	False	False	False			TC|3.A.1.4.10	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC19	NZ_CP054708.1_528	NZ_CP054708.1	588042	588743	702	+	TC	1	False	True	False	False	False	False			TC|3.A.1.4.6	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC19	NZ_CP054708.1_529	NZ_CP054708.1	588798	589448	651	+	CAZyme	1	True	False	False	False	False	False	CE4		CAZyme|CE4_e119	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					hors_perimetre_cazy
+sample1	CGC19	NZ_CP054708.1_530	NZ_CP054708.1	589547	590113	567	+	TF	1	False	False	True	False	False	False			TF|Acetyltransf_1	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC19	NZ_CP054708.1_531	NZ_CP054708.1	590246	592312	2067	-	CAZyme	2	True	False	False	False	True	False	GH13_49	S1_8	CAZyme|GH13_49+SULFATLAS|S1_8	dbcan	dbcan_cgc_membership	1.1.0	19055b6f	starch	starch	0.9998	134	hypothese_a_verifier
+sample1	CGC19	NZ_CP054708.1_532	NZ_CP054708.1	592366	593217	852	-		0	False	False	False	False	False	False				dbcan	dbcan_cgc_membership	1.1.0	19055b6f					
+sample1	CGC19	NZ_CP054708.1_533	NZ_CP054708.1	593293	594099	807	-	TC	1	False	True	False	False	False	False			TC|8.A.5.1.7	dbcan	dbcan_cgc_membership	1.1.0	19055b6f					

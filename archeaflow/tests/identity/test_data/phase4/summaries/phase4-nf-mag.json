@@ -1,0 +1,34 @@
+{
+  "submission_id": "bdaff49d-0e5e-49f7-b71d-c58a58ba76ab",
+  "sample_id": "42c5d069aabaffaaf5022ee5c5f6547b89e90f3156a5361779424d0a795abeab",
+  "request_digest": "8e8eadd0f1c9f4632626ba32501e0fa15b242f69ebcab03d184c5df1a744638b",
+  "params_digest": "b6bd30dbf66e71870bf810b28c2ba06f41cbdcf780be0c5054229e54c866de2c",
+  "assembly_attempt": {
+    "assembly_attempt_id": "f4415166678277aaa59cafa6376f8456f7cbce577efba2ad0fe5171545376dc8"
+  },
+  "binning": {
+    "binning_attempt_id": "a2e4b074d132db47a54dbdd0cfe9a7b976828cb765e7104594e4b321c526fb34",
+    "binning_context_id": "a426687fd5512ca2ecdc4a0c0afde95ac06da0b6b6a13e76f01fd42766514d0d",
+    "status": "SUCCESS",
+    "recovered_bin_count": 1
+  },
+  "sequence_object": {
+    "normalization_version": "AF-FASTA-1",
+    "content_digest": "5e95ce454bdae278fca76459a5e9306b544fbf168243de6bb3e456ba80498d17",
+    "object_path": "v1/objects/AF-FASTA-1/5e95ce454bdae278fca76459a5e9306b544fbf168243de6bb3e456ba80498d17.fasta",
+    "byte_size": "36",
+    "identity_impl_version": "archeaflow_identity==1.1.0",
+    "created_at": "2026-11-27T00:00:00+00:00"
+  },
+  "execution_evidence": {
+    "pipeline": "nf-core/mag",
+    "pipeline_version": "5.5.0",
+    "binner_versions": [
+      [
+        "metabat2",
+        "2.15"
+      ]
+    ]
+  },
+  "validated": true
+}
