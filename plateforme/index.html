@@ -465,7 +465,7 @@ ai(id){
   const api=(u,o)=>fetch(API+u,o).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.erreur||r.status),{code:r.status});return j});
   const state=on=>{srv.className='srv '+(on?'on':'off');srv.lastElementChild.textContent=on?'Predictor ready':'Predictor not running';how.hidden=on};
   if(!LOCAL)how.innerHTML='<b>The predictor runs on your own computer, not on this website.</b> This page is hosted online, so it cannot reach the model. To try your own sequence, <a href="https://github.com/solvarynlabs-spec/archeaflow" style="color:inherit">download the project from GitHub</a> and follow the README. Everything else on this page shows real results, already computed.';
-  const check=()=>api('/api/etat').then(()=>state(true)).catch(()=>state(false));check();$('#ai-re').onclick=check;
+  const check=()=>api('/api/etat').then(()=>state(true)).catch(()=>state(false));check();const re=$('#ai-re');if(re)re.onclick=check;
   $('#ai-clr').onclick=()=>{inp.value='';inp.focus()};
   $('#ai-ex').onclick=()=>api('/api/exemple').then(j=>{inp.value=j.fasta;state(true)}).catch(()=>state(false));
   go.onclick=()=>{if(!inp.value.trim()){inp.focus();return}go.disabled=true;out.innerHTML='<span class="kick">Result</span><p class="mut" style="margin-top:14px">ESM-2 is reading the sequence… The first run takes a few seconds.</p>';
